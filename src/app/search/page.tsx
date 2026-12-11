@@ -6,6 +6,7 @@ import type { ApiSource, Track } from '@/types/music';
 import { extractYouTubePlaylistId, extractYouTubeVideoId } from '@/lib/youtube/parsers';
 import { AppShell } from '@/components/layout/AppShell';
 import { TrackRow } from '@/components/music/TrackRow';
+import { useOptionalPlayer } from '@/context/PlayerContext';
 
 interface SearchResponse {
   ok: true;
@@ -33,6 +34,16 @@ export default function SearchPage() {
   const [error, setError] = useState<string | null>(null);
   const [resultSource, setResultSource] = useState<ApiSource | null>(null);
   const [apiKeyConfigured, setApiKeyConfigured] = useState<boolean | null>(null);
+  const player = useOptionalPlayer();
+
+  const handlePlayTrack = (track: Track) => {
+    if (!player) return;
+    if (player.currentTrack?.id === track.id) {
+      player.togglePlayPause();
+    } else {
+      player.playTrack(track, tracks);
+    }
+  };
 
   const urlHint = useMemo(() => {
     const trimmed = query.trim();
@@ -218,7 +229,15 @@ export default function SearchPage() {
             </div>
             <div className="space-y-2.5">
               {tracks.map((track, idx) => (
-                <TrackRow key={track.id} track={track} index={idx} />
+                <TrackRow
+                  key={track.id}
+                  track={track}
+                  index={idx}
+                  isActive={player?.currentTrack?.id === track.id}
+                  isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                  onPlay={player ? handlePlayTrack : undefined}
+                  onAddToQueue={player ? player.addToQueue : undefined}
+                />
               ))}
             </div>
           </section>

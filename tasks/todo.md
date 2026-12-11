@@ -209,14 +209,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Membangun antarmuka pemutar musik penuh: floating M3 `PlayerBar` (tombol Play/Pause morphing lingkaran ↔ squircle, seek bar halus, volume slider, shuffle/repeat, keyboard shortcuts), panel kanan Desktop `NowPlayingPanel` dengan container `YouTubeFrame` visible minimal `280px × 200px` + tab `QueuePanel`, serta Mobile Mini Player & expandable `NowPlayingSheet` (`>= 200px × 200px`). Menghubungkan lagu aktif dengan `/api/youtube/palette` untuk memicu perubahan warna Material You dinamis.
 
 **Acceptance criteria:**
-- [ ] Container `YouTubeFrame` selalu visible dan memiliki bounding box minimal `200px × 200px` saat lagu aktif baik di desktop maupun saat drawer mobile dibuka.
-- [ ] Ketika mode *Dynamic from Track* aktif, mengganti lagu otomatis memperbarui skema warna Material You seluruh UI secara halus.
-- [ ] Keyboard shortcuts (`Space`, `ArrowLeft`, `ArrowRight`, `M`, `Shift+N`, `Shift+P`) berfungsi kecuali saat fokus berada di `<input>` / `<textarea>`.
+- [x] Container `YouTubeFrame` selalu visible dan memiliki bounding box minimal `200px × 200px` saat lagu aktif baik di desktop maupun saat drawer mobile dibuka.
+- [x] Ketika mode *Dynamic from Track* aktif, mengganti lagu otomatis memperbarui skema warna Material You seluruh UI secara halus.
+- [x] Keyboard shortcuts (`Space`, `ArrowLeft`, `ArrowRight`, `M`, `Shift+N`, `Shift+P`) berfungsi kecuali saat fokus berada di `<input>` / `<textarea>`.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/components/PlayerBar.test.tsx`
-- [ ] Build succeeds: `npm run typecheck && npm run build`
-- [ ] Manual check: Putar lagu di desktop & mobile viewport, uji seek, queue reorder/remove, dan amati transisi warna Material You.
+- [x] Tests pass: `npm test -- tests/components/PlayerBar.test.tsx`
+- [x] Build succeeds: `npm run typecheck && npm run build`
+- [x] Manual check: Putar lagu di desktop & mobile viewport, uji seek, queue reorder/remove, dan amati transisi warna Material You.
 
 **Dependencies:** Task 2, Task 3, Task 6, Task 7
 
@@ -224,7 +224,7 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 - `src/components/player/YouTubeFrame.tsx`
 - `src/components/player/PlayerBar.tsx`
 - `src/components/player/QueuePanel.tsx`
-- `src/components/player/NowPlayingSheet.tsx`
+- `src/components/player/NowPlayingWorkspace.tsx`
 - `tests/components/PlayerBar.test.tsx`
 
 **Estimated scope:** Medium (5 files)
@@ -232,8 +232,8 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 ---
 
 ## Checkpoint 3: After Tasks 7–8
-- [ ] Lagu YouTube berputar lewat player resmi dengan ukuran container patuh `>= 200px × 200px`.
-- [ ] Perubahan warna Material You dari lagu aktif & kontrol playful bekerja tanpa glitch.
+- [x] Lagu YouTube berputar lewat player resmi dengan ukuran container patuh `>= 200px × 200px`.
+- [x] Perubahan warna Material You dari lagu aktif & kontrol playful bekerja tanpa glitch.
 
 ---
 

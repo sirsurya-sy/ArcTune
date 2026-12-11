@@ -7,6 +7,7 @@ import type { RegionCode, Track } from '@/types/music';
 import type { CuratedShelf } from '@/lib/youtube/seeds';
 import { AppShell } from '@/components/layout/AppShell';
 import { TrackCard } from '@/components/music/TrackCard';
+import { useOptionalPlayer } from '@/context/PlayerContext';
 
 interface DiscoverResponse {
   ok: true;
@@ -32,6 +33,16 @@ export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState<string>('Semua');
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const player = useOptionalPlayer();
+
+  const handlePlayTrack = (track: Track, list: readonly Track[]) => {
+    if (!player) return;
+    if (player.currentTrack?.id === track.id) {
+      player.togglePlayPause();
+    } else {
+      player.playTrack(track, list);
+    }
+  };
 
   const loading = !error && loadedRegion !== region;
 
@@ -245,7 +256,15 @@ export default function HomePage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {visibleTracks.map((track, idx) => (
-                <TrackCard key={track.id} track={track} priority={idx === 0} />
+                <TrackCard
+                  key={track.id}
+                  track={track}
+                  priority={idx === 0}
+                  isActive={player?.currentTrack?.id === track.id}
+                  isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                  onPlay={player ? (item) => handlePlayTrack(item, visibleTracks) : undefined}
+                  onAddToQueue={player ? player.addToQueue : undefined}
+                />
               ))}
             </div>
           )}
@@ -264,7 +283,14 @@ export default function HomePage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {shelf.tracks.map((track) => (
-                    <TrackCard key={`${shelf.id}-${track.id}`} track={track} />
+                    <TrackCard
+                      key={`${shelf.id}-${track.id}`}
+                      track={track}
+                      isActive={player?.currentTrack?.id === track.id}
+                      isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                      onPlay={player ? (item) => handlePlayTrack(item, shelf.tracks) : undefined}
+                      onAddToQueue={player ? player.addToQueue : undefined}
+                    />
                   ))}
                 </div>
               </section>

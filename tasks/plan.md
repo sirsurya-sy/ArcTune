@@ -66,10 +66,10 @@ ArcTune V1 adalah aplikasi web streaming musik dark-mode/adaptive bergaya **Mate
 
 ### Phase 3: Official Player Engine & Playful Controls
 - [x] Task 7: Pure Queue Reducer & Official YouTube IFrame Player Engine
-- [ ] Task 8: Playful Bottom PlayerBar, Desktop NowPlaying Panel & Mobile Sheet
+- [x] Task 8: Playful Bottom PlayerBar, Desktop NowPlaying Panel & Mobile Sheet
 
 ### Checkpoint 3: Playback & Dynamic Color Sync
-- [ ] Playback control, shuffle/repeat/queue, auto-skip error embed, keyboard shortcuts, dimensi player `>= 200×200px`, dan sinkronisasi warna Material You dari lagu aktif terverifikasi.
+- [x] Playback control, shuffle/repeat/queue, auto-skip error embed, keyboard shortcuts, dimensi player `>= 200×200px`, dan sinkronisasi warna Material You dari lagu aktif terverifikasi.
 
 ### Phase 4: Local Library, Share Links & Launch Verification
 - [ ] Task 9: LocalStorage Library, Liked Songs, Playlists CRUD & JSON Backup

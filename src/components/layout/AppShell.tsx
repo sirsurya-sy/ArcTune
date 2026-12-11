@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Library, Palette, Search } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import { useOptionalPlayer } from '@/context/PlayerContext';
 import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
+import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
+import { PlayerBar } from '@/components/player/PlayerBar';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
@@ -36,18 +39,12 @@ function ArcTuneBrandMark() {
 }
 
 /** Responsive Material You application shell with left navigation rail on desktop and bottom navigation bar on mobile. */
-export function AppShell({
-  children,
-  rightPanel,
-  bottomBar,
-}: {
-  children: ReactNode;
-  rightPanel?: ReactNode;
-  bottomBar?: ReactNode;
-}) {
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { effectiveSeedColor, settings } = useTheme();
+  const player = useOptionalPlayer();
   const [isThemeModalOpen, setIsThemeModalOpen] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
@@ -154,22 +151,26 @@ export function AppShell({
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 pb-36 lg:pb-28">
+        <main className="flex-1 min-w-0 pb-44 lg:pb-32">
           <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
             {children}
           </div>
         </main>
 
-        {/* Optional Desktop Right Panel (Now Playing / Queue) */}
-        {rightPanel && (
-          <aside className="hidden xl:flex xl:w-80 xl:shrink-0 xl:flex-col border-l border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-low)] p-4 pb-28 m3-surface-transition">
-            {rightPanel}
-          </aside>
+        {/* Official YouTube Player + Up Next Queue (single mounted host) */}
+        {player && (
+          <NowPlayingWorkspace
+            isSheetOpen={isSheetOpen}
+            onOpenSheet={() => setIsSheetOpen(true)}
+            onCloseSheet={() => setIsSheetOpen(false)}
+          />
         )}
       </div>
 
-      {/* Optional Persistent Player Bar */}
-      {bottomBar}
+      {/* Persistent Material You Playback Bar */}
+      {player && (
+        <PlayerBar isSheetOpen={isSheetOpen} onOpenSheet={() => setIsSheetOpen(true)} />
+      )}
 
       {/* Mobile Bottom M3 Navigation Bar */}
       <nav

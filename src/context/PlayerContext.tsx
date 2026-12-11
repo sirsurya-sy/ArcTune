@@ -180,7 +180,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               if (state === YT.PlayerState.PLAYING) {
                 setIsPlaying(true);
                 setIsBuffering(false);
-                const realDuration = Math.floor(event.target.getDuration() || 0);
+                const realDuration = Math.floor(event.target?.getDuration?.() ?? 0);
                 if (realDuration > 0) setMeasuredDurationSec(realDuration);
               } else if (state === YT.PlayerState.PAUSED) {
                 setIsPlaying(false);
