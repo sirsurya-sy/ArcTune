@@ -150,14 +150,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Membangun komponen `TrackCard` & `TrackRow` bergaya M3 Expressive (rounded container, playful hover motion, micro-badge durasi monospace), halaman `Home` (default region Global `US` dengan chip filter kategori & toggle cepat `Global / ID` serta shelf *Recently Played*), dan halaman `Search` (search pill interaktif, deteksi instan tempel link YouTube, skeleton loading, dan banner info bila berjalan dalam mode tanpa API key).
 
 **Acceptance criteria:**
-- [ ] Halaman Home menampilkan chart musik Global (atau fallback kurasi) plus kategori filter interaktif tanpa horizontal overflow.
-- [ ] Halaman Search mendukung pencarian kata kunci (dengan debounce/submit eksplisit agar hemat kuota) sekaligus tempel URL YouTube langsung.
-- [ ] Setiap card/row lagu menyediakan aksi Play, Add to Queue, Like, dan Add to Playlist dengan state-layer M3.
+- [x] Halaman Home menampilkan chart musik Global (atau fallback kurasi) plus kategori filter interaktif tanpa horizontal overflow.
+- [x] Halaman Search mendukung pencarian kata kunci (dengan debounce/submit eksplisit agar hemat kuota) sekaligus tempel URL YouTube langsung.
+- [x] Setiap card/row lagu menyediakan aksi Play, Add to Queue, Like, dan Add to Playlist dengan state-layer M3.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/components/SearchPage.test.tsx`
-- [ ] Build succeeds: `npm run typecheck && npm run lint && npm run build`
-- [ ] Manual check: Verifikasi tampilan Home & Search di desktop dan mobile viewport.
+- [x] Tests pass: `npm test -- tests/components/SearchPage.test.tsx`
+- [x] Build succeeds: `npm run typecheck && npm run lint && npm run build`
+- [x] Manual check: Verifikasi tampilan Home & Search di desktop dan mobile viewport.
 
 **Dependencies:** Task 2, Task 5
 
@@ -173,8 +173,8 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 ---
 
 ## Checkpoint 2: After Tasks 4–6
-- [ ] Seluruh parser unit test, API route test (mocked `fetch`), dan UI discovery/search test lulus.
-- [ ] Paste URL YouTube berjalan mulus walau `YOUTUBE_API_KEY` belum diisi.
+- [x] Seluruh parser unit test, API route test (mocked `fetch`), dan UI discovery/search test lulus.
+- [x] Paste URL YouTube berjalan mulus walau `YOUTUBE_API_KEY` belum diisi.
 
 ---
 
