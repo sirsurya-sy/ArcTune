@@ -269,14 +269,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Membangun encoder/decoder tautan bagikan playlist memakai `lz-string` dengan batas panjang URL aman (`<= 4000` karakter), `ShareModal` dengan tombol salin tautan & peringatan ukuran, serta halaman `/share` agar penerima tautan bisa langsung memutar semua lagu atau menyimpannya ke Library lokal mereka.
 
 **Acceptance criteria:**
-- [ ] `encodeSharedPlaylist` & `decodeSharedPlaylist` melakukan round-trip lossless dan menolak payload rusak/manipulasi dengan pesan error ramah.
-- [ ] URL share sepanjang `> 4000` karakter memicu peringatan agar memakai Export JSON.
-- [ ] Membuka `/share?p=...` menampilkan nama playlist, daftar lagu, tombol *Play All*, dan *Simpan ke Library Saya*.
+- [x] `encodeSharedPlaylist` & `decodeSharedPlaylist` melakukan round-trip lossless dan menolak payload rusak/manipulasi dengan pesan error ramah.
+- [x] URL share sepanjang `> 4000` karakter memicu peringatan agar memakai Export JSON.
+- [x] Membuka `/share?p=...` menampilkan nama playlist, daftar lagu, tombol *Play All*, dan *Simpan ke Library Saya*.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/unit/shareCodec.test.ts`
-- [ ] Build succeeds: `npm run typecheck && npm run build`
-- [ ] Manual check: Copy share link dari playlist lokal, buka di tab Incognito, lalu klik *Simpan ke Library Saya*.
+- [x] Tests pass: `npm test -- tests/unit/shareCodec.test.ts`
+- [x] Build succeeds: `npm run typecheck && npm run build`
+- [x] Manual check: Copy share link dari playlist lokal, buka di tab Incognito, lalu klik *Simpan ke Library Saya*.
 
 **Dependencies:** Task 9
 

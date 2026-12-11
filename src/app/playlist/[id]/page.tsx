@@ -3,11 +3,12 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Check, Pencil, Play, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Pencil, Play, Share2, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { TrackRow } from '@/components/music/TrackRow';
+import { PlaylistShareSheet } from '@/components/music/PlaylistShareSheet';
 
 export default function PlaylistDetailPage() {
   const params = useParams<{ id: string }>();
@@ -28,6 +29,7 @@ export default function PlaylistDetailPage() {
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   if (!playlist) {
     return (
@@ -117,6 +119,16 @@ export default function PlaylistDetailPage() {
                 )}
                 <button
                   type="button"
+                  onClick={() => setIsShareOpen(true)}
+                  disabled={playlist.tracks.length === 0}
+                  aria-label="Bagikan tautan playlist"
+                  className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)] disabled:opacity-50"
+                >
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Bagikan
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setDraftName(playlist.name);
                     setIsRenaming(true);
@@ -197,6 +209,11 @@ export default function PlaylistDetailPage() {
           </div>
         )}
       </div>
+
+      <PlaylistShareSheet
+        playlist={isShareOpen ? playlist : null}
+        onClose={() => setIsShareOpen(false)}
+      />
     </AppShell>
   );
 }
