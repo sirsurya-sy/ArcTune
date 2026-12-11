@@ -38,14 +38,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Membangun engine warna dinamis Material Design 3 berbasis `@material/material-color-utilities` (`argbFromHex`, `hexFromArgb`, `themeFromSourceColor`, `MaterialDynamicColors`) yang menghasilkan token CSS lengkap untuk mode Dark M3 (default) dan Light M3, `ThemeContext`, modal pemilih tema interaktif (preset warna + custom hex + toggle Light/Dark + toggle *Dynamic from Track*), serta kerangka `AppShell` responsif dengan tipografi `Plus Jakarta Sans` / `JetBrains Mono` dan kurva gerak M3 playful.
 
 **Acceptance criteria:**
-- [ ] Generator M3 menghasilkan seluruh token tonal (`primary`, `on-primary`, `primary-container`, `secondary-container`, `tertiary-container`, `surface`, `surface-container-lowest`..`highest`, `on-surface`, `outline-variant`) untuk seed color apa pun.
-- [ ] Mengganti preset, hex kustom, atau mode Dark/Light memperbarui CSS custom properties secara langsung dan tersimpan di `localStorage`.
-- [ ] `AppShell` menampilkan Left Rail M3 dengan pill indicator aktif (desktop) dan Bottom Navigation Bar M3 (mobile) tanpa horizontal overflow.
+- [x] Generator M3 menghasilkan seluruh token tonal (`primary`, `on-primary`, `primary-container`, `secondary-container`, `tertiary-container`, `surface`, `surface-container-lowest`..`highest`, `on-surface`, `outline-variant`) untuk seed color apa pun.
+- [x] Mengganti preset, hex kustom, atau mode Dark/Light memperbarui CSS custom properties secara langsung dan tersimpan di `localStorage`.
+- [x] `AppShell` menampilkan Left Rail M3 dengan pill indicator aktif (desktop) dan Bottom Navigation Bar M3 (mobile) tanpa horizontal overflow.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/unit/m3Theme.test.ts tests/components/ThemePicker.test.tsx`
-- [ ] Build succeeds: `npm run typecheck && npm run build`
-- [ ] Manual check: Buka `/` dan ubah preset tema + toggle Dark/Light untuk memastikan seluruh surface & aksen berubah halus.
+- [x] Tests pass: `npm test -- tests/unit/m3Theme.test.ts tests/components/ThemePicker.test.tsx`
+- [x] Build succeeds: `npm run typecheck && npm run build`
+- [x] Manual check: Buka `/` dan ubah preset tema + toggle Dark/Light untuk memastikan seluruh surface & aksen berubah halus.
 
 **Dependencies:** Task 1
 

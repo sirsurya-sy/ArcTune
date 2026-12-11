@@ -14,6 +14,11 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
+    server: {
+      deps: {
+        inline: ['@material/material-color-utilities'],
+      },
+    },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],

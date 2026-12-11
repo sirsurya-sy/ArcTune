@@ -50,7 +50,7 @@ ArcTune V1 adalah aplikasi web streaming musik dark-mode/adaptive bergaya **Mate
 
 ### Phase 1: Foundation & Material You Core
 - [x] Task 1: Project Scaffold, Config & Test Harness
-- [ ] Task 2: Material You Tonal Theme Engine, CSS Tokens & AppShell
+- [x] Task 2: Material You Tonal Theme Engine, CSS Tokens & AppShell
 - [ ] Task 3: Server Thumbnail Palette Extractor & Dynamic Theme Sync
 
 ### Checkpoint 1: Foundation & Material You

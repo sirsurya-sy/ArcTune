@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  transpilePackages: ['@material/material-color-utilities'],
   images: {
     remotePatterns: [
       {
