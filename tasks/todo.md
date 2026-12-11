@@ -65,14 +65,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Membuat endpoint server ringan untuk membaca thumbnail JPEG YouTube (`i.ytimg.com`), mendekodenya dengan `jpeg-js`, lalu mengekstrak seed color Material You menggunakan `QuantizerCelebi` + `Score` dari `@material/material-color-utilities` tanpa kuota YouTube Data API dan tanpa masalah CORS di browser.
 
 **Acceptance criteria:**
-- [ ] `GET /api/youtube/palette?videoId=<11-char>` memvalidasi format `videoId` (mengembalikan `400` jika invalid).
-- [ ] Endpoint mengekstrak hex seed valid (`#RRGGBB`) dan mengembalikan header `Cache-Control: public, s-maxage=604800, stale-while-revalidate=2592000`.
-- [ ] Jika fetch thumbnail gagal atau format gambar tak terduga, endpoint tetap aman mengembalikan seed color fallback default tanpa crash.
+- [x] `GET /api/youtube/palette?videoId=<11-char>` memvalidasi format `videoId` (mengembalikan `400` jika invalid).
+- [x] Endpoint mengekstrak hex seed valid (`#RRGGBB`) dan mengembalikan header `Cache-Control: public, s-maxage=604800, stale-while-revalidate=2592000`.
+- [x] Jika fetch thumbnail gagal atau format gambar tak terduga, endpoint tetap aman mengembalikan seed color fallback default tanpa crash.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/api/paletteRoute.test.ts`
-- [ ] Build succeeds: `npm run typecheck && npm run lint`
-- [ ] Manual check: Panggil `/api/youtube/palette?videoId=dQw4w9WgXcQ` saat dev server jalan dan cek JSON respons.
+- [x] Tests pass: `npm test -- tests/api/paletteRoute.test.ts`
+- [x] Build succeeds: `npm run typecheck && npm run lint`
+- [x] Manual check: Panggil `/api/youtube/palette?videoId=dQw4w9WgXcQ` saat dev server jalan dan cek JSON respons.
 
 **Dependencies:** Task 2
 
@@ -86,8 +86,8 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 ---
 
 ## Checkpoint 1: After Tasks 1–3
-- [ ] `npm run typecheck && npm run lint && npm test && npm run build` seluruhnya lulus.
-- [ ] Sistem Material You dinamis (Dark/Light M3, preset, custom hex, dan palette route) terverifikasi.
+- [x] `npm run typecheck && npm run lint && npm test && npm run build` seluruhnya lulus.
+- [x] Sistem Material You dinamis (Dark/Light M3, preset, custom hex, dan palette route) terverifikasi.
 
 ---
 
