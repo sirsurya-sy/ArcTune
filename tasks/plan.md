@@ -65,7 +65,7 @@ ArcTune V1 adalah aplikasi web streaming musik dark-mode/adaptive bergaya **Mate
 - [x] Unit + mocked API tests lulus; menempel URL YouTube tetap memutar lagu meski tanpa `YOUTUBE_API_KEY`; Home memuat katalog Global tanpa error.
 
 ### Phase 3: Official Player Engine & Playful Controls
-- [ ] Task 7: Pure Queue Reducer & Official YouTube IFrame Player Engine
+- [x] Task 7: Pure Queue Reducer & Official YouTube IFrame Player Engine
 - [ ] Task 8: Playful Bottom PlayerBar, Desktop NowPlaying Panel & Mobile Sheet
 
 ### Checkpoint 3: Playback & Dynamic Color Sync

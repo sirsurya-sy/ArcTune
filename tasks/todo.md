@@ -183,14 +183,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Membangun logika antrean murni (play, next, prev, Fisher-Yates shuffle, repeat `off`/`all`/`one`, play next, add to queue, remove) dan `PlayerContext` beserta singleton loader resmi `https://www.youtube.com/iframe_api` yang aman terhadap React 19 Strict Mode, sinkron dengan `navigator.mediaSession`, dan punya auto-skip aman saat video error embed (`100`/`101`/`150`).
 
 **Acceptance criteria:**
-- [ ] Unit test mencakup seluruh transisi queue (`off`, `all`, `one`, shuffle menjaga track aktif di posisi pertama/terlacak, batas anti-infinite-loop saat semua lagu error).
-- [ ] `PlayerContext` hanya memuat script YouTube IFrame API satu kali dan membersihkan instance pada unmount tanpa crash.
-- [ ] Error kode `100`, `101`, `150` memicu toast informatif + tautan buka di YouTube dan otomatis lanjut ke lagu valid berikutnya.
+- [x] Unit test mencakup seluruh transisi queue (`off`, `all`, `one`, shuffle menjaga track aktif di posisi pertama/terlacak, batas anti-infinite-loop saat semua lagu error).
+- [x] `PlayerContext` hanya memuat script YouTube IFrame API satu kali dan membersihkan instance pada unmount tanpa crash.
+- [x] Error kode `100`, `101`, `150` memicu toast informatif + tautan buka di YouTube dan otomatis lanjut ke lagu valid berikutnya.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/unit/queueReducer.test.ts`
-- [ ] Build succeeds: `npm run typecheck && npm run lint`
-- [ ] Manual check: Verifikasi console browser bebas error duplikat inisialisasi YouTube IFrame API.
+- [x] Tests pass: `npm test -- tests/unit/queueReducer.test.ts`
+- [x] Build succeeds: `npm run typecheck && npm run lint`
+- [x] Manual check: Verifikasi console browser bebas error duplikat inisialisasi YouTube IFrame API.
 
 **Dependencies:** Task 1, Task 4
 
