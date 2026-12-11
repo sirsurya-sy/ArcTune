@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
@@ -39,26 +40,9 @@ const DEFAULT_SETTINGS: ThemeSettings = {
   variant: 'expressive',
 };
 
-interface ThemeContextValue {
-  settings: ThemeSettings;
-  effectiveSeedColor: string;
-  trackSeedHex: string | null;
-  tokens: M3ColorTokens;
-  setMode: (mode: ThemeMode) => void;
-  setColorSource: (source: ColorSourceMode) => void;
-  setVariant: (variant: ThemeVariant) => void;
-  selectPreset: (presetId: string) => void;
-  setCustomColor: (hex: string) => void;
-  applyTrackSeed: (hex: string | null) => void;
-}
-
-const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-function loadSavedTheme(): ThemeSettings {
-  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
+function parseThemeSettings(raw: string | null): ThemeSettings {
+  if (!raw) return DEFAULT_SETTINGS;
   try {
-    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<ThemeSettings>;
     return {
       mode: parsed.mode === 'light' ? 'light' : 'dark',
@@ -84,9 +68,84 @@ function loadSavedTheme(): ThemeSettings {
   }
 }
 
-/** Provides dynamic Material You M3 tonal tokens and persists theme preferences locally. */
+let cachedThemeRaw: string | null | undefined;
+let cachedThemeSnapshot: ThemeSettings = DEFAULT_SETTINGS;
+const themeListeners = new Set<() => void>();
+
+function notifyThemeListeners() {
+  for (const listener of themeListeners) {
+    listener();
+  }
+}
+
+function getThemeSnapshot(): ThemeSettings {
+  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw !== cachedThemeRaw) {
+      cachedThemeRaw = raw;
+      cachedThemeSnapshot = parseThemeSettings(raw);
+    }
+    return cachedThemeSnapshot;
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function getThemeServerSnapshot(): ThemeSettings {
+  return DEFAULT_SETTINGS;
+}
+
+function subscribeTheme(listener: () => void): () => void {
+  themeListeners.add(listener);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === THEME_STORAGE_KEY || event.key === null) {
+      cachedThemeRaw = undefined;
+      listener();
+    }
+  };
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    themeListeners.delete(listener);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+function updateStoredTheme(updater: (prev: ThemeSettings) => ThemeSettings): void {
+  const next = updater(getThemeSnapshot());
+  const serialized = JSON.stringify(next);
+  cachedThemeRaw = serialized;
+  cachedThemeSnapshot = next;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, serialized);
+  } catch {
+    // Ignore storage quota errors in restricted browsing modes.
+  }
+  notifyThemeListeners();
+}
+
+interface ThemeContextValue {
+  settings: ThemeSettings;
+  effectiveSeedColor: string;
+  trackSeedHex: string | null;
+  tokens: M3ColorTokens;
+  setMode: (mode: ThemeMode) => void;
+  setColorSource: (source: ColorSourceMode) => void;
+  setVariant: (variant: ThemeVariant) => void;
+  selectPreset: (presetId: string) => void;
+  setCustomColor: (hex: string) => void;
+  applyTrackSeed: (hex: string | null) => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+/** Provides dynamic Material You M3 tonal tokens and persists theme preferences locally without hydration mismatch. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<ThemeSettings>(() => loadSavedTheme());
+  const settings = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getThemeServerSnapshot,
+  );
   const [trackSeedHex, setTrackSeedHex] = useState<string | null>(null);
 
   const effectiveSeedColor = useMemo(() => {
@@ -111,30 +170,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.dataset.themeMode = settings.mode;
   }, [tokens, settings.mode]);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(settings));
-    } catch {
-      // Ignore storage quota errors in restricted browsing modes.
-    }
-  }, [settings]);
-
   const setMode = useCallback((mode: ThemeMode) => {
-    setSettings((prev) => ({ ...prev, mode }));
+    updateStoredTheme((prev) => ({ ...prev, mode }));
   }, []);
 
   const setColorSource = useCallback((colorSource: ColorSourceMode) => {
-    setSettings((prev) => ({ ...prev, colorSource }));
+    updateStoredTheme((prev) => ({ ...prev, colorSource }));
   }, []);
 
   const setVariant = useCallback((variant: ThemeVariant) => {
-    setSettings((prev) => ({ ...prev, variant }));
+    updateStoredTheme((prev) => ({ ...prev, variant }));
   }, []);
 
   const selectPreset = useCallback((presetId: string) => {
     const preset = THEME_PRESETS.find((item) => item.id === presetId);
     if (!preset) return;
-    setSettings((prev) => ({
+    updateStoredTheme((prev) => ({
       ...prev,
       presetId: preset.id,
       seedColor: preset.seedHex,
@@ -144,7 +195,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setCustomColor = useCallback((hex: string) => {
     const normalized = normalizeHexColor(hex);
-    setSettings((prev) => ({
+    updateStoredTheme((prev) => ({
       ...prev,
       seedColor: normalized,
       colorSource: 'custom',

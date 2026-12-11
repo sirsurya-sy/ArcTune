@@ -74,10 +74,10 @@ ArcTune V1 adalah aplikasi web streaming musik dark-mode/adaptive bergaya **Mate
 ### Phase 4: Local Library, Share Links & Launch Verification
 - [x] Task 9: LocalStorage Library, Liked Songs, Playlists CRUD & JSON Backup
 - [x] Task 10: Compressed Shareable Playlist Links (`/share?p=...`)
-- [ ] Task 11: Playwright Browser Verification, Accessibility Audit & Free Setup Guide
+- [x] Task 11: Playwright Browser Verification, Accessibility Audit & Free Setup Guide
 
 ### Checkpoint 4: Launch Readiness
-- [ ] Seluruh unit/component/API/E2E test dan production build lulus; nol secret di Git; siap push ke `https://github.com/sirsurya-sy/ArcTune` dan deploy ke Vercel.
+- [x] Seluruh unit/component/API/E2E test dan production build lulus; nol secret di Git; siap push ke `https://github.com/sirsurya-sy/ArcTune` dan deploy ke Vercel.
 
 ## Risks and Mitigations
 

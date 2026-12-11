@@ -4,14 +4,16 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import type { Playlist, Track } from '@/types/music';
 import {
+  LIBRARY_STORAGE_KEY,
   addTrackToPlaylist as appendTrack,
+  createEmptyLibrary,
   createPlaylist as buildPlaylist,
   deletePlaylist as removePlaylist,
   exportLibraryJson,
@@ -25,6 +27,64 @@ import {
   type LibraryData,
 } from '@/lib/storage/libraryStorage';
 import { PlaylistModal } from '@/components/music/PlaylistModal';
+
+const SERVER_EMPTY_LIBRARY: LibraryData = createEmptyLibrary();
+
+let cachedLibraryRaw: string | null | undefined;
+let cachedLibrarySnapshot: LibraryData = SERVER_EMPTY_LIBRARY;
+const libraryListeners = new Set<() => void>();
+
+function notifyLibraryListeners() {
+  for (const listener of libraryListeners) {
+    listener();
+  }
+}
+
+function getLibrarySnapshot(): LibraryData {
+  if (typeof window === 'undefined') return SERVER_EMPTY_LIBRARY;
+  try {
+    const raw = window.localStorage.getItem(LIBRARY_STORAGE_KEY);
+    if (raw !== cachedLibraryRaw) {
+      cachedLibraryRaw = raw;
+      cachedLibrarySnapshot = loadLibraryFromStorage();
+    }
+    return cachedLibrarySnapshot;
+  } catch {
+    return SERVER_EMPTY_LIBRARY;
+  }
+}
+
+function getLibraryServerSnapshot(): LibraryData {
+  return SERVER_EMPTY_LIBRARY;
+}
+
+function subscribeLibrary(listener: () => void): () => void {
+  libraryListeners.add(listener);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === LIBRARY_STORAGE_KEY || event.key === null) {
+      cachedLibraryRaw = undefined;
+      listener();
+    }
+  };
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    libraryListeners.delete(listener);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+function updateStoredLibrary(updater: (prev: LibraryData) => LibraryData): LibraryData {
+  const next = updater(getLibrarySnapshot());
+  saveLibraryToStorage(next);
+  try {
+    cachedLibraryRaw = window.localStorage.getItem(LIBRARY_STORAGE_KEY);
+  } catch {
+    cachedLibraryRaw = JSON.stringify(next);
+  }
+  cachedLibrarySnapshot = next;
+  notifyLibraryListeners();
+  return next;
+}
 
 interface LibraryContextValue {
   likedTracks: Track[];
@@ -45,73 +105,70 @@ interface LibraryContextValue {
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
 
-/** Manages Liked Songs, local Playlists, play history, and JSON backups in browser localStorage. */
+/** Manages Liked Songs, local Playlists, play history, and JSON backups with hydration-safe localStorage sync. */
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const [library, setLibrary] = useState<LibraryData>(() => loadLibraryFromStorage());
+  const library = useSyncExternalStore(
+    subscribeLibrary,
+    getLibrarySnapshot,
+    getLibraryServerSnapshot,
+  );
   const [modalTrack, setModalTrack] = useState<Track | null>(null);
-
-  useEffect(() => {
-    saveLibraryToStorage(library);
-  }, [library]);
 
   const likedIdSet = useMemo(
     () => new Set(library.likedTracks.map((track) => track.id)),
     [library.likedTracks],
   );
 
-  const isLiked = useCallback(
-    (trackId: string) => likedIdSet.has(trackId),
-    [likedIdSet],
-  );
+  const isLiked = useCallback((trackId: string) => likedIdSet.has(trackId), [likedIdSet]);
 
   const toggleLike = useCallback((track: Track) => {
-    setLibrary((prev) => flipLikedTrack(prev, track));
+    updateStoredLibrary((prev) => flipLikedTrack(prev, track));
   }, []);
 
   const recordPlay = useCallback((track: Track) => {
-    setLibrary((prev) => recordRecentlyPlayed(prev, track));
+    updateStoredLibrary((prev) => recordRecentlyPlayed(prev, track));
   }, []);
 
   const createPlaylist = useCallback(
     (name: string, description?: string, initialTracks: readonly Track[] = []) => {
       let createdPlaylist: Playlist | null = null;
-      setLibrary((prev) => {
+      updateStoredLibrary((prev) => {
         const res = buildPlaylist(prev, name, description, initialTracks);
         createdPlaylist = res.playlist;
         return res.library;
       });
       if (!createdPlaylist) {
-        return buildPlaylist(library, name, description, initialTracks).playlist;
+        return buildPlaylist(getLibrarySnapshot(), name, description, initialTracks).playlist;
       }
       return createdPlaylist;
     },
-    [library],
+    [],
   );
 
   const renamePlaylist = useCallback((playlistId: string, name: string) => {
-    setLibrary((prev) => updatePlaylistName(prev, playlistId, name));
+    updateStoredLibrary((prev) => updatePlaylistName(prev, playlistId, name));
   }, []);
 
   const deletePlaylist = useCallback((playlistId: string) => {
-    setLibrary((prev) => removePlaylist(prev, playlistId));
+    updateStoredLibrary((prev) => removePlaylist(prev, playlistId));
   }, []);
 
   const addTrackToPlaylist = useCallback((playlistId: string, track: Track) => {
-    setLibrary((prev) => appendTrack(prev, playlistId, track));
+    updateStoredLibrary((prev) => appendTrack(prev, playlistId, track));
   }, []);
 
   const removeTrackFromPlaylist = useCallback((playlistId: string, trackId: string) => {
-    setLibrary((prev) => detachTrack(prev, playlistId, trackId));
+    updateStoredLibrary((prev) => detachTrack(prev, playlistId, trackId));
   }, []);
 
   const openAddToPlaylistModal = useCallback((track: Track) => {
     setModalTrack(track);
   }, []);
 
-  const exportBackupJson = useCallback(() => exportLibraryJson(library), [library]);
+  const exportBackupJson = useCallback(() => exportLibraryJson(getLibrarySnapshot()), []);
 
   const importBackupJson = useCallback((rawJson: string) => {
-    setLibrary((prev) => importLibraryJson(rawJson, prev));
+    updateStoredLibrary((prev) => importLibraryJson(rawJson, prev));
   }, []);
 
   const value = useMemo<LibraryContextValue>(

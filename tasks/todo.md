@@ -295,14 +295,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Menulis E2E verification suite di `e2e/` dengan Playwright untuk menguji alur lengkap di viewport desktop (`1280×800`) dan mobile (`390×844`), memverifikasi nol horizontal overflow, kontras/focus accessibility, ukuran container player `>= 200px × 200px`, serta melengkapi `README.md` dengan panduan step-by-step mendapatkan `YOUTUBE_API_KEY` gratis di Google Cloud Console dan deploy Rp0 ke Vercel.
 
 **Acceptance criteria:**
-- [ ] Playwright tests memverifikasi Home, paste URL / search fallback, pembuatan playlist lokal, `/share?p=...` round-trip, perubahan tema Material You, dan zero horizontal overflow di desktop & mobile.
-- [ ] Seluruh test suite (`npm test`), build (`npm run build`), lint, dan typecheck lulus tanpa error.
-- [ ] `README.md` mendokumentasikan cara menjalankan lokal, cara membuat `YOUTUBE_API_KEY` gratis (3–5 menit), dan cara deploy gratis ke Vercel dari GitHub.
+- [x] Playwright tests memverifikasi Home, paste URL / search fallback, pembuatan playlist lokal, `/share?p=...` round-trip, perubahan tema Material You, dan zero horizontal overflow di desktop & mobile.
+- [x] Seluruh test suite (`npm test`), build (`npm run build`), lint, dan typecheck lulus tanpa error.
+- [x] `README.md` mendokumentasikan cara menjalankan lokal, cara membuat `YOUTUBE_API_KEY` gratis (3–5 menit), dan cara deploy gratis ke Vercel dari GitHub.
 
 **Verification:**
-- [ ] Tests pass: `npm test && npm run test:e2e`
-- [ ] Build succeeds: `npm run typecheck && npm run lint && npm run build`
-- [ ] Manual check: Audit `git status` & pastikan tidak ada `.env.local` atau secret sebelum commit & push.
+- [x] Tests pass: `npm test && npm run test:e2e`
+- [x] Build succeeds: `npm run typecheck && npm run lint && npm run build`
+- [x] Manual check: Audit `git status` & pastikan tidak ada `.env.local` atau secret sebelum commit & push.
 
 **Dependencies:** Task 1–10
 
@@ -316,6 +316,6 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 ---
 
 ## Checkpoint 4: Final Launch Gate
-- [ ] Seluruh test unit, API, component, dan Playwright E2E lulus setelah edit terakhir.
-- [ ] Tidak ada file rahasia di repositori; `SPEC.md` sinkron dengan implementasi.
-- [ ] Persetujuan akhir pengguna sebelum commit/push ke `https://github.com/sirsurya-sy/ArcTune` dan deployment Vercel.
+- [x] Seluruh test unit, API, component, dan Playwright E2E lulus setelah edit terakhir.
+- [x] Tidak ada file rahasia di repositori; `SPEC.md` sinkron dengan implementasi.
+- [ ] Persetujuan akhir pengguna sebelum push final ke `https://github.com/sirsurya-sy/ArcTune` dan deployment Vercel.
