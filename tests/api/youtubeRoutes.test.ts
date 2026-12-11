@@ -1,0 +1,184 @@
+import { NextRequest } from 'next/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GET as getDiscover } from '@/app/api/youtube/discover/route';
+import { GET as getResolve } from '@/app/api/youtube/resolve/route';
+import { GET as getSearch } from '@/app/api/youtube/search/route';
+import { clearYouTubeServerCache } from '@/lib/youtube/apiClient';
+
+describe('YouTube Gateway API Routes', () => {
+  const originalEnv = process.env.YOUTUBE_API_KEY;
+
+  beforeEach(() => {
+    clearYouTubeServerCache();
+    delete process.env.YOUTUBE_API_KEY;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (originalEnv === undefined) {
+      delete process.env.YOUTUBE_API_KEY;
+    } else {
+      process.env.YOUTUBE_API_KEY = originalEnv;
+    }
+  });
+
+  it('returns Global curated fallback on /discover when YOUTUBE_API_KEY is unset', async () => {
+    const req = new NextRequest('http://localhost/api/youtube/discover?region=US');
+    const res = await getDiscover(req);
+    const body = (await res.json()) as {
+      ok: boolean;
+      source: string;
+      data: { region: string; tracks: unknown[]; apiKeyConfigured: boolean };
+    };
+
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.source).toBe('curated-fallback');
+    expect(body.data.region).toBe('US');
+    expect(body.data.apiKeyConfigured).toBe(false);
+    expect(body.data.tracks.length).toBeGreaterThan(0);
+  });
+
+  it('calls videos.list (1 unit) and caches Global chart on /discover when key is configured', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          items: [
+            {
+              id: 'K4DyBUG242c',
+              snippet: {
+                title: 'On & On',
+                channelTitle: 'NoCopyrightSounds',
+                thumbnails: { high: { url: 'https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg' } },
+              },
+              contentDetails: { duration: 'PT3M28S' },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const req1 = new NextRequest('http://localhost/api/youtube/discover?region=US');
+    const res1 = await getDiscover(req1);
+    const body1 = (await res1.json()) as {
+      ok: boolean;
+      cached: boolean;
+      source: string;
+      data: { tracks: Array<{ durationSec: number }> };
+    };
+
+    expect(res1.status).toBe(200);
+    expect(body1.ok).toBe(true);
+    expect(body1.source).toBe('youtube-api');
+    expect(body1.data.tracks[0].durationSec).toBe(208);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const req2 = new NextRequest('http://localhost/api/youtube/discover?region=US');
+    const res2 = await getDiscover(req2);
+    const body2 = (await res2.json()) as { cached: boolean; source: string };
+    expect(body2.cached).toBe(true);
+    expect(body2.source).toBe('cache');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves a pasted YouTube URL via oEmbed (0 quota units) when API key is missing', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          title: 'Daft Punk - One More Time',
+          author_name: 'Daft Punk',
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const req = new NextRequest(
+      'http://localhost/api/youtube/search?q=https%3A%2F%2Fyoutu.be%2FFGBhQbmPwH8',
+    );
+    const res = await getSearch(req);
+    const body = (await res.json()) as {
+      ok: boolean;
+      source: string;
+      data: { tracks: Array<{ id: string; title: string; channelTitle: string }> };
+    };
+
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.source).toBe('oembed');
+    expect(body.data.tracks[0]).toMatchObject({
+      id: 'FGBhQbmPwH8',
+      title: 'Daft Punk - One More Time',
+      channelTitle: 'Daft Punk',
+    });
+    expect(fetchSpy.mock.calls[0]?.[0]).toContain('youtube.com/oembed');
+  });
+
+  it('normalizes equivalent text search queries to share one search.list call', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [{ id: { videoId: '4NRXx6U8ABQ' }, snippet: { title: 'Blinding Lights', channelTitle: 'TheWeekndVEVO' } }],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: '4NRXx6U8ABQ',
+                snippet: {
+                  title: 'The Weeknd - Blinding Lights',
+                  channelTitle: 'TheWeekndVEVO',
+                  thumbnails: { high: { url: 'https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg' } },
+                },
+                contentDetails: { duration: 'PT3M22S' },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const res1 = await getSearch(new NextRequest('http://localhost/api/youtube/search?q=Blinding%20Lights'));
+    expect(res1.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    const res2 = await getSearch(
+      new NextRequest('http://localhost/api/youtube/search?q=%20blinding%20%20lights%20'),
+    );
+    const body2 = (await res2.json()) as { cached: boolean; source: string };
+    expect(res2.status).toBe(200);
+    expect(body2.cached).toBe(true);
+    expect(body2.source).toBe('cache');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns 429 YOUTUBE_QUOTA_EXCEEDED when search.list hits YouTube quota limit', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 403 }));
+
+    const res = await getSearch(new NextRequest('http://localhost/api/youtube/search?q=coldplay'));
+    const body = (await res.json()) as { ok: boolean; error: { code: string } };
+
+    expect(res.status).toBe(429);
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe('YOUTUBE_QUOTA_EXCEEDED');
+  });
+
+  it('returns 400 on invalid query or invalid URL on /resolve', async () => {
+    const badSearch = await getSearch(new NextRequest('http://localhost/api/youtube/search?q=a'));
+    expect(badSearch.status).toBe(400);
+
+    const badResolve = await getResolve(
+      new NextRequest('http://localhost/api/youtube/resolve?url=https://evil.example/video'),
+    );
+    expect(badResolve.status).toBe(400);
+  });
+});

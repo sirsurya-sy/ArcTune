@@ -122,15 +122,15 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Mengimplementasikan Route Handlers Next.js untuk mengambil chart musik Global/ID (`videos.list` `1` unit), me-resolve URL video/playlist (`videos.list`/`playlistItems.list` `1` unit + fallback YouTube oEmbed `0` unit saat key kosong/kuota habis), dan pencarian teks ternormalisasi dengan in-memory TTL cache + Edge CDN `Cache-Control` + rate-limit ringan per IP.
 
 **Acceptance criteria:**
-- [ ] `YOUTUBE_API_KEY` hanya dibaca di server; tidak ada leak key ke response atau log error.
-- [ ] `GET /api/youtube/search?q=<url>` mendeteksi URL YouTube dan menyelesaikannya lewat path hemat kuota (`0–1` unit) tanpa memanggil `search.list`.
-- [ ] Query teks berulang dengan casing/spasi berbeda memakai normalisasi yang sama dan dilayani dari cache.
-- [ ] Ketika `YOUTUBE_API_KEY` kosong atau kuota `403/429` terjadi, `/discover` mengembalikan curated Global fallback dan `/resolve` tetap memproses video URL lewat YouTube oEmbed.
+- [x] `YOUTUBE_API_KEY` hanya dibaca di server; tidak ada leak key ke response atau log error.
+- [x] `GET /api/youtube/search?q=<url>` mendeteksi URL YouTube dan menyelesaikannya lewat path hemat kuota (`0–1` unit) tanpa memanggil `search.list`.
+- [x] Query teks berulang dengan casing/spasi berbeda memakai normalisasi yang sama dan dilayani dari cache.
+- [x] Ketika `YOUTUBE_API_KEY` kosong atau kuota `403/429` terjadi, `/discover` mengembalikan curated Global fallback dan `/resolve` tetap memproses video URL lewat YouTube oEmbed.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/api/youtubeRoutes.test.ts`
-- [ ] Build succeeds: `npm run typecheck && npm run lint`
-- [ ] Manual check: Jalankan server lokal tanpa `.env.local`, tes `/api/youtube/discover` dan `/api/youtube/resolve?url=...` memastikan fallback bekerja.
+- [x] Tests pass: `npm test -- tests/api/youtubeRoutes.test.ts`
+- [x] Build succeeds: `npm run typecheck && npm run lint`
+- [x] Manual check: Jalankan server lokal tanpa `.env.local`, tes `/api/youtube/discover` dan `/api/youtube/resolve?url=...` memastikan fallback bekerja.
 
 **Dependencies:** Task 4
 

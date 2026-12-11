@@ -58,7 +58,7 @@ ArcTune V1 adalah aplikasi web streaming musik dark-mode/adaptive bergaya **Mate
 
 ### Phase 2: YouTube Gateway & Music Discovery / Search Slices
 - [x] Task 4: YouTube Parsers, ISO Duration Utils & Global Curated Seeds
-- [ ] Task 5: YouTube Server Gateway (`/discover`, `/resolve`, `/search`) & Caching
+- [x] Task 5: YouTube Server Gateway (`/discover`, `/resolve`, `/search`) & Caching
 - [ ] Task 6: Home (Global Default) & Search / Paste URL UI Slices
 
 ### Checkpoint 2: Discovery & Search End-to-End
