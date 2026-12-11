@@ -242,14 +242,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Mengimplementasikan adapter `localStorage` bertipe aman (`arctune:v1:library`) lengkap dengan schema validation & JSON export/import, `LibraryContext`, halaman `/library` (tab Liked Songs, Playlists, Backup JSON), halaman `/playlist/[id]` (putar semua, hapus lagu, ubah nama/hapus playlist), dan `PlaylistModal` + animasi heart pop pada tombol Like.
 
 **Acceptance criteria:**
-- [ ] Data korup di `localStorage` tidak membuat aplikasi crash (fallback aman ke state kosong default).
-- [ ] Like lagu, tambah lagu ke playlist, buat/ubah/hapus playlist, serta Recently Played bertahan setelah page reload.
-- [ ] Export JSON mengunduh file `.json` valid dan Import JSON memulihkan playlist dengan validasi schema.
+- [x] Data korup di `localStorage` tidak membuat aplikasi crash (fallback aman ke state kosong default).
+- [x] Like lagu, tambah lagu ke playlist, buat/ubah/hapus playlist, serta Recently Played bertahan setelah page reload.
+- [x] Export JSON mengunduh file `.json` valid dan Import JSON memulihkan playlist dengan validasi schema.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/unit/libraryStorage.test.ts`
-- [ ] Build succeeds: `npm run typecheck && npm run lint`
-- [ ] Manual check: Buat playlist, like 2 lagu, refresh browser, lalu export & re-import JSON di `/library`.
+- [x] Tests pass: `npm test -- tests/unit/libraryStorage.test.ts`
+- [x] Build succeeds: `npm run typecheck && npm run lint`
+- [x] Manual check: Buat playlist, like 2 lagu, refresh browser, lalu export & re-import JSON di `/library`.
 
 **Dependencies:** Task 6, Task 8
 

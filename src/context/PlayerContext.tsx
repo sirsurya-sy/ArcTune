@@ -85,7 +85,13 @@ function loadInitialVolume(): number {
 }
 
 /** Coordinates official YouTube IFrame playback, queue state, MediaSession controls, and Material You track theming. */
-export function PlayerProvider({ children }: { children: ReactNode }) {
+export function PlayerProvider({
+  children,
+  onTrackStarted,
+}: {
+  children: ReactNode;
+  onTrackStarted?: (track: Track) => void;
+}) {
   const { applyTrackSeed } = useTheme();
   const [queueState, setQueueState] = useState<QueueState>(createInitialQueueState);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -101,9 +107,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const isPlayerReadyRef = useRef(false);
   const loadedVideoIdRef = useRef<string | null>(null);
   const queueStateRef = useRef(queueState);
+  const onTrackStartedRef = useRef(onTrackStarted);
   const currentTimeRef = useRef(currentTimeSec);
   const volumeRef = useRef(volume);
   const mutedRef = useRef(isMuted);
+
+  useEffect(() => {
+    onTrackStartedRef.current = onTrackStarted;
+  }, [onTrackStarted]);
 
   useEffect(() => {
     queueStateRef.current = queueState;
@@ -180,6 +191,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               if (state === YT.PlayerState.PLAYING) {
                 setIsPlaying(true);
                 setIsBuffering(false);
+                const active = getCurrentTrack(queueStateRef.current);
+                if (active) onTrackStartedRef.current?.(active);
                 const realDuration = Math.floor(event.target?.getDuration?.() ?? 0);
                 if (realDuration > 0) setMeasuredDurationSec(realDuration);
               } else if (state === YT.PlayerState.PAUSED) {
@@ -314,6 +327,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCurrentTimeSec(0);
     setMeasuredDurationSec(track.durationSec);
     setIsBuffering(true);
+    onTrackStartedRef.current?.(track);
     setQueueState((prev) => playTrackInQueue(prev, track, contextList));
     if (ytPlayerRef.current && isPlayerReadyRef.current && loadedVideoIdRef.current === track.id) {
       ytPlayerRef.current.seekTo(0, true);

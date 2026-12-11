@@ -8,6 +8,7 @@ import type { CuratedShelf } from '@/lib/youtube/seeds';
 import { AppShell } from '@/components/layout/AppShell';
 import { TrackCard } from '@/components/music/TrackCard';
 import { useOptionalPlayer } from '@/context/PlayerContext';
+import { useOptionalLibrary } from '@/context/LibraryContext';
 
 interface DiscoverResponse {
   ok: true;
@@ -34,6 +35,7 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const player = useOptionalPlayer();
+  const library = useOptionalLibrary();
 
   const handlePlayTrack = (track: Track, list: readonly Track[]) => {
     if (!player) return;
@@ -262,8 +264,11 @@ export default function HomePage() {
                   priority={idx === 0}
                   isActive={player?.currentTrack?.id === track.id}
                   isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                  isLiked={library?.isLiked(track.id) ?? false}
                   onPlay={player ? (item) => handlePlayTrack(item, visibleTracks) : undefined}
                   onAddToQueue={player ? player.addToQueue : undefined}
+                  onToggleLike={library ? library.toggleLike : undefined}
+                  onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
                 />
               ))}
             </div>
@@ -288,14 +293,44 @@ export default function HomePage() {
                       track={track}
                       isActive={player?.currentTrack?.id === track.id}
                       isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                      isLiked={library?.isLiked(track.id) ?? false}
                       onPlay={player ? (item) => handlePlayTrack(item, shelf.tracks) : undefined}
                       onAddToQueue={player ? player.addToQueue : undefined}
+                      onToggleLike={library ? library.toggleLike : undefined}
+                      onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
                     />
                   ))}
                 </div>
               </section>
             ))}
           </div>
+        )}
+
+        {/* Recently Played Shelf */}
+        {!loading && library && library.recentlyPlayed.length > 0 && activeCategory === 'Semua' && (
+          <section className="space-y-3 pt-2" aria-label="Baru Diputar">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight">Baru Diputar</h2>
+              <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                Lagu terakhir yang kamu putar di browser ini
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {library.recentlyPlayed.slice(0, 4).map((track) => (
+                <TrackCard
+                  key={`recent-${track.id}`}
+                  track={track}
+                  isActive={player?.currentTrack?.id === track.id}
+                  isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                  isLiked={library.isLiked(track.id)}
+                  onPlay={player ? (item) => handlePlayTrack(item, library.recentlyPlayed) : undefined}
+                  onAddToQueue={player ? player.addToQueue : undefined}
+                  onToggleLike={library.toggleLike}
+                  onAddToPlaylist={library.openAddToPlaylistModal}
+                />
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </AppShell>

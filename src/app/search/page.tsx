@@ -7,6 +7,7 @@ import { extractYouTubePlaylistId, extractYouTubeVideoId } from '@/lib/youtube/p
 import { AppShell } from '@/components/layout/AppShell';
 import { TrackRow } from '@/components/music/TrackRow';
 import { useOptionalPlayer } from '@/context/PlayerContext';
+import { useOptionalLibrary } from '@/context/LibraryContext';
 
 interface SearchResponse {
   ok: true;
@@ -35,6 +36,7 @@ export default function SearchPage() {
   const [resultSource, setResultSource] = useState<ApiSource | null>(null);
   const [apiKeyConfigured, setApiKeyConfigured] = useState<boolean | null>(null);
   const player = useOptionalPlayer();
+  const library = useOptionalLibrary();
 
   const handlePlayTrack = (track: Track) => {
     if (!player) return;
@@ -235,8 +237,11 @@ export default function SearchPage() {
                   index={idx}
                   isActive={player?.currentTrack?.id === track.id}
                   isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                  isLiked={library?.isLiked(track.id) ?? false}
                   onPlay={player ? handlePlayTrack : undefined}
                   onAddToQueue={player ? player.addToQueue : undefined}
+                  onToggleLike={library ? library.toggleLike : undefined}
+                  onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
                 />
               ))}
             </div>

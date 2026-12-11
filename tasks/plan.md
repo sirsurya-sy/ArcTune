@@ -72,7 +72,7 @@ ArcTune V1 adalah aplikasi web streaming musik dark-mode/adaptive bergaya **Mate
 - [x] Playback control, shuffle/repeat/queue, auto-skip error embed, keyboard shortcuts, dimensi player `>= 200×200px`, dan sinkronisasi warna Material You dari lagu aktif terverifikasi.
 
 ### Phase 4: Local Library, Share Links & Launch Verification
-- [ ] Task 9: LocalStorage Library, Liked Songs, Playlists CRUD & JSON Backup
+- [x] Task 9: LocalStorage Library, Liked Songs, Playlists CRUD & JSON Backup
 - [ ] Task 10: Compressed Shareable Playlist Links (`/share?p=...`)
 - [ ] Task 11: Playwright Browser Verification, Accessibility Audit & Free Setup Guide
 
