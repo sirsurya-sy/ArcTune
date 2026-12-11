@@ -1,0 +1,39 @@
+export type RepeatMode = 'off' | 'all' | 'one';
+export type RegionCode = 'US' | 'ID';
+
+export interface Track {
+  id: string;
+  title: string;
+  channelTitle: string;
+  thumbnailUrl: string;
+  durationSec: number;
+  category?: string;
+}
+
+export interface Playlist {
+  id: string;
+  name: string;
+  description?: string;
+  tracks: Track[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type ApiSource = 'youtube-api' | 'oembed' | 'curated-fallback' | 'cache';
+
+export interface ApiSuccess<T> {
+  ok: true;
+  data: T;
+  cached: boolean;
+  source: ApiSource;
+}
+
+export interface ApiError {
+  ok: false;
+  error: {
+    code: string;
+    message: string;
+  };
+}
+
+export type ApiResult<T> = ApiSuccess<T> | ApiError;

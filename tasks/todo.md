@@ -96,14 +96,14 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Menulis modul domain murni untuk parsing berbagai format URL YouTube (`watch?v=`, `youtu.be/`, `music.youtube.com/`, `shorts/`, `embed/`, serta parameter `list=`), konversi durasi ISO 8601 (`PT#H#M#S`), normalisasi query pencarian, serta daftar musik kurasi Global fallback agar Home selalu punya konten valid meski tanpa `YOUTUBE_API_KEY`.
 
 **Acceptance criteria:**
-- [ ] `extractYouTubeVideoId` dan `extractYouTubePlaylistId` menangani semua format URL resmi YouTube dan menolak URL/ID invalid.
-- [ ] `parseIsoDurationToSec` mengonversi format seperti `PT3M45S`, `PT1H2M5S`, `PT45S` dengan akurat.
-- [ ] `src/lib/youtube/seeds.ts` menyediakan katalog kurasi Global lintas kategori (*Global Pop*, *Lo-Fi Focus*, *Indie & Chill*, *Electronic Pulse*) bertipe `Track[]`.
+- [x] `extractYouTubeVideoId` dan `extractYouTubePlaylistId` menangani semua format URL resmi YouTube dan menolak URL/ID invalid.
+- [x] `parseIsoDurationToSec` mengonversi format seperti `PT3M45S`, `PT1H2M5S`, `PT45S` dengan akurat.
+- [x] `src/lib/youtube/seeds.ts` menyediakan katalog kurasi Global lintas kategori (*Global Pop*, *Lo-Fi Focus*, *Indie & Chill*, *Electronic Pulse*) bertipe `Track[]`.
 
 **Verification:**
-- [ ] Tests pass: `npm test -- tests/unit/youtubeParsers.test.ts`
-- [ ] Build succeeds: `npm run typecheck`
-- [ ] Manual check: Review cakupan test kasus tepi URL (tracking params `&si=`, timestamp `&t=`, URL non-YouTube).
+- [x] Tests pass: `npm test -- tests/unit/youtubeParsers.test.ts`
+- [x] Build succeeds: `npm run typecheck`
+- [x] Manual check: Review cakupan test kasus tepi URL (tracking params `&si=`, timestamp `&t=`, URL non-YouTube).
 
 **Dependencies:** Task 1
 
