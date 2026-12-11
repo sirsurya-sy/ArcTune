@@ -1,61 +1,94 @@
-# ArcTune
+# Panduan Pemakaian ArcTune
 
-Website streaming musik bergaya **Material Design 3 / Material You** yang mengambil seluruh katalog musik dari YouTube melalui jalur resmi (`YouTube Data API v3` + `YouTube IFrame Player API`), dirancang untuk pemakaian pribadi dan komunitas kecil dengan biaya **Rp0 penuh** dari pengembangan hingga deployment.
+**ArcTune** adalah website streaming musik gratis bergaya **Material Design 3 (Material You)** yang memutar lagu dari YouTube melalui pemutar resmi, dengan antarmuka bersih tanpa iklan tambahan dan dapat langsung dipakai tanpa perlu membuat akun.
 
-## Fitur Utama (V1)
+Akses aplikasi online: **https://arctune-flame.vercel.app**
 
-- **Material You Dynamic Color**: Warna permukaan (`surfaceContainer`), kontras, dan aksen berubah secara dinamis mengikuti thumbnail lagu yang sedang diputar (*Adaptif Lagu*) maupun preset/warna kustom (*Dark M3* & *Light M3*).
-- **Discover Global & Regional**: Halaman Home menampilkan chart musik populer Global (`US`) dengan opsi switch ke `ID` serta koleksi kurasi siap putar.
-- **Pencarian Hemat Kuota & Paste URL**: Mendeteksi tautan YouTube (`youtube.com`, `youtu.be`, `music.youtube.com`, `shorts`) untuk resolusi langsung (`0-1` unit kuota) sebelum menjalankan `search.list` (`100` unit) dengan cache server & Edge CDN.
-- **Pemutar Resmi Patuh ToS**: Menggunakan YouTube IFrame Player API resmi dengan container terlihat minimal `200px × 200px`, Queue/Shuffle/Repeat, MediaSession, keyboard shortcuts, dan auto-skip informatif bila video memblokir embed (`101`/`150`).
-- **Library Lokal & Share Link**: Menyimpan *Liked Songs*, *Recently Played*, dan *Playlists* di `localStorage`, dilengkapi Export/Import JSON backup dan tautan bagikan terkompresi (`/share?p=...`) tanpa perlu database atau login.
+---
 
-## Menjalankan Secara Lokal
+## 1. Menjelajahi Musik di Halaman Home
 
-```bash
-npm install
-npm run dev
-```
+1. Buka **https://arctune-flame.vercel.app** melalui browser desktop atau HP.
+2. Pada halaman **Home**, kamu dapat:
+   - Memilih wilayah chart antara **Global** (default) atau **Indonesia**.
+   - Menyaring daftar lagu berdasarkan kategori yang tersedia.
+   - Melihat bagian **Baru Diputar** yang muncul otomatis setelah kamu memutar lagu.
+3. Pada setiap kartu lagu, kamu bisa menekan:
+   - **Tombol Play**: langsung memutar lagu tersebut.
+   - **Ikon Hati**: menyimpan atau menghapus lagu dari daftar **Disukai**.
+   - **Ikon Tambah Antrean**: memasukkan lagu ke daftar antrean putar.
+   - **Ikon `+`**: menyimpan lagu ke playlist pilihanmu atau membuat playlist baru.
 
-Buka `http://localhost:3000` di browser.
+---
 
-> **Catatan Mode Tanpa API Key**: Jika `.env.local` belum diisi `YOUTUBE_API_KEY`, halaman Home tetap menampilkan katalog kurasi Global dan halaman Cari tetap dapat memutar link YouTube satuan melalui YouTube oEmbed (`0` unit kuota).
+## 2. Mencari Lagu atau Menempel Tautan YouTube
 
-## Panduan Membuat `YOUTUBE_API_KEY` Gratis (3-5 Menit)
+Buka menu **Cari** (atau klik **Cari / Tempel URL** dari halaman Home):
 
-Untuk mengaktifkan pencarian kata kunci YouTube penuh, live chart Global/ID, dan impor playlist URL (`?list=`):
+- **Cari berdasarkan kata kunci**: ketik judul lagu atau nama artis, lalu tekan **Cari Musik**.
+- **Tempel tautan YouTube langsung**: tempel link video atau playlist YouTube untuk memuat lagu dengan cepat tanpa memakan kuota pencarian:
+  - `https://www.youtube.com/watch?v=...`
+  - `https://youtu.be/...`
+  - `https://music.youtube.com/watch?v=...`
+  - `https://www.youtube.com/shorts/...`
+  - `https://www.youtube.com/playlist?list=...`
 
-1. Buka [Google Cloud Console](https://console.cloud.google.com/) dan login dengan akun Google pribadi kamu.
-2. Buat project baru (misalnya `arctune-music`) atau pilih project yang sudah ada.
-3. Masuk ke menu **APIs & Services -> Library**, cari **YouTube Data API v3**, lalu klik **Enable** (kuota gratis default adalah **10.000 unit/hari**).
-4. Masuk ke menu **APIs & Services -> Credentials**, klik **Create Credentials -> API Key**.
-5. *(Disarankan)* Klik **Edit API key** -> pada bagian **API restrictions**, pilih **Restrict key** dan centang **YouTube Data API v3** saja, lalu klik **Save**.
-6. Di folder proyek ArcTune, salin `.env.example` menjadi `.env.local`:
-   ```bash
-   cp .env.example .env.local
-   ```
-   Lalu isi:
-   ```env
-   YOUTUBE_API_KEY=AIzaSy...key-milikmu
-   ```
-7. Restart `npm run dev`. Jangan pernah commit `.env.local` ke Git (sudah masuk `.gitignore`).
+---
 
-## Deployment Gratis (Rp0) ke Vercel
+## 3. Kontrol Pemutar, Antrean & Pintasan Keyboard
 
-1. Pastikan seluruh perubahan terbaru sudah di-push ke repositori GitHub `https://github.com/sirsurya-sy/ArcTune`.
-2. Buka [Vercel](https://vercel.com/) dan login menggunakan akun GitHub (pilih **Hobby Plan - Free**).
-3. Klik **Add New -> Project** lalu pilih repositori **ArcTune**.
-4. Pada bagian **Environment Variables**, tambahkan:
-   - Name: `YOUTUBE_API_KEY`
-   - Value: API key dari langkah di atas.
-5. Klik **Deploy**. Setiap kali kamu melakukan `git push` ke branch `main`, Vercel otomatis mem-build dan memperbarui website ArcTune secara gratis.
+Saat lagu diputar, bilah kontrol pemutar muncul di bagian bawah layar:
 
-## Perintah Pengujian & Verifikasi
+- **Kontrol Utama**: Play/Pause, Lagu Sebelumnya, Lagu Berikutnya, geser durasi lagu, atur volume/bisukan suara, **Acak** (*Shuffle*), dan **Mode Ulangi** (*off*, ulangi semua antrean, atau ulangi satu lagu).
+- **Panel Video & Antrean Putar**:
+  - Di **desktop layar lebar**, panel kanan menampilkan pemutar video resmi YouTube beserta daftar **Antrean Putar** (klik lagu untuk langsung memutar, ikon sampah untuk menghapus satu lagu, atau **Kosongkan** untuk menghapus seluruh antrean).
+  - Di **HP / layar sempit**, jendela mini pemutar muncul di sudut kanan bawah; tekan tombol perluas di sudut video atau ikon antrean pada bilah pemutar untuk membuka tampilan penuh *Sedang Diputar* (tekan `Escape` atau tombol panah bawah untuk menutup).
+- **Pintasan Keyboard (Desktop)** *(aktif saat tidak mengetik di kolom input)*:
+  - `Spasi`: Putar / Jeda lagu
+  - `Panah Kiri` / `Panah Kanan`: Mundur / Maju 5 detik
+  - `M`: Bisukan / Bunyikan suara
+  - `Shift + N`: Lagu berikutnya
+  - `Shift + P`: Lagu sebelumnya
 
-```bash
-npm test              # Menjalankan Vitest unit, API, dan component tests
-npm run typecheck     # Pemeriksaan TypeScript strict
-npm run lint          # Pemeriksaan ESLint Next.js
-npm run build         # Production build Next.js
-npm run test:e2e      # Verifikasi end-to-end di browser Chrome nyata
-```
+### Catatan Pemutaran Resmi YouTube
+- ArcTune menggunakan pemutar resmi YouTube sehingga website ArcTune sendiri tidak menyisipkan iklan apa pun, namun iklan bawaan di dalam video tetap mengikuti kebijakan YouTube dan status akun YouTube pendengar masing-masing.
+- Apabila pemilik video menonaktifkan pemutaran embed, ArcTune akan menampilkan pemberitahuan beserta tautan **Buka di YouTube** dan otomatis melompat ke lagu berikutnya di antrean.
+
+---
+
+## 4. Mengatur Tema Material You
+
+Tekan tombol **Material You** di bagian bawah sidebar (desktop) atau tombol **Tema** di header atas (HP) untuk menyesuaikan warna seluruh antarmuka:
+
+- **Tampilan Dasar**: pilih **Dark M3** atau **Light M3**.
+- **Sumber Warna Dinamis**:
+  - **Adaptif Lagu**: warna permukaan, tombol, dan aksen seluruh aplikasi otomatis berubah menyesuaikan warna dominan dari sampul lagu yang sedang diputar.
+  - **Tema Pilihan**: mengunci warna favorit dari preset (*Oceanic Cyan*, *Violet Groove*, *Coral Pulse*, *Sage Chill*, *Amber Vinyl*, *Rose Echo*) atau memilih kode warna hex kustom di bagian **Warna Kustom**.
+- **Karakter Palet M3**: pilih gaya *Expressive*, *Tonal Spot*, atau *Vibrant*.
+
+---
+
+## 5. Mengelola Playlist Lokal & Backup JSON
+
+Karena ArcTune berjalan tanpa login, semua koleksi disimpan secara lokal di browser perangkat yang sedang kamu pakai melalui menu **Library**:
+
+- **Playlist**: buat playlist baru, tekan **Buka Playlist** untuk memutar semua lagu, **Ubah Nama**, keluarkan lagu tertentu, atau **Hapus** playlist.
+- **Disukai & Baru Diputar**: lihat kumpulan lagu yang kamu sukai dan riwayat 50 lagu terakhir yang diputar.
+- **Backup JSON**:
+  - Tekan **Unduh Backup JSON** untuk menyimpan cadangan seluruh playlist dan lagu disukai ke file `.json` sebelum membersihkan data browser atau pindah perangkat.
+  - Tekan **Pulihkan dari File JSON** untuk mengembalikan atau menggabungkan data dari file backup.
+
+---
+
+## 6. Berbagi Playlist ke Teman
+
+1. Buka **Library** -> pilih playlist yang ingin dibagikan -> tekan **Buka Playlist**.
+2. Tekan tombol **Bagikan**, lalu klik **Salin Link**.
+3. Kirim tautan `/share?p=...` tersebut ke teman-temanmu.
+4. Saat teman membuka tautan tersebut, mereka dapat langsung menekan **Putar Semua** atau **Simpan ke Library Saya** agar tersimpan di browser mereka.
+
+> **Tips**: Jika playlist berisi terlalu banyak lagu sehingga panjang tautan melebihi 4000 karakter (rawan terpotong di aplikasi chat), bagikan menggunakan file hasil **Unduh Backup JSON** di menu **Library**.
+
+---
+
+Dokumentasi spesifikasi dan rencana teknis proyek tersedia di [SPEC.md](SPEC.md) dan [tasks/plan.md](tasks/plan.md).

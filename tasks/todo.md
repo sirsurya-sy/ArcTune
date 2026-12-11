@@ -318,4 +318,4 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 ## Checkpoint 4: Final Launch Gate
 - [x] Seluruh test unit, API, component, dan Playwright E2E lulus setelah edit terakhir.
 - [x] Tidak ada file rahasia di repositori; `SPEC.md` sinkron dengan implementasi.
-- [ ] Persetujuan akhir pengguna sebelum push final ke `https://github.com/sirsurya-sy/ArcTune` dan deployment Vercel.
+- [x] Persetujuan akhir pengguna sebelum push final ke `https://github.com/sirsurya-sy/ArcTune` dan deployment Vercel.
