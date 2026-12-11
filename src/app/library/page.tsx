@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Clock, Download, FolderPlus, Heart, ListMusic, Play, Upload } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
-import { AppShell } from '@/components/layout/AppShell';
 import { TrackRow } from '@/components/music/TrackRow';
 
 type LibraryTab = 'playlists' | 'liked' | 'recent' | 'backup';
@@ -68,8 +67,7 @@ export default function LibraryPage() {
   };
 
   return (
-    <AppShell>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <section className="rounded-[28px] p-6 bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] m3-surface-transition">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Library Lokal</h1>
           <p className="mt-1.5 text-sm text-[var(--md-sys-color-on-surface-variant)]">
@@ -297,6 +295,5 @@ export default function LibraryPage() {
           </section>
         )}
       </div>
-    </AppShell>
   );
 }

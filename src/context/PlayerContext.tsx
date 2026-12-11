@@ -104,8 +104,10 @@ export function PlayerProvider({
   const [playerHost, setPlayerHost] = useState<HTMLElement | null>(null);
 
   const ytPlayerRef = useRef<YTPlayer | null>(null);
+  const mountedHostRef = useRef<HTMLElement | null>(null);
   const isPlayerReadyRef = useRef(false);
   const loadedVideoIdRef = useRef<string | null>(null);
+  const resumeSeekRef = useRef<number>(0);
   const queueStateRef = useRef(queueState);
   const onTrackStartedRef = useRef(onTrackStarted);
   const currentTimeRef = useRef(currentTimeSec);
@@ -154,6 +156,23 @@ export function PlayerProvider({
   const activeTrackId = currentTrack?.id ?? null;
 
   useEffect(() => {
+    // If the DOM host changed or detached, tear down the orphaned YT.Player before remounting.
+    if (mountedHostRef.current && mountedHostRef.current !== playerHost) {
+      if (currentTimeRef.current > 1) {
+        resumeSeekRef.current = currentTimeRef.current;
+      }
+      try {
+        ytPlayerRef.current?.destroy();
+      } catch {
+        // Ignore cleanup errors on detached host elements.
+      }
+      mountedHostRef.current.replaceChildren();
+      ytPlayerRef.current = null;
+      mountedHostRef.current = null;
+      isPlayerReadyRef.current = false;
+      loadedVideoIdRef.current = null;
+    }
+
     if (!playerHost || !activeTrackId) return;
     let disposed = false;
 
@@ -166,8 +185,15 @@ export function PlayerProvider({
         const targetId = getCurrentTrack(queueStateRef.current)?.id;
         if (!targetId) return;
 
+        // Create an unmanaged child node so YT.Player iframe replacement never conflicts with React's DOM node.
+        playerHost.replaceChildren();
+        const mountNode = document.createElement('div');
+        mountNode.className = 'h-full w-full';
+        playerHost.appendChild(mountNode);
+
+        mountedHostRef.current = playerHost;
         loadedVideoIdRef.current = targetId;
-        ytPlayerRef.current = new YT.Player(playerHost, {
+        ytPlayerRef.current = new YT.Player(mountNode, {
           width: '100%',
           height: '100%',
           videoId: targetId,
@@ -183,6 +209,10 @@ export function PlayerProvider({
               isPlayerReadyRef.current = true;
               event.target.setVolume(volumeRef.current);
               if (mutedRef.current) event.target.mute();
+              if (resumeSeekRef.current > 1) {
+                event.target.seekTo(resumeSeekRef.current, true);
+                resumeSeekRef.current = 0;
+              }
               event.target.playVideo();
             },
             onStateChange: (event) => {
@@ -256,6 +286,7 @@ export function PlayerProvider({
     if (!ytPlayerRef.current) {
       void mountPlayer();
     } else if (isPlayerReadyRef.current && loadedVideoIdRef.current !== activeTrackId) {
+      resumeSeekRef.current = 0;
       loadedVideoIdRef.current = activeTrackId;
       ytPlayerRef.current.loadVideoById(activeTrackId);
     }
@@ -274,6 +305,7 @@ export function PlayerProvider({
         // Ignore cleanup errors during fast unmount.
       }
       ytPlayerRef.current = null;
+      mountedHostRef.current = null;
       isPlayerReadyRef.current = false;
       loadedVideoIdRef.current = null;
     };

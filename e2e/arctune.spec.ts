@@ -86,7 +86,9 @@ test.describe('ArcTune V1 real-browser verification', () => {
     expect(appErrors).toEqual([]);
   });
 
-  test('search page detects and resolves pasted YouTube URL via oEmbed', async ({ page }) => {
+  test('search page detects and resolves pasted YouTube URL via oEmbed and keeps player mounted across route navigation', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/search');
 
@@ -96,6 +98,46 @@ test.describe('ArcTune V1 real-browser verification', () => {
     await page.getByRole('button', { name: 'Muat Tautan' }).click();
 
     await expect(page.getByText(/Cartoon, Jéja - On & On/i)).toBeVisible({ timeout: 10000 });
+
+    // Start playing from Search and capture the exact DOM player container reference
+    await page.getByRole('button', { name: /^Putar Cartoon/i }).first().click();
+    const playerContainer = page.getByTestId('youtube-player-frame-container');
+    await expect(playerContainer).toBeVisible();
+
+    await page.evaluate(() => {
+      (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost =
+        document.querySelector('[data-testid="youtube-player-frame-container"]');
+    });
+
+    // Navigate from /search -> / -> /library and verify the exact same DOM player node stays mounted
+    await page.getByRole('link', { name: 'Home' }).first().click();
+    await expect(page.getByRole('heading', { name: /Temukan Musik Global/i })).toBeVisible();
+
+    const sameNodeOnHome = await page.evaluate(
+      () =>
+        (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost ===
+          document.querySelector('[data-testid="youtube-player-frame-container"]') &&
+        Boolean(
+          (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost
+            ?.isConnected,
+        ),
+    );
+    expect(sameNodeOnHome).toBe(true);
+
+    await page.getByRole('link', { name: 'Library' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Library Lokal' })).toBeVisible();
+
+    const sameNodeOnLibrary = await page.evaluate(
+      () =>
+        (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost ===
+          document.querySelector('[data-testid="youtube-player-frame-container"]') &&
+        Boolean(
+          (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost
+            ?.isConnected,
+        ),
+    );
+    expect(sameNodeOnLibrary).toBe(true);
+    await expect(page.getByRole('region', { name: 'Kontrol pemutar musik' })).toBeVisible();
   });
 
   test('mobile 390x844 layout has zero horizontal overflow and maintains >=200x200 player container', async ({

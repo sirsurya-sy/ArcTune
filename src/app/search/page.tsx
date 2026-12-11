@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link2, Search, X } from 'lucide-react';
 import type { ApiSource, Track } from '@/types/music';
 import { extractYouTubePlaylistId, extractYouTubeVideoId } from '@/lib/youtube/parsers';
-import { AppShell } from '@/components/layout/AppShell';
 import { TrackRow } from '@/components/music/TrackRow';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
@@ -101,8 +100,7 @@ export default function SearchPage() {
   };
 
   return (
-    <AppShell>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <section className="rounded-[28px] p-6 bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] m3-surface-transition">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
             Cari Lagu atau Tempel URL YouTube
@@ -248,6 +246,5 @@ export default function SearchPage() {
           </section>
         )}
       </div>
-    </AppShell>
   );
 }

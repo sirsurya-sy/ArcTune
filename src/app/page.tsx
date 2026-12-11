@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Globe, Info, RefreshCw, Search } from 'lucide-react';
 import type { RegionCode, Track } from '@/types/music';
 import type { CuratedShelf } from '@/lib/youtube/seeds';
-import { AppShell } from '@/components/layout/AppShell';
 import { TrackCard } from '@/components/music/TrackCard';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
@@ -98,8 +97,7 @@ export default function HomePage() {
   }, [tracks, activeCategory]);
 
   return (
-    <AppShell>
-      <div className="space-y-8">
+    <div className="space-y-8">
         {/* Expressive Header Card */}
         <section className="rounded-[28px] p-6 sm:p-8 bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] m3-surface-transition">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -333,6 +331,5 @@ export default function HomePage() {
           </section>
         )}
       </div>
-    </AppShell>
   );
 }

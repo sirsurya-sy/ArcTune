@@ -7,7 +7,6 @@ import { BookmarkPlus, Check, Play } from 'lucide-react';
 import { decodeSharedPlaylist } from '@/lib/share/playlistCodec';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
-import { AppShell } from '@/components/layout/AppShell';
 import { TrackRow } from '@/components/music/TrackRow';
 
 function SharedPlaylistContent() {
@@ -107,20 +106,18 @@ function SharedPlaylistContent() {
 
 export default function SharePage() {
   return (
-    <AppShell>
-      <Suspense
-        fallback={
-          <div
-            role="status"
-            aria-busy="true"
-            className="rounded-[28px] p-8 text-center bg-[var(--md-sys-color-surface-container)]"
-          >
-            Memuat playlist yang dibagikan...
-          </div>
-        }
-      >
-        <SharedPlaylistContent />
-      </Suspense>
-    </AppShell>
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-busy="true"
+          className="rounded-[28px] p-8 text-center bg-[var(--md-sys-color-surface-container)]"
+        >
+          Memuat playlist yang dibagikan...
+        </div>
+      }
+    >
+      <SharedPlaylistContent />
+    </Suspense>
   );
 }

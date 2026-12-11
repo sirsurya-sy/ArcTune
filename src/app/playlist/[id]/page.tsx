@@ -6,7 +6,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Pencil, Play, Share2, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
-import { AppShell } from '@/components/layout/AppShell';
 import { TrackRow } from '@/components/music/TrackRow';
 import { PlaylistShareSheet } from '@/components/music/PlaylistShareSheet';
 
@@ -33,21 +32,19 @@ export default function PlaylistDetailPage() {
 
   if (!playlist) {
     return (
-      <AppShell>
-        <div className="rounded-[28px] p-8 text-center bg-[var(--md-sys-color-surface-container)] border border-[var(--md-sys-color-outline-variant)] space-y-4">
-          <h1 className="text-xl font-bold">Playlist tidak ditemukan</h1>
-          <p className="text-sm text-[var(--md-sys-color-on-surface-variant)]">
-            Playlist ini mungkin sudah dihapus dari penyimpanan browser ini.
-          </p>
-          <Link
-            href="/library"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Kembali ke Library
-          </Link>
-        </div>
-      </AppShell>
+      <div className="rounded-[28px] p-8 text-center bg-[var(--md-sys-color-surface-container)] border border-[var(--md-sys-color-outline-variant)] space-y-4">
+        <h1 className="text-xl font-bold">Playlist tidak ditemukan</h1>
+        <p className="text-sm text-[var(--md-sys-color-on-surface-variant)]">
+          Playlist ini mungkin sudah dihapus dari penyimpanan browser ini.
+        </p>
+        <Link
+          href="/library"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Kembali ke Library
+        </Link>
+      </div>
     );
   }
 
@@ -65,8 +62,7 @@ export default function PlaylistDetailPage() {
   };
 
   return (
-    <AppShell>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <Link
           href="/library"
           className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--md-sys-color-on-surface-variant)] hover:text-[var(--md-sys-color-on-surface)]"
@@ -208,12 +204,11 @@ export default function PlaylistDetailPage() {
             ))}
           </div>
         )}
-      </div>
 
       <PlaylistShareSheet
         playlist={isShareOpen ? playlist : null}
         onClose={() => setIsShareOpen(false)}
       />
-    </AppShell>
+    </div>
   );
 }
