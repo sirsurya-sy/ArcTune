@@ -10,15 +10,15 @@ Spec: [SPEC.md](file:///d:/Project/ArcTune/SPEC.md)
 **Description:** Menginisialisasi proyek Next.js 16 (TypeScript `strict: true`) dengan Tailwind CSS v4, `@material/material-color-utilities`, `jpeg-js`, `lucide-react`, `lz-string`, serta environment testing Vitest + React Testing Library. Menyiapkan `.gitignore`, `.env.example`, `next.config.ts` (`i.ytimg.com`), dan seluruh npm scripts standar.
 
 **Acceptance criteria:**
-- [ ] `package.json` memiliki dependency & script lengkap (`dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:coverage`).
-- [ ] `tsconfig.json` mengaktifkan `strict: true` dan path alias `@/*`.
-- [ ] `.gitignore` melindungi `.env*` (kecuali `.env.example`), `node_modules/`, `.next/`, dan artifact test.
-- [ ] Smoke test pertama di `tests/unit/smoke.test.ts` lulus.
+- [x] `package.json` memiliki dependency & script lengkap (`dev`, `build`, `start`, `lint`, `typecheck`, `test`, `test:coverage`).
+- [x] `tsconfig.json` mengaktifkan `strict: true` dan path alias `@/*`.
+- [x] `.gitignore` melindungi `.env*` (kecuali `.env.example`), `node_modules/`, `.next/`, dan artifact test.
+- [x] Smoke test pertama di `tests/unit/smoke.test.tsx` lulus.
 
 **Verification:**
-- [ ] Tests pass: `npm test`
-- [ ] Build succeeds: `npm run typecheck && npm run lint && npm run build`
-- [ ] Manual check: Pastikan `git status` tidak melacak file rahasia atau `node_modules`.
+- [x] Tests pass: `npm test`
+- [x] Build succeeds: `npm run typecheck && npm run lint && npm run build`
+- [x] Manual check: Pastikan `git status` tidak melacak file rahasia atau `node_modules`.
 
 **Dependencies:** None
 
