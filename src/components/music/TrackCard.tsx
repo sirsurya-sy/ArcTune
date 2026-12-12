@@ -34,7 +34,7 @@ export function TrackCard({
 
   return (
     <article
-      className={`arc-card-hover group flex flex-col rounded-[22px] p-2.5 border transition-[background-color,border-color,color] duration-200 ${
+      className={`arc-card-hover [contain:layout_style] group flex flex-col rounded-[22px] p-2.5 border transition-[background-color,border-color,color] duration-200 ${
         isActive
           ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--arc-accent-border)]'
           : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]'
@@ -48,6 +48,7 @@ export function TrackCard({
           width={480}
           height={270}
           loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
           fetchPriority={priority ? 'high' : 'auto'}
           className="arc-card-img h-full w-full object-cover scale-[1.36]"
         />

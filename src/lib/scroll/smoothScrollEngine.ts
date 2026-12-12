@@ -42,9 +42,9 @@ export interface SmoothScrollStepResult {
   settled: boolean;
 }
 
-export const LENIS_WHEEL_BASE_LERP = 0.082;
-export const LENIS_TOUCHPAD_BASE_LERP = 0.115;
-export const LENIS_MIN_EDGE_LERP = 0.052;
+export const LENIS_WHEEL_BASE_LERP = 0.095;
+export const LENIS_TOUCHPAD_BASE_LERP = 0.135;
+export const LENIS_MIN_EDGE_LERP = 0.058;
 
 const LINE_HEIGHT_PX = 36;
 const MAX_SINGLE_DELTA_PX = 480;

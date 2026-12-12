@@ -51,6 +51,7 @@ export function TrackRow({
           alt={track.title}
           width={160}
           height={90}
+          decoding="async"
           className="h-full w-full object-cover scale-[1.34]"
         />
       </div>

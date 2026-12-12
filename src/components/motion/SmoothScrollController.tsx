@@ -19,6 +19,12 @@ interface SmoothScrollControllerProps {
 type LenisTarget = HTMLElement | Window;
 type LenisWheelEvent = (WheelEvent | TouchEvent) & { lenisStopPropagation?: boolean };
 
+interface StyleScrollCacheEntry {
+  scrollable: boolean;
+  contain: boolean;
+  checkedAt: number;
+}
+
 const NATIVE_SCROLL_EXCLUDE_SELECTOR =
   '[data-native-scroll], select, textarea, input[type="range"], [role="slider"], [contenteditable="true"]';
 
@@ -32,6 +38,35 @@ const EXTERNAL_SCROLL_KEYS = new Set([
   ' ',
 ]);
 
+const SKIP_COMPUTED_STYLE_TAGS = new Set([
+  'SPAN',
+  'P',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'IMG',
+  'SVG',
+  'PATH',
+  'CIRCLE',
+  'RECT',
+  'BUTTON',
+  'A',
+  'LABEL',
+  'STRONG',
+  'EM',
+  'CODE',
+  'I',
+]);
+
+const STYLE_CACHE_TTL_MS = 300;
+const SUBPIXEL_FINISH_GAP_PX = 0.45;
+const SUBPIXEL_FINISH_VEL_PX = 0.15;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   const tag = target.tagName;
@@ -41,29 +76,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
     tag === 'SELECT' ||
     (target instanceof HTMLElement && target.isContentEditable)
   );
-}
-
-function getMaxScrollTop(el: HTMLElement): number {
-  return Math.max(0, el.scrollHeight - el.clientHeight);
-}
-
-function isVerticallyScrollableElement(el: HTMLElement, style: CSSStyleDeclaration): boolean {
-  const rootEl = document.scrollingElement;
-  const isRoot = el === rootEl || el === document.documentElement;
-  const overflowY = style.overflowY;
-  const scrollableCss = isRoot
-    ? overflowY !== 'hidden' && overflowY !== 'clip'
-    : overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay';
-
-  return scrollableCss && getMaxScrollTop(el) > 1.5;
-}
-
-function shouldContainOverscroll(el: HTMLElement): boolean {
-  const style = getComputedStyle(el);
-  if (style.overscrollBehaviorY === 'contain' || style.overscrollBehaviorY === 'none') {
-    return true;
-  }
-  return el.getAttribute('aria-modal') === 'true' || style.position === 'fixed';
 }
 
 function isInsideBlockedModalOutsideContainer(
@@ -78,10 +90,47 @@ function isInsideBlockedModalOutsideContainer(
   return modal !== containerEl && !modal.contains(containerEl);
 }
 
+function readScrollMeta(
+  el: HTMLElement,
+  cache: WeakMap<HTMLElement, StyleScrollCacheEntry>,
+  now: number,
+  skipNonScrollTags: boolean,
+): StyleScrollCacheEntry {
+  if (skipNonScrollTags && SKIP_COMPUTED_STYLE_TAGS.has(el.tagName) && !el.style.overflowY) {
+    return { scrollable: false, contain: false, checkedAt: now };
+  }
+
+  const cached = cache.get(el);
+  if (cached && now - cached.checkedAt < STYLE_CACHE_TTL_MS) {
+    return cached;
+  }
+
+  const style = getComputedStyle(el);
+  const rootEl = document.scrollingElement;
+  const isRoot = el === rootEl || el === document.documentElement;
+  const overflowY = style.overflowY;
+  const scrollableCss = isRoot
+    ? overflowY !== 'hidden' && overflowY !== 'clip'
+    : overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay';
+
+  const scrollable = scrollableCss && el.scrollHeight - el.clientHeight > 1.5;
+  const contain =
+    style.overscrollBehaviorY === 'contain' ||
+    style.overscrollBehaviorY === 'none' ||
+    el.getAttribute('aria-modal') === 'true' ||
+    style.position === 'fixed';
+
+  const entry: StyleScrollCacheEntry = { scrollable, contain, checkedAt: now };
+  cache.set(el, entry);
+  return entry;
+}
+
 function findInnermostScrollableDescendant(
   target: EventTarget | null,
   stopNodes: Set<HTMLElement>,
-): HTMLElement | null {
+  cache: WeakMap<HTMLElement, StyleScrollCacheEntry>,
+  now: number,
+): { element: HTMLElement; contain: boolean } | null {
   const startNode =
     target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
   if (!startNode || startNode.closest(NATIVE_SCROLL_EXCLUDE_SELECTOR)) {
@@ -94,9 +143,9 @@ function findInnermostScrollableDescendant(
       return null;
     }
 
-    const style = getComputedStyle(el);
-    if (isVerticallyScrollableElement(el, style)) {
-      return el;
+    const meta = readScrollMeta(el, cache, now, true);
+    if (meta.scrollable) {
+      return { element: el, contain: meta.contain };
     }
 
     el = el.parentElement;
@@ -106,8 +155,8 @@ function findInnermostScrollableDescendant(
 }
 
 /**
- * Orchestrates Lenis smooth scrolling with inertia glide and progressive top/bottom
- * edge deceleration across all ARC Tune viewports, sidebars, dropdowns, and dialogs.
+ * Orchestrates frame-paced Lenis smooth scrolling with inertia glide and progressive
+ * top/bottom edge deceleration across ARC Tune viewports, sidebars, dropdowns, and dialogs.
  */
 export function SmoothScrollController({
   mainScrollRef,
@@ -131,6 +180,9 @@ export function SmoothScrollController({
     const instances = instancesRef.current;
     const dynamicElements = dynamicElementsRef.current;
     const lastActualMap = new WeakMap<LenisTarget, number>();
+    const lastGestureResizeMap = new WeakMap<LenisTarget, number>();
+    let styleCache = new WeakMap<HTMLElement, StyleScrollCacheEntry>();
+
     const mainEl = mainScrollRef?.current ?? null;
     const wrapperEl = wrapperScrollRef?.current ?? null;
     const stopNodes = new Set<HTMLElement>();
@@ -139,6 +191,8 @@ export function SmoothScrollController({
 
     let lastWheelTimestamp = 0;
     let rafId: number | null = null;
+    let prevTickNow: number | null = null;
+    let estimatedFrameMs = 1000 / 60;
 
     const syncIfExternalScrollMoved = (target: LenisTarget, inst: Lenis) => {
       const actual = inst.actualScroll;
@@ -155,15 +209,36 @@ export function SmoothScrollController({
 
     const tick = (now: number) => {
       rafId = null;
+
+      let frameDtMs: number;
+      if (prevTickNow === null) {
+        frameDtMs = estimatedFrameMs;
+      } else {
+        const rawDt = now - prevTickNow;
+        if (rawDt >= 3 && rawDt <= 24) {
+          estimatedFrameMs = estimatedFrameMs * 0.8 + rawDt * 0.2;
+        }
+        frameDtMs = clamp(rawDt, 2, 22);
+      }
+      prevTickNow = now;
+
       let anyAnimating = false;
 
       for (const [target, inst] of instances.entries()) {
         syncIfExternalScrollMoved(target, inst);
         if (inst.isScrolling === 'smooth') {
-          if (!inst.time || now - inst.time > 100) {
-            inst.time = now - 1000 / 60;
-          }
+          inst.time = now - frameDtMs;
           inst.raf(now);
+
+          if (
+            inst.isScrolling === 'smooth' &&
+            Math.abs(inst.targetScroll - inst.animatedScroll) <= SUBPIXEL_FINISH_GAP_PX &&
+            Math.abs(inst.velocity) <= SUBPIXEL_FINISH_VEL_PX
+          ) {
+            target.scrollTo({ top: inst.targetScroll, behavior: 'instant' });
+            inst.reset();
+          }
+
           lastActualMap.set(target, inst.actualScroll);
           if (inst.isScrolling === 'smooth') {
             anyAnimating = true;
@@ -173,6 +248,8 @@ export function SmoothScrollController({
 
       if (anyAnimating) {
         rafId = requestAnimationFrame(tick);
+      } else {
+        prevTickNow = null;
       }
     };
 
@@ -182,6 +259,7 @@ export function SmoothScrollController({
         (inst) => inst.isScrolling === 'smooth',
       );
       if (hasAnimating) {
+        prevTickNow = null;
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -198,6 +276,14 @@ export function SmoothScrollController({
 
     const isPreventedNode = (node: HTMLElement): boolean =>
       Boolean(node.closest(NATIVE_SCROLL_EXCLUDE_SELECTOR));
+
+    const resolveContentNode = (target: LenisTarget): HTMLElement => {
+      if (!(target instanceof HTMLElement)) return document.documentElement;
+      if (target.children.length === 1 && target.firstElementChild instanceof HTMLElement) {
+        return target.firstElementChild;
+      }
+      return target;
+    };
 
     const mountLenis = (target: LenisTarget, opts: { isRoot: boolean; overscroll: boolean }): Lenis => {
       const existing = instances.get(target);
@@ -216,8 +302,7 @@ export function SmoothScrollController({
           return false;
         }
 
-        const isWheel = rawEvent.type === 'wheel';
-        if (!isWheel) {
+        if (rawEvent.type !== 'wheel') {
           return true;
         }
 
@@ -233,12 +318,19 @@ export function SmoothScrollController({
           return false;
         }
 
-        const style = getComputedStyle(rootEl);
-        if (!isVerticallyScrollableElement(rootEl, style)) {
+        const now = performance.now();
+        const meta = readScrollMeta(rootEl, styleCache, now, false);
+        if (!meta.scrollable) {
           return false;
         }
 
-        sweepDisconnected();
+        const lastResize = lastGestureResizeMap.get(target) ?? 0;
+        if (instance.isScrolling !== 'smooth' && now - lastResize > 220) {
+          instance.resize();
+          lastGestureResizeMap.set(target, now);
+          sweepDisconnected();
+        }
+
         syncIfExternalScrollMoved(target, instance);
 
         if (instance.prefersReducedMotion) {
@@ -248,7 +340,6 @@ export function SmoothScrollController({
           return false;
         }
 
-        const now = performance.now();
         const intervalMs = lastWheelTimestamp > 0 ? now - lastWheelTimestamp : 100;
         lastWheelTimestamp = now;
 
@@ -273,7 +364,7 @@ export function SmoothScrollController({
         }
 
         const viewportHeight =
-          target === window ? window.innerHeight : rootEl.clientHeight || window.innerHeight;
+          target === window ? window.innerHeight : instance.dimensions.height || window.innerHeight;
 
         const currentTarget = instance.targetScroll;
         const nextTarget = applyBoundaryDeceleration({
@@ -308,14 +399,14 @@ export function SmoothScrollController({
 
       instance = new Lenis({
         wrapper: target,
-        content: htmlElement ?? document.documentElement,
+        content: resolveContentNode(target),
         eventsTarget: target,
         lerp: LENIS_WHEEL_BASE_LERP,
         smoothWheel: true,
         syncTouch: false,
         wheelMultiplier: 1,
         autoResize: true,
-        naiveDimensions: true,
+        naiveDimensions: false,
         autoRaf: false,
         overscroll: opts.overscroll,
         allowNestedScroll: false,
@@ -349,19 +440,24 @@ export function SmoothScrollController({
     }
 
     const onWheelCapture = (event: WheelEvent) => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       if (event.ctrlKey || event.metaKey) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       if (Math.abs(event.deltaY) < 0.01 || Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.15) {
         return;
       }
 
-      const nested = findInnermostScrollableDescendant(event.target, stopNodes);
-      if (!nested || instances.has(nested)) return;
+      const now = performance.now();
+      const nested = findInnermostScrollableDescendant(event.target, stopNodes, styleCache, now);
+      if (!nested || instances.has(nested.element)) return;
 
-      mountLenis(nested, {
+      mountLenis(nested.element, {
         isRoot: false,
-        overscroll: !shouldContainOverscroll(nested),
+        overscroll: !nested.contain,
       });
+    };
+
+    const onWindowResize = () => {
+      styleCache = new WeakMap();
     };
 
     const onKeyInterrupt = (event: KeyboardEvent) => {
@@ -411,6 +507,7 @@ export function SmoothScrollController({
     };
 
     window.addEventListener('wheel', onWheelCapture, { capture: true, passive: true });
+    window.addEventListener('resize', onWindowResize, { passive: true });
     window.addEventListener('keydown', onKeyInterrupt, { passive: true });
     window.addEventListener('pointerdown', onPointerInterrupt, { passive: true });
     window.addEventListener('click', onAnchorClick, { passive: true });
@@ -421,6 +518,7 @@ export function SmoothScrollController({
         rafId = null;
       }
       window.removeEventListener('wheel', onWheelCapture, { capture: true });
+      window.removeEventListener('resize', onWindowResize);
       window.removeEventListener('keydown', onKeyInterrupt);
       window.removeEventListener('pointerdown', onPointerInterrupt);
       window.removeEventListener('click', onAnchorClick);
