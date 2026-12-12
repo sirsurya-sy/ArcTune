@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ChevronDown, Disc3, ListMusic, Maximize2, Palette } from 'lucide-react';
+import { ChevronDown, Disc3, ListMusic, Maximize2 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
-import { useTheme } from '@/context/ThemeContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { YouTubeFrame } from '@/components/player/YouTubeFrame';
 import { QueuePanel } from '@/components/player/QueuePanel';
@@ -21,7 +20,6 @@ export function NowPlayingWorkspace({
   onCloseSheet,
 }: NowPlayingWorkspaceProps) {
   const { currentTrack, queue } = usePlayer();
-  const { effectiveSeedColor, settings } = useTheme();
   const { t } = useOptionalLanguage();
 
   useEffect(() => {
@@ -142,24 +140,11 @@ export function NowPlayingWorkspace({
         }
       >
         {currentTrack && (
-          <div className="rounded-[20px] p-3.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-2">
+          <div className="rounded-[20px] p-3.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-1.5">
             <p className="line-clamp-2 text-sm font-semibold leading-snug">{currentTrack.title}</p>
             <p className="truncate text-xs text-[var(--arc-text-muted)]">
               {currentTrack.channelTitle}
             </p>
-            <div className="flex items-center gap-2 pt-1 text-[11px] text-[var(--arc-text-muted)]">
-              <span
-                className="inline-block h-3 w-3 rounded-full border border-white/25"
-                style={{ backgroundColor: effectiveSeedColor }}
-                aria-hidden="true"
-              />
-              <Palette className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {settings.colorSource === 'dynamic'
-                  ? t.player.adaptiveCoverActive
-                  : t.player.lockedThemeActive}
-              </span>
-            </div>
           </div>
         )}
 

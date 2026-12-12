@@ -99,8 +99,9 @@ test.describe('ArcTune real-browser verification', () => {
 
     // Playlist appears in sidebar Playlists drawer & Library persists after reload
     await expect(page.getByLabel('Main navigation').getByRole('link', { name: 'Roadtrip E2E' })).toBeVisible();
-    await page.getByLabel('Main navigation').getByRole('link', { name: 'Library & Saved' }).click();
+    await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
     await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /History/i })).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
 

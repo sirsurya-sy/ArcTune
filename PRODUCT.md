@@ -26,7 +26,7 @@ A zero-account, zero-ad-overlay YouTube music client built on Next.js App Router
 
 ## Capabilities and Constraints
 
-- Sidebar navigation comprises `Home` (`/`), `Categories` (`/categories`), `Artists` (`/artists`), expandable `Playlists` (`Library & Saved` -> `/library` plus user playlists `/playlist/[id]`), and `Settings` at the bottom (no authentication or `Logout`).
+- Sidebar navigation comprises `Home` (`/`), `Categories` (`/categories`), `Artists` (`/artists`), `Playlists` (`/library` with expandable links to user playlists `/playlist/[id]`), and `Settings` at the bottom (no authentication or `Logout`).
 - Home region chart toggle (`Global` US / `Indonesia` ID), category filter chips (filtering grid tracks while keeping the top `TrackSpotlight` banner fixed), curated shelves, and `Recently Played` / `Diputar Terakhir` must remain functional without invented tracks or metrics.
 - Persistent `YouTubeFrame` (`>=200x200px` when active) and interactive `QueuePanel` must remain mounted across route navigation inside `AppProviders` / `AppShell`, auto-advancing cleanly at track end (`repeat: 'off' | 'all'`) unless `repeat: 'one'` is active, and populating deduplicated mood/genre-matched Up Next tracks when playing search results.
 - Player controls (`Play/Pause`, `Previous`, `Next`, `Shuffle`, `Repeat`, `Seek`, `Volume/Mute`, mobile Now Playing sheet trigger, keyboard shortcuts `Space`, `ArrowLeft`, `ArrowRight`, `M`, `Shift+N`, `Shift+P`) must retain existing behavior, ARIA attributes, and `.m3-play-morph` circle/rounded-square state transitions, clearing `Loading...` / `Memuat...` immediately once playable.

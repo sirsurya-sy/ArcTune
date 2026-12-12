@@ -304,10 +304,9 @@ ArcTune uses a smooth concentric corner scale ranging from `8px` micro badges up
 - **Cards, Modals & Frame:** `22px` (`rounded-[22px]`) for `TrackCard` containers and empty-state panels; `24px` (`rounded-[24px]`) for paused `.m3-play-morph` triggers, section hero panels on Search/Library/Share, and `PlaylistModal` / `PlaylistShareSheet`; `26px` (`rounded-[26px]`) for the center `TrackSpotlight` stage; `28px` (`rounded-[28px]`) for the desktop `AppShell` frame and `ThemePickerModal`.
 - **Pills & Sliders:** `9999px` (`rounded-full`) for search inputs, category chips, region toggles, tab triggers, primary/secondary CTA buttons, and circular icon buttons.
 
-YouTube `16:9` thumbnails sit inside `aspect-square` `overflow-hidden` frames scaled to `scale-[1.34]` or `scale-[1.36]` (`scale-[1.42]` on card hover) to crop horizontal letterbox bars without distortion.
+YouTube `16:9` thumbnails sit inside `aspect-square` `overflow-hidden` frames scaled to `scale-[1.34]` or `scale-[1.36]` (`scale-[1.375]` on pointer card hover) to crop horizontal letterbox bars without distortion.
 
 ### Motion & Scroll System
-- **Linear Scroll Indicator (`LinearScrollBar`):** Sticky `2px` hairline progress indicator inside `<main>` powered by GPU `transform: scaleX(...)` mutations inside `requestAnimationFrame` on passive scroll events (zero React re-renders during scroll).
 - **One-Shot Scroll Reveal (`ScrollReveal` / `.arc-reveal`):** Below-the-fold home shelves settle gently (`opacity` `0.15 -> 1`, `translate3d(0, 16px, 0) scale(0.985) -> none`, `320ms var(--ease-out)`) via one-shot `IntersectionObserver` without hiding offscreen content from initial layout measurement.
 - **Entry & Drawer Physics (`@starting-style`):** Modals (`.arc-modal-enter` + `.arc-backdrop-enter`), active `TrackSpotlight` swaps (`.arc-spotlight-enter`), expanded mobile Now Playing drawer (`.arc-drawer-enter` with `var(--ease-drawer)`), and `PlayerBar` feedback toasts (`.arc-toast-enter`) animate composited `opacity` and `transform` only, and `.arc-card-hover` / `.arc-card-img` lift/zoom stay gated behind `@media (hover: hover) and (pointer: fine)`.
 
@@ -341,7 +340,7 @@ Every interactive element enforces a minimum `44px` (`min-h-11` / `h-11 w-11`) t
 - **Range Sliders (`.arc-range`):** Transparent `20px` hit target wrapping a `4px` full-pill track filled up to `--range-progress` with `--md-sys-color-primary` against `18%` `--md-sys-color-on-surface` remainder, and a `12px` circular `--md-sys-color-on-surface` thumb scaling to `1.2` in `--md-sys-color-primary` on hover/focus.
 
 ### Navigation
-- **Desktop Rail (`>=1024px`):** `240px` (`lg:w-60`) left column on `--arc-sidebar` housing the theme-switched `ARC Tune` PNG wordmark (`arctune-logo-light.png` in Light Mode default, `arctune-logo-dark.png` in Dark Mode), navigation links (`Home`, `Categories`, `Artists`, expandable `Playlists` showing `Library & Saved` and saved playlists at `36px–44px` height), and bottom `Settings` button with gear icon opening `ThemePickerModal`. Active links switch to `--arc-nav-active`, `600` weight `--md-sys-color-on-surface` text, and `--md-sys-color-primary` icon.
+- **Desktop Rail (`>=1024px`):** `240px` (`lg:w-60`) left column on `--arc-sidebar` housing the theme-switched `ARC Tune` PNG wordmark (`arctune-logo-light.png` in Light Mode default, `arctune-logo-dark.png` in Dark Mode), navigation links (`Home`, `Categories`, `Artists`, and `Playlists` -> `/library` expanding user playlists below at `36px–44px` height), and bottom `Settings` button with gear icon opening `ThemePickerModal`. Active links switch to `--arc-nav-active`, `600` weight `--md-sys-color-on-surface` text, and `--md-sys-color-primary` icon.
 - **Mobile Navigation (`<1024px`):** Sticky top compact bar (`--arc-sidebar` at `95%` with `backdrop-blur-md`) pairing brand mark, compact `EN`/`ID` toggle, and `Settings` gear button, plus a fixed 4-column bottom bar (`Home`, `Categories`, `Artists`, `Library`) with active `--arc-nav-active` pill indicators.
 
 ### Signature Components

@@ -9,7 +9,7 @@ Akses aplikasi online: **https://arctune-flame.vercel.app**
 ## 1. Menjelajahi Musik di Home, Categories, dan Artists
 
 1. Buka **https://arctune-flame.vercel.app** (tampilan default **Light Mode** dan bahasa **English**, dapat diganti lewat saklar **EN | ID** di kanan atas).
-2. Di sidebar kiri tersedia menu **Home**, **Categories** (`/categories`), **Artists** (`/artists`), serta dropdown **Playlists** untuk membuka **Library & Saved** (`/library`) atau playlist tersimpan secara langsung.
+2. Di sidebar kiri tersedia menu **Home**, **Categories** (`/categories`), **Artists** (`/artists`), serta **Playlists** (`/library`) yang dapat menampilkan daftar playlist tersimpan langsung di bawahnya.
 3. Pada halaman **Home**, kamu dapat memilih wilayah **Global** atau **Indonesia** dan menyaring daftar lagu di bawahnya lewat tombol kategori tanpa mengubah banner utama.
 4. Pada setiap kartu lagu, tersedia tombol **Play/Pause**, **Like (Hati)**, **Add to Queue**, dan **`+`** (simpan ke playlist).
 
@@ -62,7 +62,7 @@ Tekan tombol **Settings / Pengaturan** (ikon roda gigi) di bagian bawah sidebar 
 Karena ArcTune berjalan tanpa login, semua koleksi disimpan secara lokal di browser perangkat yang sedang kamu pakai melalui menu **Library**:
 
 - **Playlist**: buat playlist baru, tekan **Buka Playlist** untuk memutar semua lagu, **Ubah Nama**, keluarkan lagu tertentu, atau **Hapus** playlist.
-- **Disukai & Baru Diputar**: lihat kumpulan lagu yang kamu sukai dan riwayat 50 lagu terakhir yang diputar.
+- **Liked / Disukai**: lihat kumpulan lagu yang kamu sukai secara lokal di browser.
 - **Backup JSON**:
   - Tekan **Unduh Backup JSON** untuk menyimpan cadangan seluruh playlist dan lagu disukai ke file `.json` sebelum membersihkan data browser atau pindah perangkat.
   - Tekan **Pulihkan dari File JSON** untuk mengembalikan atau menggabungkan data dari file backup.

@@ -2,20 +2,19 @@
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Clock, Download, FolderPlus, Heart, ListMusic, Play, Upload } from 'lucide-react';
+import { Download, FolderPlus, Heart, ListMusic, Play, Upload } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
 
-type LibraryTab = 'playlists' | 'liked' | 'recent' | 'backup';
+type LibraryTab = 'playlists' | 'liked' | 'backup';
 
 export default function LibraryPage() {
   const { t } = useOptionalLanguage();
   const {
     playlists,
     likedTracks,
-    recentlyPlayed,
     isLiked,
     toggleLike,
     createPlaylist,
@@ -82,7 +81,6 @@ export default function LibraryPage() {
           {[
             { id: 'playlists' as const, label: t.library.tabs.playlists(playlists.length), icon: ListMusic },
             { id: 'liked' as const, label: t.library.tabs.liked(likedTracks.length), icon: Heart },
-            { id: 'recent' as const, label: t.library.tabs.recent(recentlyPlayed.length), icon: Clock },
             { id: 'backup' as const, label: t.library.tabs.backup, icon: Download },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -204,37 +202,6 @@ export default function LibraryPage() {
                 isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
                 isLiked={isLiked(track.id)}
                 onPlay={player ? (item) => player.playTrack(item, likedTracks) : undefined}
-                onAddToQueue={player ? player.addToQueue : undefined}
-                onToggleLike={toggleLike}
-                onAddToPlaylist={openAddToPlaylistModal}
-              />
-            ))
-          )}
-        </section>
-      )}
-
-      {activeTab === 'recent' && (
-        <section className="space-y-2.5" aria-label={t.library.tabs.recent(recentlyPlayed.length)}>
-          {recentlyPlayed.length === 0 ? (
-            <div
-              role="status"
-              className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
-            >
-              <p className="text-sm font-semibold">{t.library.emptyRecent}</p>
-              <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-                {t.library.emptyRecentHint}
-              </p>
-            </div>
-          ) : (
-            recentlyPlayed.map((track, idx) => (
-              <TrackRow
-                key={track.id}
-                track={track}
-                index={idx}
-                isActive={player?.currentTrack?.id === track.id}
-                isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                isLiked={isLiked(track.id)}
-                onPlay={player ? (item) => player.playTrack(item, recentlyPlayed) : undefined}
                 onAddToQueue={player ? player.addToQueue : undefined}
                 onToggleLike={toggleLike}
                 onAddToPlaylist={openAddToPlaylistModal}

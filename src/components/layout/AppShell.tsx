@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -8,7 +8,6 @@ import {
   ChevronUp,
   Home,
   LayoutGrid,
-  Library,
   ListMusic,
   Settings,
   Users,
@@ -20,7 +19,6 @@ import { useOptionalLanguage } from '@/context/LanguageContext';
 import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
 import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
-import { LinearScrollBar } from '@/components/motion/LinearScrollBar';
 import { GlobalSearchBar } from '@/components/search/GlobalSearchBar';
 
 function ArcTuneLogo({ mode, className }: { mode: 'dark' | 'light'; className: string }) {
@@ -42,9 +40,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
-
-  const scrollViewportRef = useRef<HTMLDivElement>(null);
-  const mainScrollRef = useRef<HTMLElement>(null);
 
   const primaryNav = [
     { href: '/', label: t.nav.home, icon: Home },
@@ -166,35 +161,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <span>{t.nav.playlists}</span>
                     </Link>
 
-                    <button
-                      type="button"
-                      onClick={() => setPlaylistsExpanded((prev) => !prev)}
-                      aria-expanded={playlistsExpanded}
-                      aria-label={playlistsExpanded ? t.nav.collapsePlaylists : t.nav.openPlaylists}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-card)]/60"
-                    >
-                      {playlistsExpanded ? (
-                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
+                    {playlists.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPlaylistsExpanded((prev) => !prev)}
+                        aria-expanded={playlistsExpanded}
+                        aria-label={playlistsExpanded ? t.nav.collapsePlaylists : t.nav.openPlaylists}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-card)]/60"
+                      >
+                        {playlistsExpanded ? (
+                          <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
                   </div>
 
-                  {playlistsExpanded && (
+                  {playlists.length > 0 && playlistsExpanded && (
                     <div className="mt-1.5 pl-3 space-y-1">
-                      <Link
-                        href="/library"
-                        className={`flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
-                          pathname === '/library'
-                            ? 'text-[var(--md-sys-color-primary)] bg-[var(--arc-card)]/80 font-semibold'
-                            : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
-                        }`}
-                      >
-                        <Library className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{t.nav.allLibrary}</span>
-                      </Link>
-
                       {playlists.map((pl) => {
                         const plPath = `/playlist/${encodeURIComponent(pl.id)}`;
                         const plActive = pathname === plPath;
@@ -252,12 +237,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </aside>
 
-          <div
-            ref={scrollViewportRef}
-            className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar pb-44 lg:pb-0"
-          >
-            <main ref={mainScrollRef} className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8">
-              <LinearScrollBar containers={[scrollViewportRef, mainScrollRef]} />
+          <div className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar pb-44 lg:pb-0">
+            <main className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8">
               <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <GlobalSearchBar />
