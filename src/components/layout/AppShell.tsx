@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -20,6 +20,7 @@ import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
+import { ShellLayoutContext } from '@/context/ShellLayoutContext';
 import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
 import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
@@ -50,6 +51,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mainScrollRef = useRef<HTMLElement>(null);
   const wrapperScrollRef = useRef<HTMLDivElement>(null);
   const isDesktopViewport = useIsDesktopViewport();
+  const shellLayoutValue = useMemo(
+    () => ({ isRightPanelOpen }),
+    [isRightPanelOpen],
+  );
   const desktopToolbarPanelOpen = isDesktopViewport ? isRightPanelOpen : isSheetOpen;
   const handleDesktopToolbarPanelToggle = () => {
     if (isDesktopViewport) {
@@ -266,7 +271,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div
             ref={wrapperScrollRef}
-            className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar pb-44 lg:pb-0"
+            className={`flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar lg:pb-0 ${
+              player?.currentTrack ? 'pb-44' : 'pb-24'
+            }`}
           >
             <main
               ref={mainScrollRef}
@@ -360,7 +367,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
 
-                {children}
+                <ShellLayoutContext.Provider value={shellLayoutValue}>
+                  {children}
+                </ShellLayoutContext.Provider>
               </div>
             </main>
 

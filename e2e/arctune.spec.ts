@@ -98,13 +98,12 @@ test.describe('ArcTune real-browser verification', () => {
     }).toPass({ timeout: 2000 });
     await page.getByRole('button', { name: 'Previous highlight' }).click();
 
-    // Category filter keeps banner fixed on chart tracks
-    await page.getByRole('button', { name: 'Focus & Chill', exact: true }).click();
+    // Categories section is removed from Home page (dedicated /categories page handles filtering)
+    await expect(page.getByRole('heading', { name: 'Categories', exact: true })).toHaveCount(0);
     await expect(page.locator('[data-spotlight-active="true"] img')).toHaveAttribute(
       'alt',
       firstBannerTitle!,
     );
-    await page.getByRole('button', { name: 'All', exact: true }).click();
 
     // Track card thumbnail hover transform stays subtle (does not stack with base 1.36 crop)
     const firstCard = page.locator('.arc-card-hover').first();
@@ -217,15 +216,18 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(page.getByRole('tab')).toHaveCount(0);
     await expect(page.getByPlaceholder('New playlist name...')).toHaveCount(0);
 
-    // Separate + Create Playlist button sits at bottom-right of <main> and opens modal
+    // Separate + Create Playlist button sits at bottom-right of <main> above PlayerBar and opens modal
     const libMainBox = await page.locator('main').boundingBox();
+    const playerBarBox = await page.getByRole('region', { name: 'Music player controls' }).boundingBox();
     const createFab = page.getByRole('button', { name: 'Create Playlist' });
     await expect(createFab).toBeVisible();
     const createFabBox = await createFab.boundingBox();
     expect(libMainBox).not.toBeNull();
+    expect(playerBarBox).not.toBeNull();
     expect(createFabBox).not.toBeNull();
     expect(createFabBox!.x).toBeGreaterThan(libMainBox!.x + libMainBox!.width * 0.7);
-    expect(createFabBox!.y).toBeGreaterThan(libMainBox!.y + libMainBox!.height * 0.55);
+    expect(createFabBox!.x + createFabBox!.width).toBeLessThan(libMainBox!.x + libMainBox!.width);
+    expect(createFabBox!.y + createFabBox!.height).toBeLessThanOrEqual(playerBarBox!.y);
 
     await createFab.click();
     const createDialog = page.getByRole('dialog', { name: 'Create Playlist' });
@@ -234,8 +236,12 @@ test.describe('ArcTune real-browser verification', () => {
     await createDialog.locator('button[type="submit"]').click();
     await expect(page.getByRole('heading', { name: 'Modal Created Mix' })).toBeVisible();
 
+    // After reload (no music playing), + button sits lower near bottom-right of shell
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
+    const createFabIdleBox = await createFab.boundingBox();
+    expect(createFabIdleBox).not.toBeNull();
+    expect(createFabIdleBox!.y).toBeGreaterThan(createFabBox!.y + 40);
 
     const roadtripCard = page.locator('article', {
       has: page.getByRole('heading', { name: 'Roadtrip E2E' }),

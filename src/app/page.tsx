@@ -1,6 +1,5 @@
 'use client';
 
-import { useMemo, useState } from 'react';
 import { Globe, RefreshCw } from 'lucide-react';
 import type { RegionCode, Track } from '@/types/music';
 import { TrackCard } from '@/components/music/TrackCard';
@@ -11,12 +10,9 @@ import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 
-const ALL_CATEGORIES_ID = '__ALL__';
-
 export default function HomePage() {
   const { t } = useOptionalLanguage();
-  const { region, setRegion, tracks, shelves, categories, loading, error, retry } = useCatalog();
-  const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES_ID);
+  const { region, setRegion, tracks, shelves, loading, error, retry } = useCatalog();
   const player = useOptionalPlayer();
   const library = useOptionalLibrary();
 
@@ -33,33 +29,6 @@ export default function HomePage() {
       player.playTrack(track, list);
     }
   };
-
-  const shelfTrackPool = useMemo(() => {
-    const byId = new Map<string, Track>();
-    for (const track of tracks) {
-      byId.set(track.id, track);
-    }
-    for (const shelf of shelves) {
-      for (const track of shelf.tracks) {
-        if (!byId.has(track.id)) {
-          byId.set(track.id, track);
-        }
-      }
-    }
-    return Array.from(byId.values());
-  }, [tracks, shelves]);
-
-  const categoryTabs = useMemo(
-    () => [ALL_CATEGORIES_ID, ...categories],
-    [categories],
-  );
-
-  const visibleTracks = useMemo(() => {
-    if (activeCategory === ALL_CATEGORIES_ID) return tracks;
-    const matchedFromMain = tracks.filter((track) => track.category === activeCategory);
-    if (matchedFromMain.length > 0) return matchedFromMain;
-    return shelfTrackPool.filter((track) => track.category === activeCategory);
-  }, [tracks, shelfTrackPool, activeCategory]);
 
   return (
     <div className="space-y-7">
@@ -80,10 +49,7 @@ export default function HomePage() {
                 key={item.code}
                 type="button"
                 aria-pressed={active}
-                onClick={() => {
-                  setActiveCategory(ALL_CATEGORIES_ID);
-                  setRegion(item.code);
-                }}
+                onClick={() => setRegion(item.code)}
                 className={`m3-spring flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-[0.98] ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
@@ -105,35 +71,6 @@ export default function HomePage() {
           isPlaying={Boolean(player?.isPlaying)}
           onPlay={player ? (item) => handlePlayTrack(item, tracks) : undefined}
         />
-      )}
-
-      {categoryTabs.length > 1 && (
-        <section aria-labelledby="categories-heading" className="space-y-3">
-          <h2 id="categories-heading" className="text-base sm:text-lg font-bold tracking-tight">
-            {t.home.categoriesHeading}
-          </h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t.home.filterGroupLabel}>
-            {categoryTabs.map((category) => {
-              const selected = activeCategory === category;
-              const label = category === ALL_CATEGORIES_ID ? t.home.categoryAll : category;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setActiveCategory(category)}
-                  className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border active:scale-[0.98] ${
-                    selected
-                      ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                      : 'bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
       )}
 
       <section aria-labelledby="discover-heading" className="space-y-4">
@@ -179,23 +116,16 @@ export default function HomePage() {
               {t.home.reloadButton}
             </button>
           </div>
-        ) : visibleTracks.length === 0 ? (
+        ) : tracks.length === 0 ? (
           <div
             role="status"
             className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           >
             <p className="text-sm font-semibold">{t.home.emptyCategory}</p>
-            <button
-              type="button"
-              onClick={() => setActiveCategory(ALL_CATEGORIES_ID)}
-              className="mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2 text-xs font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.98]"
-            >
-              {t.home.viewAllTracks}
-            </button>
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4" data-testid="charts-grid">
-            {visibleTracks.map((track, idx) => (
+            {tracks.map((track, idx) => (
               <TrackCard
                 key={track.id}
                 track={track}
@@ -203,7 +133,7 @@ export default function HomePage() {
                 isActive={player?.currentTrack?.id === track.id}
                 isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
                 isLiked={library?.isLiked(track.id) ?? false}
-                onPlay={player ? (item) => handlePlayTrack(item, visibleTracks) : undefined}
+                onPlay={player ? (item) => handlePlayTrack(item, tracks) : undefined}
                 onAddToQueue={player ? player.addToQueue : undefined}
                 onToggleLike={library ? library.toggleLike : undefined}
                 onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
@@ -213,7 +143,7 @@ export default function HomePage() {
         )}
       </section>
 
-      {!loading && !error && shelves.length > 0 && activeCategory === ALL_CATEGORIES_ID && (
+      {!loading && !error && shelves.length > 0 && (
         <div className="space-y-8 pt-2">
           {shelves.map((shelf, shelfIdx) => {
             const localizedShelf = t.shelves[shelf.id];
@@ -250,7 +180,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {!loading && library && library.recentlyPlayed.length > 0 && activeCategory === ALL_CATEGORIES_ID && (
+      {!loading && library && library.recentlyPlayed.length > 0 && (
         <ScrollReveal>
           <section className="space-y-3.5 pt-2" aria-label={t.home.recentlyPlayedHeading}>
             <div>

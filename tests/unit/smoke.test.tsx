@@ -51,8 +51,8 @@ describe('ArcTune Home discover page', () => {
       expect(screen.getAllByText(CURATED_GLOBAL_TRACKS[0].title).length).toBeGreaterThanOrEqual(1);
     });
 
-    // Filtering to Focus & Chill must keep the spotlight banner on chart track 1 instead of switching to Lofi Girl
-    fireEvent.click(screen.getByRole('button', { name: 'Focus & Chill' }));
-    expect(screen.getByAltText(CURATED_GLOBAL_TRACKS[0].title)).toBeInTheDocument();
+    // Home page omits the Categories filter section (Categories lives on its dedicated /categories route)
+    expect(screen.queryByRole('heading', { name: 'Categories' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Focus & Chill' })).not.toBeInTheDocument();
   });
 });

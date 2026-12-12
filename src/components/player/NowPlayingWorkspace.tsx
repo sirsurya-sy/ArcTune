@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ChevronDown, Disc3, ListMusic, Maximize2 } from 'lucide-react';
+import { ChevronDown, ListMusic, Maximize2 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
@@ -68,10 +68,7 @@ export function NowPlayingWorkspace({
       >
         {!hasPlayerStage ? (
           <div className="flex flex-1 min-h-0 w-full flex-col space-y-5 xl:w-[279px] xl:shrink-0">
-            <div className="py-4 px-2 text-center space-y-2.5">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]">
-                <Disc3 className="h-5 w-5" aria-hidden="true" />
-              </div>
+            <div className="py-4 px-2 text-center space-y-1.5">
               <p className="text-sm font-semibold">{t.player.nothingPlayingTitle}</p>
               <p className="text-xs leading-relaxed text-[var(--arc-text-secondary)]">
                 {t.player.nothingPlayingBody}
