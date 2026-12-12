@@ -37,7 +37,7 @@ const DEFAULT_SETTINGS: ThemeSettings = {
   colorSource: 'dynamic',
   presetId: THEME_PRESETS[0].id,
   seedColor: DEFAULT_SEED_COLOR,
-  variant: 'expressive',
+  variant: 'tonal',
 };
 
 function parseThemeSettings(raw: string | null): ThemeSettings {
@@ -59,9 +59,9 @@ function parseThemeSettings(raw: string | null): ThemeSettings {
           ? normalizeHexColor(parsed.seedColor)
           : DEFAULT_SEED_COLOR,
       variant:
-        parsed.variant === 'tonal' || parsed.variant === 'vibrant'
+        parsed.variant === 'expressive' || parsed.variant === 'vibrant'
           ? parsed.variant
-          : 'expressive',
+          : 'tonal',
     };
   } catch {
     return DEFAULT_SETTINGS;

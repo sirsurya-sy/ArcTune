@@ -16,7 +16,7 @@ interface TrackRowProps {
   onAddToPlaylist?: (track: Track) => void;
 }
 
-/** Compact Material You track list row for Search results, Playlists, and Queue views. */
+/** Compact track list row styled in the charcoal Material You surface hierarchy for Search, Playlists, and Library. */
 export function TrackRow({
   track,
   index,
@@ -30,26 +30,26 @@ export function TrackRow({
 }: TrackRowProps) {
   return (
     <div
-      className={`m3-spring flex items-center gap-3 rounded-[20px] p-2.5 border transition-colors ${
+      className={`m3-spring flex items-center gap-3 rounded-[18px] p-2.5 border transition-colors ${
         isActive
-          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]'
-          : 'bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)]'
+          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/60'
+          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)]'
       }`}
     >
       {typeof index === 'number' && (
-        <span className="hidden sm:inline-block w-6 text-center font-mono text-xs opacity-70">
+        <span className="hidden sm:inline-block w-6 text-center font-mono text-xs text-[var(--arc-text-muted)]">
           {index + 1}
         </span>
       )}
 
-      <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)]">
+      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={track.thumbnailUrl}
           alt={track.title}
           width={160}
           height={90}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover scale-[1.34]"
         />
       </div>
 
@@ -57,14 +57,18 @@ export function TrackRow({
         <p className="truncate text-sm font-semibold">{track.title}</p>
         <p
           className={`truncate text-xs ${
-            isActive ? 'opacity-90' : 'text-[var(--md-sys-color-on-surface-variant)]'
+            isActive ? 'opacity-90' : 'text-[var(--arc-text-muted)]'
           }`}
         >
           {track.channelTitle}
         </p>
       </div>
 
-      <span className="hidden sm:inline-block font-mono text-xs opacity-80 shrink-0 px-2">
+      <span
+        className={`hidden sm:inline-block font-mono text-xs tabular-nums shrink-0 px-2 ${
+          isActive ? 'opacity-90' : 'text-[var(--arc-text-muted)]'
+        }`}
+      >
         {formatDuration(track.durationSec)}
       </span>
 
@@ -75,12 +79,15 @@ export function TrackRow({
             onClick={() => onToggleLike(track)}
             aria-label={isLiked ? `Hapus suka ${track.title}` : `Sukai ${track.title}`}
             aria-pressed={isLiked}
-            className="m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
+            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+              isActive
+                ? 'text-[var(--md-sys-color-on-primary-container)]'
+                : isLiked
+                  ? 'text-[var(--md-sys-color-primary)]'
+                  : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+            }`}
           >
-            <Heart
-              className={`h-4 w-4 ${isLiked ? 'fill-current text-[var(--md-sys-color-primary)]' : ''}`}
-              aria-hidden="true"
-            />
+            <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} aria-hidden="true" />
           </button>
         )}
 
@@ -89,7 +96,11 @@ export function TrackRow({
             type="button"
             onClick={() => onAddToQueue(track)}
             aria-label={`Tambah ${track.title} ke antrean`}
-            className="m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
+            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+              isActive
+                ? 'text-[var(--md-sys-color-on-primary-container)]'
+                : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+            }`}
           >
             <ListPlus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -100,7 +111,11 @@ export function TrackRow({
             type="button"
             onClick={() => onAddToPlaylist(track)}
             aria-label={`Simpan ${track.title} ke playlist`}
-            className="m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
+            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+              isActive
+                ? 'text-[var(--md-sys-color-on-primary-container)]'
+                : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+            }`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>

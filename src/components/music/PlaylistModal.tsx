@@ -49,7 +49,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="w-full max-w-md rounded-[28px] p-6 border shadow-2xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)]"
+        className="w-full max-w-md rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -65,7 +65,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog playlist"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-highest)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -73,7 +73,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
 
         <div className="mt-4 max-h-60 overflow-y-auto space-y-2">
           {playlists.length === 0 ? (
-            <p className="rounded-2xl p-4 text-xs text-center bg-[var(--md-sys-color-surface-container)] text-[var(--md-sys-color-on-surface-variant)]">
+            <p className="rounded-2xl p-4 text-xs text-center bg-[var(--arc-card)] text-[var(--arc-text-muted)]">
               Belum ada playlist lokal. Buat playlist pertama kamu di bawah.
             </p>
           ) : (
@@ -91,8 +91,8 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
                   }
                   className={`m3-spring w-full flex items-center justify-between gap-3 rounded-2xl p-3 text-left border ${
                     contains
-                      ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]'
-                      : 'bg-[var(--md-sys-color-surface-container)] border-[var(--md-sys-color-outline-variant)]'
+                      ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/60'
+                      : 'bg-[var(--arc-card)] border-[var(--arc-border-subtle)]'
                   }`}
                 >
                   <div className="min-w-0">
@@ -114,7 +114,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
           )}
         </div>
 
-        <form onSubmit={handleCreate} className="mt-5 pt-4 border-t border-[var(--md-sys-color-outline-variant)] space-y-2.5">
+        <form onSubmit={handleCreate} className="mt-5 pt-4 border-t border-[var(--arc-border-subtle)] space-y-2.5">
           <label htmlFor="arctune-quick-playlist-name" className="block text-xs font-semibold">
             Atau buat playlist baru
           </label>
@@ -126,7 +126,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
               onChange={(event) => setNewName(event.target.value)}
               placeholder="Nama playlist baru..."
               maxLength={60}
-              className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--md-sys-color-outline)]"
+              className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)]"
             />
             <button
               type="submit"

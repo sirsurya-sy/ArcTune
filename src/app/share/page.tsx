@@ -22,7 +22,7 @@ function SharedPlaylistContent() {
     return (
       <div
         role="alert"
-        className="rounded-[28px] p-8 text-center bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] space-y-4"
+        className="rounded-[24px] p-8 text-center bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] space-y-4"
       >
         <h1 className="text-xl font-bold">Tautan Playlist Tidak Valid</h1>
         <p className="text-sm opacity-90">{decoded.message}</p>
@@ -43,12 +43,12 @@ function SharedPlaylistContent() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[28px] p-6 bg-[var(--md-sys-color-surface-container-high)] border border-[var(--md-sys-color-outline-variant)] m3-surface-transition">
-        <span className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]">
+      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
+        <span className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]">
           Playlist Dibagikan
         </span>
         <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight">{decoded.name}</h1>
-        <p className="mt-1 text-xs text-[var(--md-sys-color-on-surface-variant)]">
+        <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
           {decoded.tracks.length} lagu siap diputar atau disimpan ke Library lokalmu.
         </p>
 
@@ -68,7 +68,7 @@ function SharedPlaylistContent() {
             <button
               type="button"
               onClick={handleSaveToLibrary}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
             >
               <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
               Simpan ke Library Saya
@@ -85,7 +85,7 @@ function SharedPlaylistContent() {
         </div>
       </section>
 
-      <section aria-label="Daftar lagu dibagikan" className="space-y-2.5">
+      <section aria-label="Daftar lagu dibagikan" className="space-y-2">
         {decoded.tracks.map((track, idx) => (
           <TrackRow
             key={track.id}
@@ -111,7 +111,7 @@ export default function SharePage() {
         <div
           role="status"
           aria-busy="true"
-          className="rounded-[28px] p-8 text-center bg-[var(--md-sys-color-surface-container)]"
+          className="rounded-[24px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
         >
           Memuat playlist yang dibagikan...
         </div>

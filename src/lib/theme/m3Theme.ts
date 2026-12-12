@@ -55,9 +55,10 @@ export interface M3ColorTokens {
   inversePrimary: string;
 }
 
-export const DEFAULT_SEED_COLOR = '#00B8D4';
+export const DEFAULT_SEED_COLOR = '#10B981';
 
 export const THEME_PRESETS: readonly ThemePreset[] = [
+  { id: 'emerald-pulse', name: 'Emerald Pulse', seedHex: '#10B981', tagline: 'Modern & ritmis' },
   { id: 'cyan-wave', name: 'Oceanic Cyan', seedHex: '#00B8D4', tagline: 'Segar & jernih' },
   { id: 'violet-groove', name: 'Violet Groove', seedHex: '#7C4DFF', tagline: 'Malam & ritmis' },
   { id: 'coral-pulse', name: 'Coral Pulse', seedHex: '#FF5252', tagline: 'Hangat & bertenaga' },

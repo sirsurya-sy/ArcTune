@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import {
   ChevronUp,
   ExternalLink,
@@ -35,7 +35,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-/** Floating Material You playback bar with shape-morphing controls, seek bar, volume, and keyboard shortcuts. */
+/** Docked Material You playback bar preserving Play/Pause shape-morphing, seek progress, volume, and keyboard shortcuts. */
 export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
   const {
     currentTrack,
@@ -88,14 +88,25 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentTrack, currentTimeSec, durationSec, togglePlayPause, seekTo, toggleMute, next, prev]);
 
+  useEffect(() => {
+    if (!notice || notice.kind !== 'info') return;
+    const timer = window.setTimeout(() => {
+      dismissNotice();
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice, dismissNotice]);
+
   const maxSeek = durationSec > 0 ? durationSec : Math.max(100, Math.ceil(currentTimeSec));
+  const clampedSeek = Math.min(currentTimeSec, maxSeek);
+  const seekPercent = maxSeek > 0 ? Math.min(100, Math.max(0, (clampedSeek / maxSeek) * 100)) : 0;
+  const volumePercent = isMuted ? 0 : Math.min(100, Math.max(0, volume));
 
   return (
     <>
       {notice && (
         <div
           role="status"
-          className="fixed right-4 left-4 sm:left-auto sm:max-w-md bottom-40 lg:bottom-24 z-50 flex items-start justify-between gap-3 rounded-2xl p-3.5 shadow-xl border bg-[var(--md-sys-color-surface-container-highest)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)]"
+          className="fixed bottom-[142px] left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm lg:bottom-24 lg:left-[264px] lg:right-auto z-50 flex items-start justify-between gap-3 rounded-2xl p-3.5 shadow-xl border bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
         >
           <div className="space-y-1 text-xs">
             <p className="font-semibold">{notice.message}</p>
@@ -125,46 +136,32 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
       {currentTrack && (
         <section
           aria-label="Kontrol pemutar musik"
-          className="fixed inset-x-0 bottom-[62px] lg:bottom-0 z-30 border-t border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface-container-high)]/95 backdrop-blur-md px-3 py-2.5 sm:px-5 m3-surface-transition"
+          className="fixed inset-x-0 bottom-[62px] lg:static lg:inset-auto lg:bottom-auto lg:shrink-0 z-30 border-t border-[var(--arc-border-subtle)] bg-[var(--arc-player-dock)] px-3 py-2.5 sm:px-5 lg:px-6 lg:py-3 m3-surface-transition"
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <div className="mx-auto flex max-w-full items-center justify-between gap-3 lg:gap-5">
             {/* Active Track Info */}
-            <div className="flex min-w-0 flex-1 lg:flex-none lg:w-72 items-center gap-3">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)]">
+            <div className="flex min-w-0 flex-1 lg:flex-none lg:w-64 xl:w-72 items-center gap-3">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={currentTrack.thumbnailUrl}
                   alt={currentTrack.title}
                   width={96}
                   height={96}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover scale-[1.34]"
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">{currentTrack.title}</p>
-                <p className="truncate text-xs text-[var(--md-sys-color-on-surface-variant)]">
+                <p className="truncate text-sm font-semibold leading-snug">{currentTrack.title}</p>
+                <p className="truncate text-xs text-[var(--arc-text-muted)]">
                   {isBuffering ? 'Memuat stream YouTube...' : currentTrack.channelTitle}
                 </p>
               </div>
             </div>
 
-            {/* Center Playback Controls & Seek Bar */}
-            <div className="flex flex-col items-center gap-1.5 lg:flex-1 lg:max-w-xl">
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={toggleShuffle}
-                  aria-label="Acak antrean"
-                  aria-pressed={shuffle}
-                  className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
-                    shuffle
-                      ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]'
-                      : 'text-[var(--md-sys-color-on-surface-variant)]'
-                  }`}
-                >
-                  <Shuffle className="h-4 w-4" aria-hidden="true" />
-                </button>
-
+            {/* Playback Controls + Inline Progress Bar (Image 2 style on desktop) */}
+            <div className="flex items-center gap-2 lg:flex-1 lg:gap-5 min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={prev}
@@ -201,51 +198,66 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 >
                   <SkipForward className="h-5 w-5" aria-hidden="true" />
                 </button>
-
-                <button
-                  type="button"
-                  onClick={cycleRepeat}
-                  aria-label={`Mode ulangi: ${repeat}`}
-                  className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
-                    repeat !== 'off'
-                      ? 'bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]'
-                      : 'text-[var(--md-sys-color-on-surface-variant)]'
-                  }`}
-                >
-                  {repeat === 'one' ? (
-                    <Repeat1 className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Repeat className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
               </div>
 
-              <div className="hidden lg:flex w-full items-center gap-2.5">
-                <span className="w-11 text-right font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+              <div className="hidden lg:flex flex-1 items-center gap-3 min-w-0 max-w-2xl">
+                <span className="w-10 text-right font-mono text-[11px] tabular-nums text-[var(--arc-text-muted)]">
                   {formatPlayerClock(currentTimeSec)}
                 </span>
                 <input
                   type="range"
                   min={0}
                   max={maxSeek}
-                  value={Math.min(currentTimeSec, maxSeek)}
+                  value={clampedSeek}
                   onChange={(event) => seekTo(Number(event.target.value))}
                   aria-label="Geser posisi lagu"
-                  className="h-1.5 flex-1 cursor-pointer accent-[var(--md-sys-color-primary)]"
+                  className="arc-range flex-1 cursor-pointer"
+                  style={{ '--range-progress': `${seekPercent}%` } as CSSProperties}
                 />
-                <span className="w-11 font-mono text-[11px] text-[var(--md-sys-color-on-surface-variant)]">
+                <span className="w-10 font-mono text-[11px] tabular-nums text-[var(--arc-text-muted)]">
                   {durationSec > 0 ? formatPlayerClock(durationSec) : '--:--'}
                 </span>
               </div>
             </div>
 
-            {/* Volume (Desktop) + Expand Sheet (Mobile/Tablet) */}
-            <div className="flex items-center justify-end gap-2 lg:w-56">
+            {/* Right Controls: Shuffle, Repeat, Volume & Mobile Queue Trigger */}
+            <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleShuffle}
+                aria-label="Acak antrean"
+                aria-pressed={shuffle}
+                className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
+                  shuffle
+                    ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]'
+                    : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+                }`}
+              >
+                <Shuffle className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={cycleRepeat}
+                aria-label={`Mode ulangi: ${repeat}`}
+                className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
+                  repeat !== 'off'
+                    ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]'
+                    : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+                }`}
+              >
+                {repeat === 'one' ? (
+                  <Repeat1 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Repeat className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={toggleMute}
                 aria-label={isMuted ? 'Bunyikan suara' : 'Bisukan suara'}
-                className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer text-[var(--md-sys-color-on-surface-variant)]"
+                className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
               >
                 {isMuted || volume === 0 ? (
                   <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -253,14 +265,16 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   <Volume2 className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
+
               <input
                 type="range"
                 min={0}
                 max={100}
-                value={isMuted ? 0 : volume}
+                value={volumePercent}
                 onChange={(event) => setVolume(Number(event.target.value))}
                 aria-label="Atur volume"
-                className="hidden md:block w-24 h-1.5 cursor-pointer accent-[var(--md-sys-color-primary)]"
+                className="hidden md:block w-24 arc-range cursor-pointer"
+                style={{ '--range-progress': `${volumePercent}%` } as CSSProperties}
               />
 
               {!isSheetOpen && (
@@ -268,7 +282,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   type="button"
                   onClick={onOpenSheet}
                   aria-label="Buka panel antrean dan video"
-                  className="xl:hidden m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-secondary-container)]"
+                  className="xl:hidden m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
                 >
                   <ListMusic className="h-4 w-4" aria-hidden="true" />
                   <ChevronUp className="sr-only" aria-hidden="true" />

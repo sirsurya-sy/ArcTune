@@ -1,0 +1,575 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T06:00:04Z",
+  "title": "Design System: ArcTune",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Emerald Mint Primary",
+        "canonical": "oklch(80.6% 0.137 162.9)",
+        "tonalRamp": [
+          "oklch(15% 0.075 162.9)",
+          "oklch(26% 0.075 162.9)",
+          "oklch(37% 0.137 162.9)",
+          "oklch(48% 0.137 162.9)",
+          "oklch(60% 0.137 162.9)",
+          "oklch(72% 0.137 162.9)",
+          "oklch(84% 0.082 162.9)",
+          "oklch(95% 0.034 162.9)"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "Deep Forest Ink",
+        "canonical": "oklch(30.1% 0.066 162.5)",
+        "tonalRamp": [
+          "oklch(15% 0.036 162.5)",
+          "oklch(26% 0.036 162.5)",
+          "oklch(37% 0.066 162.5)",
+          "oklch(48% 0.066 162.5)",
+          "oklch(60% 0.066 162.5)",
+          "oklch(72% 0.066 162.5)",
+          "oklch(84% 0.04 162.5)",
+          "oklch(95% 0.017 162.5)"
+        ]
+      },
+      "primary-container": {
+        "role": "primary",
+        "displayName": "Dark Pine Container",
+        "canonical": "oklch(38.5% 0.084 162.6)",
+        "tonalRamp": [
+          "oklch(15% 0.046 162.6)",
+          "oklch(26% 0.046 162.6)",
+          "oklch(37% 0.084 162.6)",
+          "oklch(48% 0.084 162.6)",
+          "oklch(60% 0.084 162.6)",
+          "oklch(72% 0.084 162.6)",
+          "oklch(84% 0.05 162.6)",
+          "oklch(95% 0.021 162.6)"
+        ]
+      },
+      "on-primary-container": {
+        "role": "primary",
+        "displayName": "Luminous Mint Ink",
+        "canonical": "oklch(89.3% 0.137 162.8)",
+        "tonalRamp": [
+          "oklch(15% 0.075 162.8)",
+          "oklch(26% 0.075 162.8)",
+          "oklch(37% 0.137 162.8)",
+          "oklch(48% 0.137 162.8)",
+          "oklch(60% 0.137 162.8)",
+          "oklch(72% 0.137 162.8)",
+          "oklch(84% 0.082 162.8)",
+          "oklch(95% 0.034 162.8)"
+        ]
+      },
+      "secondary-container": {
+        "role": "secondary",
+        "displayName": "Muted Sage Container",
+        "canonical": "oklch(39.2% 0.031 164)",
+        "tonalRamp": [
+          "oklch(15% 0.017 164)",
+          "oklch(26% 0.017 164)",
+          "oklch(37% 0.031 164)",
+          "oklch(48% 0.031 164)",
+          "oklch(60% 0.031 164)",
+          "oklch(72% 0.031 164)",
+          "oklch(84% 0.019 164)",
+          "oklch(95% 0.008 164)"
+        ]
+      },
+      "on-secondary-container": {
+        "role": "secondary",
+        "displayName": "Pale Sage Ink",
+        "canonical": "oklch(91% 0.03 164.2)",
+        "tonalRamp": [
+          "oklch(15% 0.017 164.2)",
+          "oklch(26% 0.017 164.2)",
+          "oklch(37% 0.03 164.2)",
+          "oklch(48% 0.03 164.2)",
+          "oklch(60% 0.03 164.2)",
+          "oklch(72% 0.03 164.2)",
+          "oklch(84% 0.018 164.2)",
+          "oklch(95% 0.007 164.2)"
+        ]
+      },
+      "tertiary-container": {
+        "role": "tertiary",
+        "displayName": "Deep Teal-Slate Container",
+        "canonical": "oklch(39.3% 0.051 229.7)",
+        "tonalRamp": [
+          "oklch(15% 0.028 229.7)",
+          "oklch(26% 0.028 229.7)",
+          "oklch(37% 0.051 229.7)",
+          "oklch(48% 0.051 229.7)",
+          "oklch(60% 0.051 229.7)",
+          "oklch(72% 0.051 229.7)",
+          "oklch(84% 0.031 229.7)",
+          "oklch(95% 0.013 229.7)"
+        ]
+      },
+      "on-tertiary-container": {
+        "role": "tertiary",
+        "displayName": "Sky Ice Ink",
+        "canonical": "oklch(91.1% 0.048 232.9)",
+        "tonalRamp": [
+          "oklch(15% 0.026 232.9)",
+          "oklch(26% 0.026 232.9)",
+          "oklch(37% 0.048 232.9)",
+          "oklch(48% 0.048 232.9)",
+          "oklch(60% 0.048 232.9)",
+          "oklch(72% 0.048 232.9)",
+          "oklch(84% 0.029 232.9)",
+          "oklch(95% 0.012 232.9)"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Soft Coral Error",
+        "canonical": "oklch(83.8% 0.089 26.8)",
+        "tonalRamp": [
+          "oklch(15% 0.049 26.8)",
+          "oklch(26% 0.049 26.8)",
+          "oklch(37% 0.089 26.8)",
+          "oklch(48% 0.089 26.8)",
+          "oklch(60% 0.089 26.8)",
+          "oklch(72% 0.089 26.8)",
+          "oklch(84% 0.053 26.8)",
+          "oklch(95% 0.022 26.8)"
+        ]
+      },
+      "on-error": {
+        "role": "error",
+        "displayName": "Deep Crimson Ink",
+        "canonical": "oklch(32.8% 0.134 27.3)",
+        "tonalRamp": [
+          "oklch(15% 0.074 27.3)",
+          "oklch(26% 0.074 27.3)",
+          "oklch(37% 0.134 27.3)",
+          "oklch(48% 0.134 27.3)",
+          "oklch(60% 0.134 27.3)",
+          "oklch(72% 0.134 27.3)",
+          "oklch(84% 0.08 27.3)",
+          "oklch(95% 0.034 27.3)"
+        ]
+      },
+      "error-container": {
+        "role": "error",
+        "displayName": "Maroon Alert Container",
+        "canonical": "oklch(41.7% 0.17 27.4)",
+        "tonalRamp": [
+          "oklch(15% 0.094 27.4)",
+          "oklch(26% 0.094 27.4)",
+          "oklch(37% 0.17 27.4)",
+          "oklch(48% 0.17 27.4)",
+          "oklch(60% 0.17 27.4)",
+          "oklch(72% 0.17 27.4)",
+          "oklch(84% 0.102 27.4)",
+          "oklch(95% 0.043 27.4)"
+        ]
+      },
+      "on-error-container": {
+        "role": "error",
+        "displayName": "Blush Alert Ink",
+        "canonical": "oklch(91.8% 0.042 25.2)",
+        "tonalRamp": [
+          "oklch(15% 0.023 25.2)",
+          "oklch(26% 0.023 25.2)",
+          "oklch(37% 0.042 25.2)",
+          "oklch(48% 0.042 25.2)",
+          "oklch(60% 0.042 25.2)",
+          "oklch(72% 0.042 25.2)",
+          "oklch(84% 0.025 25.2)",
+          "oklch(95% 0.011 25.2)"
+        ]
+      },
+      "arc-canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian Canvas",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 40%, #07080b)",
+        "tonalRamp": ["#080b0c", "#0a0d0e", "#0c1012", "#15191b", "#191d20", "#1e2225", "#23282a", "#353b37"]
+      },
+      "arc-player-dock": {
+        "role": "neutral",
+        "displayName": "Dock Midnight",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 45%, #0a0b0e)",
+        "tonalRamp": ["#080b0c", "#0a0d0e", "#0c1012", "#15191b", "#191d20", "#1e2225", "#23282a", "#353b37"]
+      },
+      "surface-container-lowest": {
+        "role": "neutral",
+        "displayName": "Abyss Artwork Well",
+        "canonical": "#0a100d",
+        "tonalRamp": ["#0a100d", "#0f1512", "#171d1a", "#1b211e", "#262c28", "#313733", "#353b37", "#404943"]
+      },
+      "arc-shell": {
+        "role": "neutral",
+        "displayName": "Charcoal Stage",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 42%, #0e1015)",
+        "tonalRamp": ["#080b0c", "#0a0d0e", "#0c1012", "#15191b", "#191d20", "#1e2225", "#23282a", "#353b37"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Forest Slate Surface",
+        "canonical": "#0f1512",
+        "tonalRamp": ["#0a100d", "#0f1512", "#171d1a", "#1b211e", "#262c28", "#313733", "#353b37", "#404943"]
+      },
+      "arc-sidebar": {
+        "role": "neutral",
+        "displayName": "Graphite Rail",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-surface-container-low) 46%, #14161c)",
+        "tonalRamp": ["#080b0c", "#0a0d0e", "#0c1012", "#15191b", "#191d20", "#1e2225", "#23282a", "#353b37"]
+      },
+      "arc-card": {
+        "role": "neutral",
+        "displayName": "Ironwood Card",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-surface-container) 48%, #181a21)",
+        "tonalRamp": ["#080b0c", "#0a0d0e", "#0c1012", "#15191b", "#191d20", "#1e2225", "#23282a", "#353b37"]
+      },
+      "arc-input-bg": {
+        "role": "neutral",
+        "displayName": "Smoked Field",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-surface-container-high) 35%, #191c23)",
+        "tonalRamp": ["#080b0c", "#0a0d0e", "#0c1012", "#15191b", "#191d20", "#1e2225", "#23282a", "#353b37"]
+      },
+      "arc-card-elevated": {
+        "role": "neutral",
+        "displayName": "Slate Elevated",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-surface-container-high) 52%, #20232c)",
+        "tonalRamp": ["#080b0c", "#0a0d0e", "#0c1012", "#15191b", "#191d20", "#1e2225", "#23282a", "#353b37"]
+      },
+      "arc-nav-active": {
+        "role": "neutral",
+        "displayName": "Emerald Mist Active",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-primary) 16%, rgba(255, 255, 255, 0.08))",
+        "tonalRamp": [
+          "oklch(15% 0.04 162.9)",
+          "oklch(26% 0.04 162.9)",
+          "oklch(37% 0.055 162.9)",
+          "oklch(48% 0.055 162.9)",
+          "oklch(60% 0.055 162.9)",
+          "oklch(72% 0.055 162.9)",
+          "oklch(84% 0.035 162.9)",
+          "oklch(95% 0.015 162.9)"
+        ]
+      },
+      "on-surface": {
+        "role": "neutral",
+        "displayName": "Crisp Alabaster Ink",
+        "canonical": "oklch(91.4% 0.008 151.9)",
+        "tonalRamp": [
+          "oklch(15% 0.004 151.9)",
+          "oklch(26% 0.004 151.9)",
+          "oklch(37% 0.008 151.9)",
+          "oklch(48% 0.008 151.9)",
+          "oklch(60% 0.008 151.9)",
+          "oklch(72% 0.008 151.9)",
+          "oklch(84% 0.005 151.9)",
+          "oklch(95% 0.002 151.9)"
+        ]
+      },
+      "on-surface-variant": {
+        "role": "neutral",
+        "displayName": "Cool Silver Variant",
+        "canonical": "oklch(82.6% 0.015 155.5)",
+        "tonalRamp": [
+          "oklch(15% 0.008 155.5)",
+          "oklch(26% 0.008 155.5)",
+          "oklch(37% 0.015 155.5)",
+          "oklch(48% 0.015 155.5)",
+          "oklch(60% 0.015 155.5)",
+          "oklch(72% 0.015 155.5)",
+          "oklch(84% 0.009 155.5)",
+          "oklch(95% 0.004 155.5)"
+        ]
+      },
+      "arc-text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Pewter Text",
+        "canonical": "color-mix(in srgb, var(--md-sys-color-on-surface-variant) 55%, #a1a9b8)",
+        "tonalRamp": [
+          "oklch(15% 0.006 219.6)",
+          "oklch(26% 0.006 219.6)",
+          "oklch(37% 0.011 219.6)",
+          "oklch(48% 0.011 219.6)",
+          "oklch(60% 0.011 219.6)",
+          "oklch(72% 0.011 219.6)",
+          "oklch(84% 0.007 219.6)",
+          "oklch(95% 0.003 219.6)"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Sage Outline",
+        "canonical": "oklch(65.3% 0.015 159.7)",
+        "tonalRamp": [
+          "oklch(15% 0.008 159.7)",
+          "oklch(26% 0.008 159.7)",
+          "oklch(37% 0.015 159.7)",
+          "oklch(48% 0.015 159.7)",
+          "oklch(60% 0.015 159.7)",
+          "oklch(72% 0.015 159.7)",
+          "oklch(84% 0.009 159.7)",
+          "oklch(95% 0.004 159.7)"
+        ]
+      },
+      "outline-variant": {
+        "role": "neutral",
+        "displayName": "Deep Slate Outline",
+        "canonical": "oklch(39.5% 0.015 156.4)",
+        "tonalRamp": [
+          "oklch(15% 0.008 156.4)",
+          "oklch(26% 0.008 156.4)",
+          "oklch(37% 0.015 156.4)",
+          "oklch(48% 0.015 156.4)",
+          "oklch(60% 0.015 156.4)",
+          "oklch(72% 0.015 156.4)",
+          "oklch(84% 0.009 156.4)",
+          "oklch(95% 0.004 156.4)"
+        ]
+      },
+      "arc-border-subtle": {
+        "role": "neutral",
+        "displayName": "Hairline Subtle",
+        "canonical": "rgba(255, 255, 255, 0.07)",
+        "tonalRamp": ["#0a0b0e", "#14161c", "#20232c", "#313733", "#4c5258", "#747b82", "#a5acb3", "#dce1e6"]
+      },
+      "arc-border-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "rgba(255, 255, 255, 0.14)",
+        "tonalRamp": ["#0a0b0e", "#14161c", "#20232c", "#313733", "#4c5258", "#747b82", "#a5acb3", "#dce1e6"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Heading (H1)",
+        "purpose": "Page-level headlines such as Temukan Musik Global and Library Lokal."
+      },
+      "headline": {
+        "displayName": "Section Headline (H2)",
+        "purpose": "Chart groups, curated shelves, Baru Diputar headers, and modal titles."
+      },
+      "subhead": {
+        "displayName": "Feature Subhead",
+        "purpose": "Category section headings, backup titles, and desktop TrackSpotlight titles."
+      },
+      "title": {
+        "displayName": "Track & Control Title",
+        "purpose": "Song titles in TrackRow, PlayerBar, NowPlayingWorkspace, and active nav items."
+      },
+      "card-title": {
+        "displayName": "Card Track Title",
+        "purpose": "Compact two-line song titles inside TrackCard grid items."
+      },
+      "body": {
+        "displayName": "Body & Input Copy",
+        "purpose": "Page descriptions, search/playlist input text, and default nav labels."
+      },
+      "label": {
+        "displayName": "UI Label & Chip",
+        "purpose": "Filter chips, action pills, artist captions, and sidebar section labels."
+      },
+      "mono": {
+        "displayName": "Tabular Clock & Code",
+        "purpose": "Elapsed/total playback clocks, duration badges, queue indices, and hex inputs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shell-frame",
+        "value": "0 24px 60px -24px rgba(0, 0, 0, 0.75)",
+        "purpose": "Grounds the rounded desktop application shell against the outer obsidian canvas."
+      },
+      {
+        "name": "spotlight-center",
+        "value": "0 24px 56px -18px rgba(0, 0, 0, 0.85)",
+        "purpose": "Separates the active center TrackSpotlight card above recessed flanking layers."
+      },
+      {
+        "name": "play-morph",
+        "value": "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
+        "purpose": "Lifts primary Play/Pause triggers over artwork thumbnails and inside the player dock."
+      },
+      {
+        "name": "range-thumb",
+        "value": "0 1px 4px rgba(0, 0, 0, 0.45)",
+        "purpose": "Defines the 12px circular seek and volume thumb over the 4px track."
+      },
+      {
+        "name": "dialog-overlay",
+        "value": "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+        "purpose": "Elevates backdrop-blurred modal dialogs and floating playback notice toasts."
+      }
+    ],
+    "motion": [
+      {
+        "name": "motion-emphasized",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Material 3 easing for .m3-play-morph corner morphing, theme surface transitions (420ms), and range thumbs."
+      },
+      {
+        "name": "motion-spring",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Spring deceleration (260ms transform) for cards, buttons, chips, and navigation pills via .m3-spring."
+      },
+      {
+        "name": "play-morph-duration",
+        "value": "220ms",
+        "purpose": "Border-radius transition between 24px paused circle and 16px playing squircle."
+      },
+      {
+        "name": "state-layer-opacity",
+        "value": "0.08 hover / 0.14 active (180ms ease)",
+        "purpose": "Subtle currentColor tint overlay applied across interactive pills, rows, and icon buttons."
+      }
+    ],
+    "breakpoints": [
+      { "name": "mobile-grid", "value": "460px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-emphasis emerald pill CTA for primary search, playback, and library actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 4l14 8-14 8z\"/></svg><span>Putar Semua</span></button>",
+      "css": ".ds-btn-primary { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px; border: none; border-radius: 9999px; background-color: var(--md-sys-color-primary, #5ddba6); color: var(--md-sys-color-on-primary, #003824); font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); font-size: 12px; font-weight: 700; line-height: 1.333; cursor: pointer; transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms cubic-bezier(0.2, 0, 0, 1); } .ds-btn-primary::after { content: ''; position: absolute; inset: 0; background-color: currentColor; opacity: 0; pointer-events: none; transition: opacity 180ms ease; } .ds-btn-primary:hover::after { opacity: 0.08; } .ds-btn-primary:active { transform: scale(0.95); } .ds-btn-primary:active::after { opacity: 0.14; } .ds-btn-primary:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Play/Pause Morph Button",
+      "kind": "button",
+      "refersTo": "button-play-morph",
+      "description": "Signature 48x48px playback button morphing from 24px circle at rest to 16px rounded square while playing.",
+      "html": "<div class=\"ds-morph-pair\"><button type=\"button\" class=\"ds-play-morph\" data-playing=\"false\" aria-label=\"Putar lagu\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4l13 8-13 8z\"/></svg></button><button type=\"button\" class=\"ds-play-morph\" data-playing=\"true\" aria-label=\"Jeda lagu\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg></button></div>",
+      "css": ".ds-morph-pair { display: inline-flex; align-items: center; gap: 12px; } .ds-play-morph { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: none; background-color: var(--md-sys-color-primary, #5ddba6); color: var(--md-sys-color-on-primary, #003824); border-radius: 24px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.2); cursor: pointer; transition: border-radius 220ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 220ms cubic-bezier(0.2, 0, 0, 1); } .ds-play-morph[data-playing='true'] { border-radius: 16px; } .ds-play-morph:hover { filter: brightness(1.04); } .ds-play-morph:active { transform: scale(0.95); } .ds-play-morph:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Elevated Pill",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Muted charcoal elevated pill for secondary actions such as sharing, renaming, or importing.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" y1=\"13.51\" x2=\"15.42\" y2=\"17.49\"/><line x1=\"15.41\" y1=\"6.51\" x2=\"8.59\" y2=\"10.49\"/></svg><span>Bagikan</span></button>",
+      "css": ".ds-btn-secondary { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); border-radius: 9999px; background-color: var(--arc-card-elevated, #23282a); color: var(--md-sys-color-on-surface, #dfe4e0); font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); font-size: 12px; font-weight: 600; line-height: 1.333; cursor: pointer; transition: border-color 220ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-secondary::after { content: ''; position: absolute; inset: 0; background-color: currentColor; opacity: 0; pointer-events: none; transition: opacity 180ms ease; } .ds-btn-secondary:hover { border-color: var(--arc-border-strong, rgba(255, 255, 255, 0.14)); } .ds-btn-secondary:hover::after { opacity: 0.08; } .ds-btn-secondary:active { transform: scale(0.96); } .ds-btn-secondary:active::after { opacity: 0.14; } .ds-btn-secondary:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Category Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Selectable pill filter chip used for home genre rows and Global/Indonesia region switches.",
+      "html": "<div class=\"ds-chip-group\" role=\"group\" aria-label=\"Filter kategori musik\"><button type=\"button\" class=\"ds-chip is-selected\" aria-pressed=\"true\">Semua</button><button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\">Pop</button><button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\">Electronic</button></div>",
+      "css": ".ds-chip-group { display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 16px; border-radius: 9999px; border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); background-color: var(--arc-card, #191d20); color: var(--arc-text-muted, #b2bbbe); font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); font-size: 12px; font-weight: 600; line-height: 1.333; cursor: pointer; transition: background-color 240ms cubic-bezier(0.2, 0, 0, 1), color 200ms ease, border-color 200ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-chip::after { content: ''; position: absolute; inset: 0; background-color: currentColor; opacity: 0; pointer-events: none; transition: opacity 180ms ease; } .ds-chip:hover { color: var(--md-sys-color-on-surface, #dfe4e0); border-color: var(--arc-border-strong, rgba(255, 255, 255, 0.14)); } .ds-chip:hover::after { opacity: 0.08; } .ds-chip.is-selected { background-color: var(--md-sys-color-primary, #5ddba6); color: var(--md-sys-color-on-primary, #003824); border-color: transparent; } .ds-chip:active { transform: scale(0.96); } .ds-chip:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Search & URL Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Full-pill dark input field with leading icon and strong hairline border for track search or YouTube links.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" class=\"ds-input-search\" placeholder=\"Judul lagu, artis, atau https://youtu.be/...\" aria-label=\"Cari lagu atau tempel URL YouTube\" /></div>",
+      "css": ".ds-search-wrap { position: relative; width: 100%; max-width: 440px; } .ds-search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--arc-text-muted, #b2bbbe); pointer-events: none; } .ds-input-search { width: 100%; min-height: 48px; padding: 10px 44px 10px 48px; border-radius: 9999px; border: 1px solid var(--arc-border-strong, rgba(255, 255, 255, 0.14)); background-color: var(--arc-input-bg, #1e2225); color: var(--md-sys-color-on-surface, #dfe4e0); font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); font-size: 14px; font-weight: 400; line-height: 1.5; transition: border-color 220ms ease, background-color 220ms ease; } .ds-input-search::placeholder { color: var(--arc-text-muted, #b2bbbe); } .ds-input-search:hover { border-color: var(--md-sys-color-outline, #89938d); } .ds-input-search:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Sidebar Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-rail-item",
+      "description": "Left navigation rail link using 16px corner radius and emerald-tinted active fill.",
+      "html": "<nav class=\"ds-nav-rail\" aria-label=\"Menu utama\"><a href=\"#home\" class=\"ds-nav-item is-active\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/></svg><span>Home</span></a><a href=\"#search\" class=\"ds-nav-item\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>Cari</span></a></nav>",
+      "css": ".ds-nav-rail { display: flex; flex-direction: column; gap: 6px; width: 224px; padding: 12px; border-radius: 20px; background-color: var(--arc-sidebar, #15191b); border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); } .ds-nav-item { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 10px 14px; border-radius: 16px; text-decoration: none; font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); font-size: 14px; font-weight: 500; color: var(--arc-text-muted, #b2bbbe); transition: background-color 240ms cubic-bezier(0.2, 0, 0, 1), color 200ms ease; } .ds-nav-item::after { content: ''; position: absolute; inset: 0; background-color: currentColor; opacity: 0; pointer-events: none; transition: opacity 180ms ease; } .ds-nav-item:hover { color: var(--md-sys-color-on-surface, #dfe4e0); background-color: rgba(25, 29, 32, 0.6); } .ds-nav-item:hover::after { opacity: 0.08; } .ds-nav-item.is-active { background-color: var(--arc-nav-active, rgba(141, 230, 192, 0.23)); color: var(--md-sys-color-on-surface, #dfe4e0); font-weight: 600; } .ds-nav-item.is-active svg { color: var(--md-sys-color-primary, #5ddba6); } .ds-nav-item:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Track Card",
+      "kind": "card",
+      "refersTo": "card-track",
+      "description": "Cover-first catalog card with cropped square artwork, duration pill, play morph control, and 44px action strip.",
+      "html": "<article class=\"ds-card-track\"><div class=\"ds-card-media\"><div class=\"ds-card-art\" aria-hidden=\"true\"></div><div class=\"ds-card-scrim\" aria-hidden=\"true\"></div><span class=\"ds-card-duration\">03:42</span><button type=\"button\" class=\"ds-card-play\" aria-label=\"Putar lagu\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4l13 8-13 8z\"/></svg></button></div><div class=\"ds-card-meta\"><h3 class=\"ds-card-title\">Midnight Emerald Echo</h3><p class=\"ds-card-artist\">ArcTune Sessions</p></div><div class=\"ds-card-actions\"><button type=\"button\" class=\"ds-icon-btn\" aria-label=\"Sukai lagu\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg></button><button type=\"button\" class=\"ds-icon-btn\" aria-label=\"Tambah ke antrean\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 12H3\"/><path d=\"M16 6H3\"/><path d=\"M16 18H3\"/><path d=\"M18 9v6\"/><path d=\"M21 12h-6\"/></svg></button><button type=\"button\" class=\"ds-icon-btn\" aria-label=\"Simpan ke playlist\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg></button></div></article>",
+      "css": ".ds-card-track { display: flex; flex-direction: column; width: 220px; padding: 10px; border-radius: 22px; background-color: var(--arc-card, #191d20); color: var(--md-sys-color-on-surface, #dfe4e0); border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), background-color 240ms ease, border-color 240ms ease; } .ds-card-track:hover { background-color: var(--arc-card-elevated, #23282a); border-color: var(--arc-border-strong, rgba(255, 255, 255, 0.14)); transform: translateY(-2px); } .ds-card-media { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 16px; background-color: var(--md-sys-color-surface-container-lowest, #0a100d); } .ds-card-art { width: 100%; height: 100%; background: radial-gradient(circle at 30% 25%, #5ddba6 0%, #005136 45%, #0a100d 100%); transition: transform 300ms ease; } .ds-card-track:hover .ds-card-art { transform: scale(1.04); } .ds-card-scrim { position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.25), transparent); pointer-events: none; } .ds-card-duration { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 8px; background-color: rgba(0, 0, 0, 0.75); color: #ffffff; font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; } .ds-card-play { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 22px; background-color: var(--md-sys-color-primary, #5ddba6); color: var(--md-sys-color-on-primary, #003824); cursor: pointer; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.35); transition: border-radius 220ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1); } .ds-card-play:active { transform: scale(0.95); } .ds-card-play:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; } .ds-card-meta { margin-top: 10px; padding: 0 4px; } .ds-card-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.375; } .ds-card-artist { margin: 2px 0 0; font-size: 12px; color: var(--arc-text-muted, #b2bbbe); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-card-actions { display: flex; justify-content: flex-end; gap: 2px; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); } .ds-icon-btn { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 9999px; background: transparent; color: var(--arc-text-muted, #b2bbbe); cursor: pointer; transition: color 200ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-icon-btn::after { content: ''; position: absolute; inset: 0; background-color: currentColor; opacity: 0; pointer-events: none; transition: opacity 180ms ease; } .ds-icon-btn:hover { color: var(--md-sys-color-on-surface, #dfe4e0); } .ds-icon-btn:hover::after { opacity: 0.08; } .ds-icon-btn:active { transform: scale(0.9); } .ds-icon-btn:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Compact Track Row",
+      "kind": "card",
+      "refersTo": "row-track",
+      "description": "Horizontal list row for Search, Library, and Playlist tracks with tabular index, duration, and actions.",
+      "html": "<div class=\"ds-row-track\"><span class=\"ds-row-index\">1</span><div class=\"ds-row-thumb\" aria-hidden=\"true\"></div><div class=\"ds-row-info\"><p class=\"ds-row-title\">Neon Coastline</p><p class=\"ds-row-artist\">ArcTune Select</p></div><span class=\"ds-row-duration\">04:08</span><div class=\"ds-row-actions\"><button type=\"button\" class=\"ds-row-icon\" aria-label=\"Sukai lagu\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg></button><button type=\"button\" class=\"ds-row-play\" aria-label=\"Putar lagu\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4l13 8-13 8z\"/></svg></button></div></div>",
+      "css": ".ds-row-track { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 540px; padding: 10px; border-radius: 18px; background-color: var(--arc-card, #191d20); color: var(--md-sys-color-on-surface, #dfe4e0); border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); transition: background-color 220ms ease, border-color 220ms ease; } .ds-row-track:hover { background-color: var(--arc-card-elevated, #23282a); border-color: var(--arc-border-strong, rgba(255, 255, 255, 0.14)); } .ds-row-index { width: 24px; text-align: center; font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 12px; color: var(--arc-text-muted, #b2bbbe); } .ds-row-thumb { width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); background: linear-gradient(135deg, #264b5c, #005136); } .ds-row-info { flex: 1; min-width: 0; } .ds-row-title { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-row-artist { margin: 2px 0 0; font-size: 12px; color: var(--arc-text-muted, #b2bbbe); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-row-duration { padding: 0 8px; font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--arc-text-muted, #b2bbbe); } .ds-row-actions { display: flex; align-items: center; gap: 4px; } .ds-row-icon { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 9999px; background: transparent; color: var(--arc-text-muted, #b2bbbe); cursor: pointer; transition: color 180ms ease, background-color 180ms ease; } .ds-row-icon:hover { color: var(--md-sys-color-on-surface, #dfe4e0); background-color: rgba(255, 255, 255, 0.08); } .ds-row-icon:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; } .ds-row-play { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 22px; background-color: var(--md-sys-color-primary, #5ddba6); color: var(--md-sys-color-on-primary, #003824); cursor: pointer; transition: border-radius 220ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1); } .ds-row-play:active { transform: scale(0.95); } .ds-row-play:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Docked Player Bar",
+      "kind": "custom",
+      "refersTo": "player-dock",
+      "description": "Full-width bottom playback dock with mini artwork, transport buttons, and emerald seek slider.",
+      "html": "<section class=\"ds-player-dock\" aria-label=\"Kontrol pemutar musik\"><div class=\"ds-dock-track\"><div class=\"ds-dock-thumb\" aria-hidden=\"true\"></div><div class=\"ds-dock-meta\"><p class=\"ds-dock-title\">Midnight Emerald Echo</p><p class=\"ds-dock-sub\">ArcTune Sessions</p></div></div><div class=\"ds-dock-center\"><button type=\"button\" class=\"ds-dock-step\" aria-label=\"Lagu sebelumnya\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"19 20 9 12 19 4 19 20\"/><line x1=\"5\" y1=\"19\" x2=\"5\" y2=\"5\"/></svg></button><button type=\"button\" class=\"ds-dock-play\" aria-label=\"Putar lagu\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4l13 8-13 8z\"/></svg></button><button type=\"button\" class=\"ds-dock-step\" aria-label=\"Lagu berikutnya\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"5 4 15 12 5 20 5 4\"/><line x1=\"19\" y1=\"5\" x2=\"19\" y2=\"19\"/></svg></button><span class=\"ds-dock-clock\">01:24</span><input type=\"range\" min=\"0\" max=\"100\" value=\"38\" class=\"ds-range\" aria-label=\"Geser posisi lagu\" /><span class=\"ds-dock-clock\">03:42</span></div></section>",
+      "css": ".ds-player-dock { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; max-width: 720px; padding: 12px 24px; border-top: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); background-color: var(--arc-player-dock, #0a0d0e); color: var(--md-sys-color-on-surface, #dfe4e0); font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); } .ds-dock-track { display: flex; align-items: center; gap: 12px; min-width: 0; width: 200px; } .ds-dock-thumb { width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); background: radial-gradient(circle at 30% 25%, #5ddba6, #005136 55%, #0a100d); } .ds-dock-meta { min-width: 0; flex: 1; } .ds-dock-title { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-dock-sub { margin: 2px 0 0; font-size: 12px; color: var(--arc-text-muted, #b2bbbe); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-dock-center { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; } .ds-dock-step { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 9999px; background: transparent; color: var(--md-sys-color-on-surface, #dfe4e0); cursor: pointer; transition: background-color 180ms ease, transform 160ms ease; } .ds-dock-step:hover { background-color: rgba(255, 255, 255, 0.08); } .ds-dock-step:active { transform: scale(0.9); } .ds-dock-step:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; } .ds-dock-play { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: none; border-radius: 24px; background-color: var(--md-sys-color-primary, #5ddba6); color: var(--md-sys-color-on-primary, #003824); cursor: pointer; transition: border-radius 220ms cubic-bezier(0.2, 0, 0, 1), transform 160ms ease; } .ds-dock-play:hover { border-radius: 16px; } .ds-dock-play:active { transform: scale(0.95); } .ds-dock-play:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; } .ds-dock-clock { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--arc-text-muted, #b2bbbe); } .ds-range { appearance: none; flex: 1; height: 20px; background: transparent; cursor: pointer; } .ds-range::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, var(--md-sys-color-primary, #5ddba6) 0%, var(--md-sys-color-primary, #5ddba6) 38%, rgba(223, 228, 224, 0.18) 38%); } .ds-range::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 9999px; background: var(--md-sys-color-on-surface, #dfe4e0); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease; } .ds-range:hover::-webkit-slider-thumb, .ds-range:focus-visible::-webkit-slider-thumb { transform: scale(1.2); background: var(--md-sys-color-primary, #5ddba6); } .ds-range:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    },
+    {
+      "name": "Track Spotlight Stage",
+      "kind": "custom",
+      "refersTo": "spotlight-card",
+      "description": "Layered chart showcase with flanking preview tiles, ambient primary aura, dark contrast scrim, and play morph button.",
+      "html": "<div class=\"ds-spotlight-stage\"><div class=\"ds-spotlight-side is-left\" aria-hidden=\"true\"></div><div class=\"ds-spotlight-aura\" aria-hidden=\"true\"></div><div class=\"ds-spotlight-center\"><div class=\"ds-spotlight-art\" aria-hidden=\"true\"></div><div class=\"ds-spotlight-scrim\" aria-hidden=\"true\"></div><div class=\"ds-spotlight-overlay\"><div><p class=\"ds-spotlight-title\">Midnight Emerald Echo</p><p class=\"ds-spotlight-sub\">ArcTune Global Charts</p></div><button type=\"button\" class=\"ds-spotlight-play\" aria-label=\"Putar sorotan\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4l13 8-13 8z\"/></svg></button></div></div><div class=\"ds-spotlight-side is-right\" aria-hidden=\"true\"></div></div>",
+      "css": ".ds-spotlight-stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 520px; height: 276px; font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif); } .ds-spotlight-aura { position: absolute; width: 208px; height: 208px; border-radius: 9999px; background-color: var(--md-sys-color-primary, #5ddba6); opacity: 0.2; filter: blur(48px); pointer-events: none; } .ds-spotlight-side { position: absolute; width: 214px; height: 214px; border-radius: 22px; border: 1px solid var(--arc-border-subtle, rgba(255, 255, 255, 0.07)); background: linear-gradient(135deg, #264b5c, #15191b); opacity: 0.75; } .ds-spotlight-side.is-left { left: 28px; z-index: 1; } .ds-spotlight-side.is-right { right: 28px; z-index: 1; } .ds-spotlight-center { position: relative; z-index: 2; width: 276px; height: 268px; overflow: hidden; border-radius: 26px; border: 1px solid rgba(255, 255, 255, 0.15); background-color: var(--md-sys-color-surface-container-lowest, #0a100d); box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.85); } .ds-spotlight-art { width: 100%; height: 100%; background: radial-gradient(circle at 28% 24%, #7bf8c1 0%, #005136 46%, #0a100d 100%); } .ds-spotlight-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.15)); pointer-events: none; } .ds-spotlight-overlay { position: absolute; inset: auto 0 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 20px; } .ds-spotlight-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.375; color: #ffffff; } .ds-spotlight-sub { margin: 4px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.85); } .ds-spotlight-play { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 48px; height: 48px; border: none; border-radius: 24px; background-color: var(--md-sys-color-primary, #5ddba6); color: var(--md-sys-color-on-primary, #003824); cursor: pointer; transition: border-radius 220ms cubic-bezier(0.2, 0, 0, 1), transform 160ms ease; } .ds-spotlight-play:hover { border-radius: 16px; } .ds-spotlight-play:active { transform: scale(0.95); } .ds-spotlight-play:focus-visible { outline: 3px solid var(--md-sys-color-primary, #5ddba6); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Charcoal Listening Room",
+    "overview": "ArcTune is a zero-account YouTube music workstation built around a calm, dark charcoal listening frame that keeps album artwork, chart discovery, and queue control effortlessly scannable. Rather than crowding the viewport with disconnected hero banners or heavy visual chrome, the entire interface sits inside a single rounded application shell (`28px` radius on desktop) divided into a focused navigation rail, an artwork-led central stage, a persistent Now Playing and Queue sidebar, and a docked full-width playback bar.\n\nAt rest, surfaces step quietly across deep charcoal grays anchored between `#080b0c` and `#23282a` so cover art supplies the visual warmth. Material Design 3 tokens generated from an Emerald Pulse default seed (`#10B981`) adapt dynamically to playing track thumbnails through `color-mix()` blends, shifting highlights, active containers, and progress indicators without destabilizing contrast or surface legibility across Dark M3 and Light M3 modes.",
+    "keyCharacteristics": [
+      "Deep charcoal listening surfaces tinted subtly by dynamic Material You `color-mix()` tokens from `#080b0c` to `#23282a`.",
+      "Emerald Pulse (`#10B981` seed, `#5ddba6` dark primary) reserved for playback triggers, active pills, seek tracks, and focus indicators.",
+      "Artwork-first `TrackSpotlight` carousel and cropped square track thumbnails (`scale-[1.36]`) paired with `JetBrains Mono` tabular clocks.",
+      "Persistent `YouTubeFrame` (`>=200x200px`), queue drawer, and docked `PlayerBar` mounted continuously across route changes.",
+      "Indonesian-language controls and concise microcopy (`Temukan Musik Global`, `Cari`, `Library`, `Siap Memutar Musik`) with `>=44px` interactive targets."
+    ],
+    "rules": [
+      {
+        "name": "The Charcoal Anchor Rule",
+        "body": "Dark surfaces blend `35%` to `52%` of the dynamic Material You `--md-sys-color-surface-container-*` token into charcoal anchors (`#07080b` to `#20232c`) so cover-art color extraction tints atmosphere without turning the workspace muddy or neon; full accent saturation stays concentrated on playback triggers, active chips, and progress bars.",
+        "section": "colors"
+      },
+      {
+        "name": "The Contrast Floor Rule",
+        "body": "Text and interactive pairings maintain WCAG 2.1 AA minimum contrast (`>=4.5:1` normal text, `>=3:1` large text and UI boundaries) across Dark M3 and Light M3, using Material tonal pairs (`on-primary` over `primary`, `on-primary-container` over `primary-container`) and dark gradient scrims (`from-black/95`) behind text laid over artwork.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Clock Rule",
+        "body": "Use `JetBrains Mono` with `tabular-nums` strictly for numeric playback clocks, track duration badges, queue indices, and hex color codes rather than decorative headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Persistent Frame Rule",
+        "body": "Mount `YouTubeFrame` (`>=200x200px` active player host), `QueuePanel`, and `PlayerBar` persistently inside `AppShell` across all routes so playback and queue state survive page transitions without iframe remounts.",
+        "section": "layout"
+      },
+      {
+        "name": "The Tonal Step Rule",
+        "body": "Express surface nesting on resting cards, rows, rails, and headers by stepping cleanly across `--arc-shell`, `--arc-sidebar`, `--arc-card`, and `--arc-card-elevated` with `1px` hairlines rather than adding decorative shadows to grid items.",
+        "section": "elevation"
+      },
+      {
+        "name": "The State Morph Rule",
+        "body": "Playback controls signal play/pause state physically through corner-radius morphing (`24px` circle when paused to `16px` rounded square when active over `220ms cubic-bezier(0.2, 0, 0, 1)`), pairing with `.m3-spring` (`cubic-bezier(0.16, 1, 0.3, 1)`) feedback and collapsing to `0.01ms` under `prefers-reduced-motion`.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do enforce `>=44px` (`min-h-11` / `44x44px`) touch targets on interactive buttons, nav links, and icon actions, keeping `3px solid var(--md-sys-color-primary)` `:focus-visible` outlines (`outline-offset: 2px`) intact.",
+      "Do bind all UI colors to `--md-sys-color-*` and `--arc-*` CSS custom properties so Dark M3, Light M3, presets, custom hex seeds, and dynamic track-artwork palettes adapt cohesively.",
+      "Do crop `16:9` YouTube artwork inside square `overflow-hidden` frames (`12px` or `16px` radius) using `scale-[1.34]` to `scale-[1.36]` (`scale-[1.42]` on hover) so black letterbox bars stay hidden.",
+      "Do reserve `JetBrains Mono` with `tabular-nums` strictly for playback clocks, duration pills, queue indices, and hex color codes (`The Tabular Clock Rule`).",
+      "Do preserve `.m3-play-morph` corner transitions (`24px` paused to `16px` playing) and `prefers-reduced-motion` safeguards across playback controls (`The State Morph Rule`).",
+      "Do pair text over track photography with dark scrims (`from-black/95 via-black/65 to-black/15` on `TrackSpotlight`, `from-black/75` on `TrackCard`) to preserve >=4.5:1 text contrast (`The Contrast Floor Rule`)."
+    ],
+    "donts": [
+      "Don't add drop shadows onto resting `TrackCard` or `TrackRow` surfaces, and avoid stacking wide soft shadows onto `1px` bordered containers (`The Tonal Step Rule`).",
+      "Don't place eyebrow badges or kickers above page `<h1>` headings, and avoid full-width text hero banners crowding above the `TrackSpotlight` artwork stage.",
+      "Don't shrink `YouTubeFrame` below `200x200px` or unmount `NowPlayingWorkspace` and `PlayerBar` during navigation (`The Persistent Frame Rule`).",
+      "Don't hardcode raw gray hex values for secondary or disabled text when `--arc-text-muted` or tonal `--md-sys-color-on-*` ink tokens maintain Light/Dark M3 contrast.",
+      "Don't tint entire card backgrounds with saturated primary fills except for the active playing item's `--md-sys-color-primary-container` state (`The Charcoal Anchor Rule`)."
+    ]
+  }
+}

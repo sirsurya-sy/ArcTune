@@ -16,7 +16,7 @@ interface TrackCardProps {
   onAddToPlaylist?: (track: Track) => void;
 }
 
-/** Playful Material You expressive music card with clear focus, hover, and active track states. */
+/** Minimalist charcoal music card inspired by modern cover-first layouts while preserving Material You accent states. */
 export function TrackCard({
   track,
   isActive = false,
@@ -32,13 +32,13 @@ export function TrackCard({
 
   return (
     <article
-      className={`m3-spring group flex flex-col rounded-[24px] p-3 border transition-all ${
+      className={`m3-spring group flex flex-col rounded-[22px] p-2.5 border transition-all ${
         isActive
-          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]'
-          : 'bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)] hover:-translate-y-0.5'
+          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/70'
+          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)] hover:-translate-y-0.5'
       }`}
     >
-      <div className="relative overflow-hidden rounded-2xl bg-[var(--md-sys-color-surface-container-lowest)] aspect-video">
+      <div className="relative overflow-hidden rounded-[16px] bg-[var(--md-sys-color-surface-container-lowest)] aspect-square">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={track.thumbnailUrl}
@@ -47,7 +47,12 @@ export function TrackCard({
           height={270}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full object-cover scale-[1.36] transition-transform duration-300 group-hover:scale-[1.42]"
+        />
+
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+          aria-hidden="true"
         />
 
         {durationLabel && (
@@ -78,11 +83,11 @@ export function TrackCard({
         )}
       </div>
 
-      <div className="mt-3 flex-1 min-w-0">
-        <h3 className="line-clamp-2 text-sm font-bold leading-snug">{track.title}</h3>
+      <div className="mt-2.5 flex-1 min-w-0 px-1">
+        <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug">{track.title}</h3>
         <p
-          className={`mt-1 truncate text-xs ${
-            isActive ? 'opacity-90' : 'text-[var(--md-sys-color-on-surface-variant)]'
+          className={`mt-0.5 truncate text-xs ${
+            isActive ? 'opacity-90' : 'text-[var(--arc-text-muted)]'
           }`}
         >
           {track.channelTitle}
@@ -90,19 +95,28 @@ export function TrackCard({
       </div>
 
       {(onAddToQueue || onToggleLike || onAddToPlaylist) && (
-        <div className="mt-3 flex items-center justify-end gap-1.5 pt-2 border-t border-[var(--md-sys-color-outline-variant)]/60">
+        <div
+          className={`mt-2.5 flex items-center justify-end gap-0.5 pt-1.5 border-t ${
+            isActive
+              ? 'border-[var(--md-sys-color-on-primary-container)]/15'
+              : 'border-[var(--arc-border-subtle)]'
+          }`}
+        >
           {onToggleLike && (
             <button
               type="button"
               onClick={() => onToggleLike(track)}
               aria-label={isLiked ? `Hapus suka ${track.title}` : `Sukai ${track.title}`}
               aria-pressed={isLiked}
-              className="m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
+              className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+                isActive
+                  ? 'text-[var(--md-sys-color-on-primary-container)]'
+                  : isLiked
+                    ? 'text-[var(--md-sys-color-primary)]'
+                    : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+              }`}
             >
-              <Heart
-                className={`h-4 w-4 ${isLiked ? 'fill-current text-[var(--md-sys-color-primary)]' : ''}`}
-                aria-hidden="true"
-              />
+              <Heart className={`h-4 w-4 ${isLiked ? 'fill-current' : ''}`} aria-hidden="true" />
             </button>
           )}
           {onAddToQueue && (
@@ -110,7 +124,11 @@ export function TrackCard({
               type="button"
               onClick={() => onAddToQueue(track)}
               aria-label={`Tambah ${track.title} ke antrean`}
-              className="m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
+              className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+                isActive
+                  ? 'text-[var(--md-sys-color-on-primary-container)]'
+                  : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+              }`}
             >
               <ListPlus className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -120,7 +138,11 @@ export function TrackCard({
               type="button"
               onClick={() => onAddToPlaylist(track)}
               aria-label={`Simpan ${track.title} ke playlist`}
-              className="m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
+              className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+                isActive
+                  ? 'text-[var(--md-sys-color-on-primary-container)]'
+                  : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+              }`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </button>

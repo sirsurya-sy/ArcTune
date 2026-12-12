@@ -55,7 +55,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="w-full max-w-lg rounded-[28px] p-6 border shadow-2xl bg-[var(--md-sys-color-surface-container-high)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-outline-variant)] space-y-4"
+        className="w-full max-w-lg rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -77,7 +77,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog bagikan"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-highest)]"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -110,7 +110,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
               readOnly
               value={encoded.shareUrl}
               onFocus={(event) => event.currentTarget.select()}
-              className="min-h-11 flex-1 rounded-full px-4 font-mono text-xs bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--md-sys-color-outline)]"
+              className="min-h-11 flex-1 rounded-full px-4 font-mono text-xs bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)]"
             />
             <button
               type="button"
