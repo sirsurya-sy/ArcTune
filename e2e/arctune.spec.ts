@@ -73,6 +73,21 @@ test.describe('ArcTune real-browser verification', () => {
     );
     await page.getByRole('button', { name: 'All', exact: true }).click();
 
+    // Track card thumbnail hover transform stays subtle (does not stack with base 1.36 crop)
+    const firstCard = page.locator('.arc-card-hover').first();
+    await firstCard.hover();
+    await expect(async () => {
+      const hoverScaleX = await firstCard.locator('.arc-card-img').evaluate((el) => {
+        const tf = getComputedStyle(el).transform;
+        if (!tf || tf === 'none') return 1;
+        const match = tf.match(/matrix\(([^,]+)/);
+        return match ? parseFloat(match[1]) : 1;
+      });
+      expect(hoverScaleX).toBeGreaterThan(1.0);
+      expect(hoverScaleX).toBeLessThanOrEqual(1.03);
+    }).toPass({ timeout: 2000 });
+    await page.mouse.move(0, 0);
+
     // Check zero horizontal overflow on desktop
     const desktopOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
