@@ -47,7 +47,7 @@ describe('SearchPage vertical slice', () => {
     const input = screen.getByRole('searchbox', { name: /cari lagu atau tempel url youtube/i });
     fireEvent.change(input, { target: { value: 'https://youtu.be/FGBhQbmPwH8' } });
 
-    expect(screen.getByText(/Tautan video YouTube terdeteksi/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tautan video YouTube siap dimuat/i)).toBeInTheDocument();
 
     fireEvent.submit(input.closest('form')!);
 

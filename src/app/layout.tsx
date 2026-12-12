@@ -16,8 +16,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'ArcTune | Music Streaming',
-  description: 'Ad-free UI music streaming powered by YouTube official player with Material You design.',
+  title: 'ARC Tune | Musik Bebas Iklan',
+  description: 'Pemutar musik YouTube bebas iklan tambahan dengan tampilan adaptif dan daftar putar lokal.',
 };
 
 export default function RootLayout({

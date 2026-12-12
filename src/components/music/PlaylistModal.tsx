@@ -10,7 +10,7 @@ interface PlaylistModalProps {
   onClose: () => void;
 }
 
-/** Accessible Material You dialog to add/remove a track across local playlists or create a new playlist. */
+/** Dialog to add or remove a track across playlists or create a new one. */
 export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
   const { playlists, createPlaylist, addTrackToPlaylist, removeTrackFromPlaylist } = useLibrary();
   const [newName, setNewName] = useState('');
@@ -40,7 +40,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="arc-backdrop-enter fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -49,7 +49,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="w-full max-w-md rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
+        className="arc-modal-enter w-full max-w-md rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -131,7 +131,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
             <button
               type="submit"
               disabled={!newName.trim()}
-              className="m3-spring inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] disabled:opacity-50"
+              className="m3-spring inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97] disabled:bg-[var(--arc-card)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
             >
               <FolderPlus className="h-4 w-4" aria-hidden="true" />
               Buat

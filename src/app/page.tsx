@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Globe, Info, RefreshCw, Search } from 'lucide-react';
+import { Globe, RefreshCw, Search } from 'lucide-react';
 import type { RegionCode, Track } from '@/types/music';
 import type { CuratedShelf } from '@/lib/youtube/seeds';
 import { TrackCard } from '@/components/music/TrackCard';
 import { TrackSpotlight } from '@/components/music/TrackSpotlight';
+import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 
@@ -30,7 +31,6 @@ export default function HomePage() {
   const [loadedRegion, setLoadedRegion] = useState<RegionCode | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [shelves, setShelves] = useState<CuratedShelf[]>([]);
-  const [apiKeyConfigured, setApiKeyConfigured] = useState<boolean>(true);
   const [activeCategory, setActiveCategory] = useState<string>('Semua');
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -68,7 +68,6 @@ export default function HomePage() {
         if (cancelled) return;
         setTracks(json.data.tracks);
         setShelves(json.data.shelves);
-        setApiKeyConfigured(json.data.apiKeyConfigured);
         setError(null);
         setLoadedRegion(region);
       } catch (err) {
@@ -121,16 +120,15 @@ export default function HomePage() {
 
   return (
     <div className="space-y-7">
-      {/* Top Action Bar: Minimalist Search Trigger Pill & Region Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Link
           href="/search"
-          aria-label="Cari / Tempel URL"
+          aria-label="Cari lagu atau tempel tautan YouTube"
           className="m3-spring group flex min-h-11 w-full sm:max-w-md items-center justify-between gap-3 rounded-full px-4 py-2 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
         >
-          <span className="truncate">Cari lagu atau tempel URL YouTube...</span>
+          <span className="truncate">Cari lagu atau tempel link YouTube...</span>
           <Search
-            className="h-4 w-4 shrink-0 text-[var(--arc-text-muted)] group-hover:text-[var(--md-sys-color-primary)] transition-colors"
+            className="h-4 w-4 shrink-0 text-[var(--arc-text-muted)] group-hover:text-[var(--md-sys-color-primary)] transition-colors duration-150"
             aria-hidden="true"
           />
         </Link>
@@ -152,7 +150,7 @@ export default function HomePage() {
                   setError(null);
                   setRegion(item.code);
                 }}
-                className={`m3-spring flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${
+                className={`m3-spring flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-[0.97] ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                     : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -166,15 +164,15 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Primary Page Heading */}
       <header className="space-y-1.5">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Temukan Musik Global</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          {region === 'US' ? 'Musik Populer Dunia' : 'Musik Populer Indonesia'}
+        </h1>
         <p className="max-w-2xl text-xs sm:text-sm text-[var(--arc-text-muted)]">
-          Nikmati chart musik YouTube dan koleksi kurasi dalam antarmuka Material You yang bersih tanpa iklan tambahan.
+          Putar langsung tangga lagu YouTube dan daftar kurasi tanpa selingan iklan situs.
         </p>
       </header>
 
-      {/* Visual Spotlight Carousel using real loaded tracks */}
       {!loading && !error && visibleTracks.length > 0 && (
         <TrackSpotlight
           tracks={visibleTracks}
@@ -184,24 +182,10 @@ export default function HomePage() {
         />
       )}
 
-      {!loading && !apiKeyConfigured && (
-        <div
-          role="status"
-          className="flex items-start sm:items-center gap-2.5 rounded-2xl px-4 py-3 text-xs bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] text-[var(--arc-text-muted)]"
-        >
-          <Info className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0 text-[var(--md-sys-color-primary)]" aria-hidden="true" />
-          <span>
-            Mode Kurasi Global aktif. Pencarian teks penuh aktif setelah{' '}
-            <code className="font-mono font-semibold text-[var(--md-sys-color-on-surface)]">YOUTUBE_API_KEY</code> dipasang, atau langsung tempel tautan YouTube di halaman Cari.
-          </span>
-        </div>
-      )}
-
-      {/* Category Filter Row */}
       {categories.length > 1 && (
         <section aria-labelledby="categories-heading" className="space-y-3">
           <h2 id="categories-heading" className="text-base sm:text-lg font-bold tracking-tight">
-            Pilih Kategori
+            Kategori
           </h2>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kategori musik">
             {categories.map((category) => {
@@ -212,7 +196,7 @@ export default function HomePage() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setActiveCategory(category)}
-                  className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border ${
+                  className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border active:scale-[0.97] ${
                     selected
                       ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
                       : 'bg-[var(--arc-card)] text-[var(--arc-text-muted)] border-[var(--arc-border-subtle)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
@@ -226,11 +210,10 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Main Discover Grid */}
       <section aria-labelledby="discover-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 id="discover-heading" className="text-lg sm:text-xl font-bold tracking-tight">
-            {region === 'US' ? 'Pilihan & Chart Global' : 'Pilihan & Chart Indonesia'}
+            {region === 'US' ? 'Tangga Lagu Dunia' : 'Tangga Lagu Indonesia'}
           </h2>
         </div>
 
@@ -268,10 +251,10 @@ export default function HomePage() {
                 setLoadedRegion(null);
                 setRetryCount((prev) => prev + 1);
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Coba Lagi
+              Muat Ulang
             </button>
           </div>
         ) : visibleTracks.length === 0 ? (
@@ -283,9 +266,9 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setActiveCategory('Semua')}
-              className="mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2 text-xs font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+              className="mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2 text-xs font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97]"
             >
-              Tampilkan Semua Lagu
+              Lihat Semua Lagu
             </button>
           </div>
         ) : (
@@ -308,60 +291,62 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* Curated Shelves */}
       {!loading && !error && shelves.length > 0 && activeCategory === 'Semua' && (
         <div className="space-y-8 pt-2">
-          {shelves.map((shelf) => (
-            <section key={shelf.id} className="space-y-3.5">
-              <div>
-                <h2 className="text-lg font-bold tracking-tight">{shelf.title}</h2>
-                <p className="text-xs text-[var(--arc-text-muted)]">{shelf.subtitle}</p>
-              </div>
-              <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                {shelf.tracks.map((track) => (
-                  <TrackCard
-                    key={`${shelf.id}-${track.id}`}
-                    track={track}
-                    isActive={player?.currentTrack?.id === track.id}
-                    isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                    isLiked={library?.isLiked(track.id) ?? false}
-                    onPlay={player ? (item) => handlePlayTrack(item, shelf.tracks) : undefined}
-                    onAddToQueue={player ? player.addToQueue : undefined}
-                    onToggleLike={library ? library.toggleLike : undefined}
-                    onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
-                  />
-                ))}
-              </div>
-            </section>
+          {shelves.map((shelf, shelfIdx) => (
+            <ScrollReveal key={shelf.id} delayMs={Math.min(shelfIdx, 2) * 45}>
+              <section className="space-y-3.5">
+                <div>
+                  <h2 className="text-lg font-bold tracking-tight">{shelf.title}</h2>
+                  <p className="text-xs text-[var(--arc-text-muted)]">{shelf.subtitle}</p>
+                </div>
+                <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                  {shelf.tracks.map((track) => (
+                    <TrackCard
+                      key={`${shelf.id}-${track.id}`}
+                      track={track}
+                      isActive={player?.currentTrack?.id === track.id}
+                      isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                      isLiked={library?.isLiked(track.id) ?? false}
+                      onPlay={player ? (item) => handlePlayTrack(item, shelf.tracks) : undefined}
+                      onAddToQueue={player ? player.addToQueue : undefined}
+                      onToggleLike={library ? library.toggleLike : undefined}
+                      onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
+                    />
+                  ))}
+                </div>
+              </section>
+            </ScrollReveal>
           ))}
         </div>
       )}
 
-      {/* Recently Played Shelf */}
       {!loading && library && library.recentlyPlayed.length > 0 && activeCategory === 'Semua' && (
-        <section className="space-y-3.5 pt-2" aria-label="Baru Diputar">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">Baru Diputar</h2>
-            <p className="text-xs text-[var(--arc-text-muted)]">
-              Lagu terakhir yang kamu putar di browser ini
-            </p>
-          </div>
-          <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            {library.recentlyPlayed.slice(0, 4).map((track) => (
-              <TrackCard
-                key={`recent-${track.id}`}
-                track={track}
-                isActive={player?.currentTrack?.id === track.id}
-                isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                isLiked={library.isLiked(track.id)}
-                onPlay={player ? (item) => handlePlayTrack(item, library.recentlyPlayed) : undefined}
-                onAddToQueue={player ? player.addToQueue : undefined}
-                onToggleLike={library.toggleLike}
-                onAddToPlaylist={library.openAddToPlaylistModal}
-              />
-            ))}
-          </div>
-        </section>
+        <ScrollReveal>
+          <section className="space-y-3.5 pt-2" aria-label="Diputar Terakhir">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight">Diputar Terakhir</h2>
+              <p className="text-xs text-[var(--arc-text-muted)]">
+                Riwayat putar di perangkat ini
+              </p>
+            </div>
+            <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              {library.recentlyPlayed.slice(0, 4).map((track) => (
+                <TrackCard
+                  key={`recent-${track.id}`}
+                  track={track}
+                  isActive={player?.currentTrack?.id === track.id}
+                  isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                  isLiked={library.isLiked(track.id)}
+                  onPlay={player ? (item) => handlePlayTrack(item, library.recentlyPlayed) : undefined}
+                  onAddToQueue={player ? player.addToQueue : undefined}
+                  onToggleLike={library.toggleLike}
+                  onAddToPlaylist={library.openAddToPlaylistModal}
+                />
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
       )}
     </div>
   );

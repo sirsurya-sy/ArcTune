@@ -40,22 +40,22 @@ export const CURATED_GLOBAL_TRACKS: readonly Track[] = [
 export const CURATED_SHELVES: readonly CuratedShelf[] = [
   {
     id: 'electronic-ncs',
-    title: 'Electronic & Synth Rotation',
-    subtitle: 'Musik elektronik global yang ramah embed tanpa batas pemutaran',
+    title: 'Elektronik & Synth',
+    subtitle: 'Trek elektronik bertenaga untuk menemani aktivitas',
     tracks: CURATED_GLOBAL_TRACKS.filter((track) => track.category === 'Electronic'),
   },
   {
     id: 'global-hits',
-    title: 'Global Hits & Classics',
-    subtitle: 'Pilihan lagu populer dunia untuk didengarkan kapan saja',
+    title: 'Hits Dunia & Klasik',
+    subtitle: 'Lagu populer lintas era yang siap diputar langsung',
     tracks: CURATED_GLOBAL_TRACKS.filter(
       (track) => track.category === 'Global Pop' || track.category === 'Rock & Classics',
     ),
   },
   {
     id: 'focus-chill',
-    title: 'Focus & Late Night',
-    subtitle: 'Stream instrumental dan synthwave untuk kerja atau santai',
+    title: 'Fokus & Larut Malam',
+    subtitle: 'Alunan instrumental dan synthwave untuk kerja atau santai',
     tracks: CURATED_GLOBAL_TRACKS.filter(
       (track) => track.category === 'Focus & Chill' || track.id === 'fzQ6gRAEoy0',
     ),

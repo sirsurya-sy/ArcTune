@@ -50,6 +50,9 @@
 
   --md-sys-motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root[data-theme-mode='light'] {
@@ -242,12 +245,118 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .arc-card-hover {
+    transition:
+      transform 220ms var(--ease-out),
+      background-color 220ms ease,
+      border-color 220ms ease;
+  }
+
+  .arc-card-hover:hover {
+    transform: translateY(-2px);
+  }
+
+  .arc-card-hover .arc-card-img {
+    transition: transform 280ms var(--ease-out);
+  }
+
+  .arc-card-hover:hover .arc-card-img {
+    transform: scale(1.42);
+  }
+}
+
+.arc-reveal {
+  opacity: 0.15;
+  transform: translate3d(0, 16px, 0) scale(0.985);
+  transition:
+    opacity 320ms var(--ease-out),
+    transform 320ms var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.arc-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.arc-spotlight-enter {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.arc-modal-enter {
+  transform-origin: center;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.arc-backdrop-enter {
+  transition: opacity 220ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.arc-drawer-enter {
+  transition: transform 340ms var(--ease-drawer);
+
+  @starting-style {
+    transform: translateY(100%);
+  }
+}
+
+.arc-toast-enter {
+  transition:
+    opacity 280ms ease,
+    transform 280ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .arc-reveal {
+    transform: none;
+    transition-delay: 0ms;
+    transition: opacity 160ms ease;
+  }
+
+  .arc-modal-enter,
+  .arc-spotlight-enter,
+  .arc-toast-enter,
+  .arc-drawer-enter {
+    transform: none;
+    transition: opacity 160ms ease;
+  }
+
+  .arc-card-hover:hover {
+    transform: none;
+  }
+
+  .arc-card-hover:hover .arc-card-img {
+    transform: scale(1.36);
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }

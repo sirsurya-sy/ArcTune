@@ -106,7 +106,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
       {notice && (
         <div
           role="status"
-          className="fixed bottom-[142px] left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm lg:bottom-24 lg:left-[264px] lg:right-auto z-50 flex items-start justify-between gap-3 rounded-2xl p-3.5 shadow-xl border bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
+          className="arc-toast-enter fixed bottom-[142px] left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm lg:bottom-24 lg:left-[264px] lg:right-auto z-50 flex items-start justify-between gap-3 rounded-2xl p-3.5 shadow-xl border bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
         >
           <div className="space-y-1 text-xs">
             <p className="font-semibold">{notice.message}</p>

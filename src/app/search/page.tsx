@@ -52,10 +52,10 @@ export default function SearchPage() {
     const videoId = extractYouTubeVideoId(trimmed);
     const playlistId = extractYouTubePlaylistId(trimmed);
     if (playlistId && (!videoId || trimmed.toLowerCase().includes('/playlist'))) {
-      return 'Tautan playlist YouTube terdeteksi (hemat kuota 1 unit)';
+      return 'Tautan playlist YouTube siap dimuat';
     }
     if (videoId) {
-      return 'Tautan video YouTube terdeteksi (hemat kuota 0-1 unit)';
+      return 'Tautan video YouTube siap dimuat';
     }
     return null;
   }, [query]);
@@ -103,10 +103,10 @@ export default function SearchPage() {
     <div className="space-y-6">
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-          Cari Lagu atau Tempel URL YouTube
+          Cari Lagu &amp; Tautan YouTube
         </h1>
         <p className="mt-1.5 text-sm text-[var(--arc-text-muted)]">
-          Ketik judul lagu/artis, atau tempel tautan YouTube/YouTube Music langsung agar hemat kuota harian.
+          Ketik judul lagu atau artis, atau tempel tautan YouTube maupun YouTube Music untuk langsung diputar.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 flex flex-col sm:flex-row gap-3">
@@ -142,9 +142,9 @@ export default function SearchPage() {
           <button
             type="submit"
             disabled={loading}
-            className="m3-spring m3-state-layer min-h-12 rounded-full px-7 py-2.5 text-sm font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-95 disabled:opacity-60"
+            className="m3-spring m3-state-layer min-h-12 rounded-full px-7 py-2.5 text-sm font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97] disabled:bg-[var(--arc-card-elevated)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
           >
-            {urlHint ? 'Muat Tautan' : 'Cari Musik'}
+            {urlHint ? 'Muat Tautan' : 'Cari Lagu'}
           </button>
         </form>
 
@@ -178,7 +178,7 @@ export default function SearchPage() {
           role="status"
           className="rounded-2xl p-3.5 text-xs bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] text-[var(--arc-text-muted)]"
         >
-          YOUTUBE_API_KEY belum terpasang di server. Hasil kata kunci saat ini hanya menyaring katalog kurasi lokal, tetapi menempel link YouTube langsung tetap bisa memutar lagu mana pun.
+          Menampilkan hasil dari koleksi utama. Tempel tautan video atau playlist YouTube di atas untuk memutar lagu lainnya.
         </div>
       )}
 
@@ -218,14 +218,9 @@ export default function SearchPage() {
       {!loading && !error && tracks.length > 0 && (
         <section aria-label="Hasil pencarian" className="space-y-3">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm font-bold tracking-wide text-[var(--arc-text-muted)]">
+            <h2 className="text-sm font-bold text-[var(--arc-text-muted)]">
               Hasil ({tracks.length})
             </h2>
-            {resultSource && (
-              <span className="font-mono text-[11px] text-[var(--arc-text-muted)]">
-                sumber: {resultSource}
-              </span>
-            )}
           </div>
           <div className="space-y-2">
             {tracks.map((track, idx) => (

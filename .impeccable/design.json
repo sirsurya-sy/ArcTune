@@ -344,7 +344,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display Heading (H1)",
-        "purpose": "Page-level headlines such as Temukan Musik Global and Library Lokal."
+        "purpose": "Page-level headlines such as Musik Populer Dunia and Koleksi Saya."
       },
       "headline": {
         "displayName": "Section Headline (H2)",
@@ -522,7 +522,7 @@
       "Emerald Pulse (`#10B981` seed, `#5ddba6` dark primary) reserved for playback triggers, active pills, seek tracks, and focus indicators.",
       "Artwork-first `TrackSpotlight` carousel and cropped square track thumbnails (`scale-[1.36]`) paired with `JetBrains Mono` tabular clocks.",
       "Persistent `YouTubeFrame` (`>=200x200px`), queue drawer, and docked `PlayerBar` mounted continuously across route changes.",
-      "Indonesian-language controls and concise microcopy (`Temukan Musik Global`, `Cari`, `Library`, `Siap Memutar Musik`) with `>=44px` interactive targets."
+      "Indonesian-language controls and concise microcopy (`Musik Populer Dunia`, `Cari`, `Library`, `Koleksi Saya`, `Belum Ada Lagu Diputar`) with `>=44px` interactive targets."
     ],
     "rules": [
       {

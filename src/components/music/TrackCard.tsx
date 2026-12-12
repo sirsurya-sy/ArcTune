@@ -32,10 +32,10 @@ export function TrackCard({
 
   return (
     <article
-      className={`m3-spring group flex flex-col rounded-[22px] p-2.5 border transition-all ${
+      className={`arc-card-hover group flex flex-col rounded-[22px] p-2.5 border transition-[background-color,border-color,color] duration-200 ${
         isActive
           ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/70'
-          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)] hover:-translate-y-0.5'
+          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)]'
       }`}
     >
       <div className="relative overflow-hidden rounded-[16px] bg-[var(--md-sys-color-surface-container-lowest)] aspect-square">
@@ -47,7 +47,7 @@ export function TrackCard({
           height={270}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
-          className="h-full w-full object-cover scale-[1.36] transition-transform duration-300 group-hover:scale-[1.42]"
+          className="arc-card-img h-full w-full object-cover scale-[1.36]"
         />
 
         <div

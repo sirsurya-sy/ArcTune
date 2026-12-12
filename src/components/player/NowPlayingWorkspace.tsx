@@ -44,9 +44,9 @@ export function NowPlayingWorkspace({
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]">
             <Disc3 className="h-5 w-5" aria-hidden="true" />
           </div>
-          <p className="text-sm font-semibold">Siap Memutar Musik</p>
+          <p className="text-sm font-semibold">Belum Ada Lagu Diputar</p>
           <p className="text-xs leading-relaxed text-[var(--arc-text-muted)]">
-            Pilih lagu di halaman Home atau tempel link YouTube di halaman Cari untuk memunculkan pemutar resmi YouTube.
+            Pilih lagu di halaman utama atau tempel tautan YouTube di halaman Cari untuk mulai mendengarkan.
           </p>
         </div>
         <QueuePanel />
@@ -59,7 +59,7 @@ export function NowPlayingWorkspace({
       aria-label="Sedang Diputar & Antrean"
       className={
         isSheetOpen
-          ? 'fixed inset-0 z-40 flex flex-col bg-[var(--arc-shell)] p-5 pb-36 xl:static xl:z-auto xl:w-80 xl:shrink-0 xl:border-l xl:border-[var(--arc-border-subtle)] xl:bg-[var(--arc-sidebar)] xl:p-5 xl:pb-5 m3-surface-transition'
+          ? 'arc-drawer-enter fixed inset-0 z-40 flex flex-col bg-[var(--arc-shell)] p-5 pb-36 xl:static xl:z-auto xl:w-80 xl:shrink-0 xl:border-l xl:border-[var(--arc-border-subtle)] xl:bg-[var(--arc-sidebar)] xl:p-5 xl:pb-5 m3-surface-transition'
           : 'order-first xl:order-none px-4 pt-4 sm:px-6 lg:px-7 xl:p-5 xl:w-80 xl:shrink-0 xl:flex xl:flex-col xl:border-l xl:border-[var(--arc-border-subtle)] xl:bg-[var(--arc-sidebar)] m3-surface-transition'
       }
     >
@@ -138,7 +138,7 @@ export function NowPlayingWorkspace({
         )}
       </div>
 
-      {/* Metadata + Material You Seed Badge + Queue (xl desktop rail or expanded mobile/tablet sheet) */}
+      {/* Track metadata and active color indicator */}
       <div
         className={
           isSheetOpen
@@ -160,7 +160,7 @@ export function NowPlayingWorkspace({
               />
               <Palette className="h-3 w-3" aria-hidden="true" />
               <span>
-                {settings.colorSource === 'dynamic' ? 'Tema adaptif lagu aktif' : 'Tema terkunci'}
+                {settings.colorSource === 'dynamic' ? 'Warna mengikuti sampul' : 'Warna tema terkunci'}
               </span>
             </div>
           </div>

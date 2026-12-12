@@ -35,14 +35,14 @@ export default function PlaylistDetailPage() {
       <div className="rounded-[24px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-4">
         <h1 className="text-xl font-bold">Playlist tidak ditemukan</h1>
         <p className="text-sm text-[var(--arc-text-muted)]">
-          Playlist ini mungkin sudah dihapus dari penyimpanan browser ini.
+          Playlist ini mungkin sudah dihapus.
         </p>
         <Link
           href="/library"
           className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Kembali ke Library
+          Kembali ke Koleksi
         </Link>
       </div>
     );
@@ -68,7 +68,7 @@ export default function PlaylistDetailPage() {
         className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Kembali ke Library
+        Kembali ke Koleksi
       </Link>
 
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition space-y-4">
@@ -98,7 +98,7 @@ export default function PlaylistDetailPage() {
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{playlist.name}</h1>
               <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-                {playlist.tracks.length} lagu tersimpan lokal
+                {playlist.tracks.length} lagu
               </p>
             </div>
 

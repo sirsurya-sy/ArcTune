@@ -200,7 +200,7 @@ At rest, surfaces step quietly across deep charcoal grays anchored between `#080
 - Emerald Pulse (`#10B981` seed, `#5ddba6` dark primary) reserved for playback triggers, active pills, seek tracks, and focus indicators.
 - Artwork-first `TrackSpotlight` carousel and cropped square track thumbnails (`scale-[1.36]`) paired with `JetBrains Mono` tabular clocks.
 - Persistent `YouTubeFrame` (`>=200x200px`), queue drawer, and docked `PlayerBar` mounted continuously across route changes.
-- Indonesian-language controls and concise microcopy (`Temukan Musik Global`, `Cari`, `Library`, `Siap Memutar Musik`) with `>=44px` interactive targets.
+- Indonesian-language controls and concise music microcopy (`Musik Populer Dunia`, `Cari`, `Library`, `Koleksi Saya`, `Belum Ada Lagu Diputar`) paired with adaptive `ARC Tune` dark/light PNG wordmark logos and `>=44px` interactive targets.
 
 ## Colors
 
@@ -209,7 +209,7 @@ ArcTune combines dynamic Material Design 3 tonal schemes (`--md-sys-color-*`) ge
 ### Primary
 - **Emerald Mint Primary** (`#5ddba6`): Default Dark M3 primary accent (`--md-sys-color-primary`) driving `.m3-play-morph` playback buttons, selected filter chips, region toggle active pills, slider progress fill, active navigation icons, and `3px` `:focus-visible` outlines.
 - **Deep Forest Ink** (`#003824`): High-contrast dark ink (`--md-sys-color-on-primary`) paired with `#5ddba6` primary buttons, active chips, and active queue index badges.
-- **Dark Pine Container** (`#005136`): Tonal accent container (`--md-sys-color-primary-container`) highlighting active `TrackCard` and `TrackRow` items, the `ArcTuneBrandMark` icon tile, selected Material You source cards, and the `Ubah` studio pill.
+- **Dark Pine Container** (`#005136`): Tonal accent container (`--md-sys-color-primary-container`) highlighting active `TrackCard` and `TrackRow` items and selected color source cards in `Tema & Warna`.
 - **Luminous Mint Ink** (`#7bf8c1`): Foreground text and icon color (`--md-sys-color-on-primary-container`) inside `primary-container` tiles and text selection highlights.
 
 ### Secondary & Tertiary
@@ -257,13 +257,13 @@ ArcTune combines dynamic Material Design 3 tonal schemes (`--md-sys-color-*`) ge
 **Character:** Geometric, clean humanist proportions in `Plus Jakarta Sans` give Indonesian UI labels and song titles high scanability at compact sizes (`12px` to `14px`), while `JetBrains Mono` locks clocks, durations, and hex swatches into crisp aligned columns.
 
 ### Hierarchy
-- **Display** (`700`, `1.875rem` / `30px` on `sm:` and `1.5rem` / `24px` mobile, `1.2` line-height, `-0.025em` tracking): Primary page `<h1>` headings (`Temukan Musik Global`, `Cari Lagu atau Tempel URL YouTube`, `Library Lokal`, playlist title).
-- **Headline** (`700`, `1.25rem` / `20px` on `sm:` and `1.125rem` / `18px` mobile, `1.4` line-height, `-0.025em` tracking): Section `<h2>` titles (`Pilihan & Chart Global`, curated shelves, `Baru Diputar`, modal titles at `1.125rem`).
-- **Subhead** (`700`, `1rem` / `16px`, `1.375` line-height): Category section headings (`Pilih Kategori`), backup headers, and desktop `TrackSpotlight` active track title.
+- **Display** (`700`, `1.875rem` / `30px` on `sm:` and `1.5rem` / `24px` mobile, `1.2` line-height, `-0.025em` tracking): Primary page `<h1>` headings (`Musik Populer Dunia` / `Musik Populer Indonesia`, `Cari Lagu & Tautan YouTube`, `Koleksi Saya`, playlist title).
+- **Headline** (`700`, `1.25rem` / `20px` on `sm:` and `1.125rem` / `18px` mobile, `1.4` line-height, `-0.025em` tracking): Section `<h2>` titles (`Tangga Lagu Dunia` / `Tangga Lagu Indonesia`, curated shelves, `Diputar Terakhir`, modal titles at `1.125rem`).
+- **Subhead** (`700`, `1rem` / `16px`, `1.375` line-height): Category section headings (`Kategori`), backup headers, and desktop `TrackSpotlight` active track title.
 - **Title** (`600`, `0.875rem` / `14px`, `1.375` `leading-snug` line-height): Track titles in `PlayerBar`, `TrackRow`, and `NowPlayingWorkspace`, plus active navigation links and empty-state headings.
 - **Card Title** (`600`, `0.8125rem` / `13px`, `1.375` `leading-snug` line-height): Compact two-line `<h3>` song titles inside `TrackCard` grid items.
 - **Body** (`400` to `500`, `0.875rem` / `14px`, `1.5` line-height, `max-w-2xl` / `42rem` cap on intro paragraphs): Search/playlist form inputs, inactive desktop navigation links, and explanatory subtitles (`text-xs` / `12px` on cards and dense rows).
-- **Label** (`600` to `700`, `0.75rem` / `12px` and `0.6875rem` / `11px`, `1.333` line-height, `0.025em` `tracking-wide` on section subheaders): Filter chips, action buttons, artist lines, sidebar group labels (`Jelajah`), and studio swatch tags.
+- **Label** (`600` to `700`, `0.75rem` / `12px` and `0.6875rem` / `11px`, `1.333` line-height, `0.025em` `tracking-wide` on section subheaders): Filter chips, action buttons, artist lines, and theme swatch tags.
 - **Mono** (`600`, `0.6875rem` / `11px` to `0.75rem` / `12px`, `1.333` line-height, `font-feature-settings: "tnum"`): Player elapsed/total clocks, `TrackCard` duration overlays, `TrackRow` and `QueuePanel` track indices, and Material You hex codes.
 
 ### Named Rules
@@ -306,8 +306,13 @@ ArcTune uses a smooth concentric corner scale ranging from `8px` micro badges up
 
 YouTube `16:9` thumbnails sit inside `aspect-square` `overflow-hidden` frames scaled to `scale-[1.34]` or `scale-[1.36]` (`scale-[1.42]` on card hover) to crop horizontal letterbox bars without distortion.
 
+### Motion & Scroll System
+- **Linear Scroll Indicator (`LinearScrollBar`):** Sticky `2px` hairline progress indicator inside `<main>` powered by GPU `transform: scaleX(...)` mutations inside `requestAnimationFrame` on passive scroll events (zero React re-renders during scroll).
+- **One-Shot Scroll Reveal (`ScrollReveal` / `.arc-reveal`):** Below-the-fold home shelves settle gently (`opacity` `0.15 -> 1`, `translate3d(0, 16px, 0) scale(0.985) -> none`, `320ms var(--ease-out)`) via one-shot `IntersectionObserver` without hiding offscreen content from initial layout measurement.
+- **Entry & Drawer Physics (`@starting-style`):** Modals (`.arc-modal-enter` + `.arc-backdrop-enter`), active `TrackSpotlight` swaps (`.arc-spotlight-enter`), expanded mobile Now Playing drawer (`.arc-drawer-enter` with `var(--ease-drawer)`), and `PlayerBar` feedback toasts (`.arc-toast-enter`) animate composited `opacity` and `transform` only, and `.arc-card-hover` / `.arc-card-img` lift/zoom stay gated behind `@media (hover: hover) and (pointer: fine)`.
+
 ### Named Rules
-**The State Morph Rule.** Playback controls signal play/pause state physically through corner-radius morphing (`24px` circle when paused to `16px` rounded square when active over `220ms cubic-bezier(0.2, 0, 0, 1)`), pairing with `.m3-spring` (`cubic-bezier(0.16, 1, 0.3, 1)`) feedback and collapsing to `0.01ms` under `prefers-reduced-motion`.
+**The State Morph Rule.** Playback controls signal play/pause state physically through corner-radius morphing (`24px` circle when paused to `16px` rounded square when active over `220ms cubic-bezier(0.2, 0, 0, 1)`), pairing with `.m3-spring` (`cubic-bezier(0.16, 1, 0.3, 1)`) and `--ease-out` (`cubic-bezier(0.23, 1, 0.32, 1)`) feedback while degrading transforms cleanly to `opacity` under `prefers-reduced-motion`.
 
 ## Components
 
@@ -326,7 +331,7 @@ Every interactive element enforces a minimum `44px` (`min-h-11` / `h-11 w-11`) t
 ### Cards / Containers
 - **Corner Style:** `22px` outer radius (`rounded-[22px]`) on `TrackCard` and playlist cards; `18px` (`rounded-[18px]`) on `TrackRow`; `24px` (`rounded-[24px]`) to `28px` (`rounded-[28px]`) on page sections and modals.
 - **Background:** `--arc-card` (`#191d20`) at rest, shifting to `--arc-card-elevated` (`#23282a`) on hover and `--md-sys-color-primary-container` (`#005136`) with `--md-sys-color-on-primary-container` (`#7bf8c1`) when active.
-- **Shadow Strategy:** Flat tonal elevation at rest per `The Tonal Step Rule`; `TrackCard` lifts `-2px` (`hover:-translate-y-0.5`) on hover while modal dialogs sit over `rgba(0, 0, 0, 0.6)` with `backdrop-filter: blur(4px)`.
+- **Shadow Strategy:** Flat tonal elevation at rest per `The Tonal Step Rule`; `TrackCard` lifts `-2px` (`.arc-card-hover` gated to `@media (hover: hover) and (pointer: fine)`) while modal dialogs sit over `rgba(0, 0, 0, 0.6)` with `backdrop-filter: blur(4px)`.
 - **Border:** `1px solid var(--arc-border-subtle)` at rest, shifting to `--arc-border-strong` on hover or `rgba(93, 219, 166, 0.7)` on active playback state.
 - **Internal Padding:** `10px` (`p-2.5`) on `TrackCard` and `TrackRow` (`16px` nested square artwork frame); `24px` (`p-6`) on dialog and page feature cards.
 
@@ -336,7 +341,7 @@ Every interactive element enforces a minimum `44px` (`min-h-11` / `h-11 w-11`) t
 - **Range Sliders (`.arc-range`):** Transparent `20px` hit target wrapping a `4px` full-pill track filled up to `--range-progress` with `--md-sys-color-primary` against `18%` `--md-sys-color-on-surface` remainder, and a `12px` circular `--md-sys-color-on-surface` thumb scaling to `1.2` in `--md-sys-color-primary` on hover/focus.
 
 ### Navigation
-- **Desktop Rail (`>=1024px`):** `240px` (`lg:w-60`) left column on `--arc-sidebar` (`#15191b`) housing the `ArcTuneBrandMark` (`32x32px`, `10px` radius), `Jelajah` nav links (`Home`, `Cari`, `Library` at `44px` height, `16px` radius, `14px` text), and bottom `Material You` theme studio card displaying the live `effectiveSeedColor` badge. Active links switch to `--arc-nav-active`, `600` weight `--md-sys-color-on-surface` text, and `--md-sys-color-primary` icon.
+- **Desktop Rail (`>=1024px`):** `240px` (`lg:w-60`) left column on `--arc-sidebar` (`#15191b`) housing the theme-switched `ARC Tune` PNG wordmark (`arctune-logo-dark.png` in Dark Mode, `arctune-logo-light.png` in Light Mode), primary nav links (`Home`, `Cari`, `Library` at `44px` height, `16px` radius, `14px` text), and bottom `Tema Tampilan` card displaying the live `effectiveSeedColor` dot. Active links switch to `--arc-nav-active`, `600` weight `--md-sys-color-on-surface` text, and `--md-sys-color-primary` icon.
 - **Mobile Navigation (`<1024px`):** Sticky top compact bar (`--arc-sidebar` at `95%` with `backdrop-blur-md`) pairing brand mark and `Tema` pill button, plus a fixed 3-column M3 bottom bar with `64x32px` (`h-8 w-16`) pill icon indicators (`--arc-nav-active` when active).
 
 ### Signature Components

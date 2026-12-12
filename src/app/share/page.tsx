@@ -44,12 +44,9 @@ function SharedPlaylistContent() {
   return (
     <div className="space-y-6">
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
-        <span className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]">
-          Playlist Dibagikan
-        </span>
-        <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight">{decoded.name}</h1>
-        <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-          {decoded.tracks.length} lagu siap diputar atau disimpan ke Library lokalmu.
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{decoded.name}</h1>
+        <p className="mt-1.5 text-xs text-[var(--arc-text-muted)]">
+          Playlist dibagikan dengan {decoded.tracks.length} lagu. Putar langsung atau simpan ke koleksimu.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
@@ -57,10 +54,10 @@ function SharedPlaylistContent() {
             <button
               type="button"
               onClick={() => player.playTrack(decoded.tracks[0], decoded.tracks)}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97]"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-              Putar Semua
+              Putar Playlist
             </button>
           )}
 
@@ -68,7 +65,7 @@ function SharedPlaylistContent() {
             <button
               type="button"
               onClick={handleSaveToLibrary}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
             >
               <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
               Simpan ke Library Saya

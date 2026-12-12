@@ -69,21 +69,21 @@ export default function LibraryPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Library Lokal</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Koleksi Saya</h1>
         <p className="mt-1.5 text-sm text-[var(--arc-text-muted)]">
-          Playlist, lagu disukai, dan riwayat putar tersimpan di browser perangkat ini tanpa perlu akun.
+          Playlist, lagu disukai, dan riwayat putar tersimpan di perangkat ini tanpa perlu akun.
         </p>
 
         <div
           role="tablist"
-          aria-label="Bagian Library"
+          aria-label="Bagian Koleksi"
           className="mt-5 flex flex-wrap gap-2"
         >
           {[
             { id: 'playlists' as const, label: `Playlist (${playlists.length})`, icon: ListMusic },
             { id: 'liked' as const, label: `Disukai (${likedTracks.length})`, icon: Heart },
             { id: 'recent' as const, label: `Baru Diputar (${recentlyPlayed.length})`, icon: Clock },
-            { id: 'backup' as const, label: 'Backup JSON', icon: Download },
+            { id: 'backup' as const, label: 'Cadangan', icon: Download },
           ].map((tab) => {
             const Icon = tab.icon;
             const selected = activeTab === tab.id;
@@ -252,9 +252,9 @@ export default function LibraryPage() {
           className="rounded-[22px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-4"
         >
           <div>
-            <h2 className="text-base font-bold">Export & Import Backup JSON</h2>
+            <h2 className="text-base font-bold">Ekspor &amp; Pulihkan Koleksi</h2>
             <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-              Unduh cadangan seluruh playlist & lagu disukai sebelum mengganti browser atau membersihkan cache.
+              Simpan cadangan playlist dan lagu disukai sebagai file JSON sebelum ganti perangkat atau hapus data browser.
             </p>
           </div>
 
@@ -262,15 +262,15 @@ export default function LibraryPage() {
             <button
               type="button"
               onClick={handleExport}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Unduh Backup JSON
+              Unduh Cadangan
             </button>
 
-            <label className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] cursor-pointer">
+            <label className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] cursor-pointer active:scale-[0.97]">
               <Upload className="h-4 w-4" aria-hidden="true" />
-              <span>Pulihkan dari File JSON</span>
+              <span>Pulihkan File JSON</span>
               <input
                 type="file"
                 accept="application/json,.json"

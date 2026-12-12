@@ -27,14 +27,14 @@ A zero-account, zero-ad-overlay YouTube music client built on Next.js App Router
 ## Capabilities and Constraints
 
 - Existing routes (`/` Home, `/search` Cari, `/library` Library, `/playlist/[id]`, `/share`) and their destinations must remain unchanged.
-- Home region chart toggle (`Global` US / `Indonesia` ID), category filter chips, curated shelves, and `Baru Diputar` must remain functional without invented tracks or metrics.
+- Home region chart toggle (`Global` US / `Indonesia` ID), category filter chips, curated shelves, and `Diputar Terakhir` must remain functional without invented tracks or metrics.
 - Persistent `YouTubeFrame` (`>=200x200px` when active) and interactive `QueuePanel` must remain mounted across route navigation inside `AppProviders` / `AppShell`.
 - Player controls (`Play/Pause`, `Previous`, `Next`, `Shuffle`, `Repeat`, `Seek`, `Volume/Mute`, mobile Now Playing sheet trigger, keyboard shortcuts `Space`, `ArrowLeft`, `ArrowRight`, `M`, `Shift+N`, `Shift+P`) must retain existing behavior, ARIA attributes, and `.m3-play-morph` circle/rounded-square state transitions.
-- Material You Studio (`ThemePickerModal`) must remain interactive across adaptive track colors, presets, custom hex, M3 variants, and `Dark M3` / `Light M3` modes.
+- Theme picker modal (`ThemePickerModal`, labeled `Tema Tampilan` / `Tema & Warna`) must remain interactive across adaptive track colors (`Ikuti sampul lagu`), presets, custom hex, tonal variants, and `Dark Mode` / `Light Mode` switching (with automatic theme-matched `ARC Tune` logo assets).
 
 ## Brand Commitments
 
-- **Name & Identity**: ArcTune (`ArcTune | Music Streaming`), retaining Indonesian UI copy (`Temukan Musik Global`, `Cari`, `Library`, `Siap Memutar Musik`, etc.).
+- **Name & Identity**: ARC Tune (`ARC Tune | Musik Bebas Iklan`), retaining natural Indonesian UI copy (`Musik Populer Dunia`, `Musik Populer Indonesia`, `Cari`, `Library`, `Koleksi Saya`, `Belum Ada Lagu Diputar`, etc.) and official dark/light `ARC Tune` PNG wordmark assets.
 - **Color Direction**: Charcoal and near-black dark shell with refined green primary accent by default, adapting harmoniously through Material You tokens (`#0e0f13`–`#181a20` charcoal layers + emerald/green default seed) while keeping `Light M3`, presets, and cover-art adaptation functional.
 
 ## Evidence on Hand

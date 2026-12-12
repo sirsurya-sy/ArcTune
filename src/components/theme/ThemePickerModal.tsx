@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Moon, Palette, Sparkles, Sun, X } from 'lucide-react';
+import { Check, Disc3, Moon, Palette, Sun, X } from 'lucide-react';
 import {
   THEME_PRESETS,
   normalizeHexColor,
@@ -16,17 +16,17 @@ interface ThemePickerModalProps {
 }
 
 const VARIANT_OPTIONS: readonly { id: ThemeVariant; label: string; hint: string }[] = [
-  { id: 'expressive', label: 'Expressive', hint: 'Kontras playful' },
-  { id: 'tonal', label: 'Tonal Spot', hint: 'Seimbang klasik M3' },
-  { id: 'vibrant', label: 'Vibrant', hint: 'Aksen lebih hidup' },
+  { id: 'tonal', label: 'Tonal', hint: 'Seimbang & natural' },
+  { id: 'expressive', label: 'Expressive', hint: 'Kontras dinamis' },
+  { id: 'vibrant', label: 'Vibrant', hint: 'Aksen lebih cerah' },
 ];
 
 const SOURCE_OPTIONS: readonly { id: ColorSourceMode; label: string; hint: string }[] = [
-  { id: 'dynamic', label: 'Adaptif Lagu', hint: 'Ikuti cover lagu aktif' },
-  { id: 'preset', label: 'Tema Pilihan', hint: 'Kunci warna favorit' },
+  { id: 'dynamic', label: 'Ikuti Sampul Lagu', hint: 'Aksen adaptif lagu aktif' },
+  { id: 'preset', label: 'Warna Pilihan', hint: 'Kunci palet tetap' },
 ];
 
-/** Interactive Material You studio modal for switching palettes, dynamic mode, and light/dark appearance. */
+/** Theme preferences dialog for switching dark/light mode, cover-reactive accent, and color presets. */
 export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
   const {
     settings,
@@ -67,7 +67,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="arc-backdrop-enter fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -76,7 +76,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[28px] p-6 shadow-2xl border transition-colors"
+        className="arc-modal-enter w-full max-w-lg max-h-[90dvh] overflow-y-auto arc-scrollbar rounded-[24px] p-6 shadow-2xl border transition-[background-color,color,border-color] duration-200"
         style={{
           backgroundColor: tokens.surfaceContainerHigh,
           color: tokens.onSurface,
@@ -86,7 +86,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <span
-              className="flex h-11 w-11 items-center justify-center rounded-2xl transition-transform"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl"
               style={{
                 backgroundColor: tokens.primaryContainer,
                 color: tokens.onPrimaryContainer,
@@ -96,10 +96,10 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             </span>
             <div>
               <h2 id={headingId} className="text-lg font-bold tracking-tight">
-                Material You Studio
+                Tema &amp; Warna
               </h2>
               <p className="text-xs" style={{ color: tokens.onSurfaceVariant }}>
-                Seluruh permukaan UI berubah mengikuti warna pilihanmu.
+                Atur mode layar dan warna aksen sesuai kenyamananmu.
               </p>
             </div>
           </div>
@@ -108,7 +108,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Tutup pengaturan tema"
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-150 active:scale-95"
             style={{
               backgroundColor: tokens.surfaceContainerHighest,
               color: tokens.onSurface,
@@ -118,10 +118,9 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           </button>
         </div>
 
-        {/* Light / Dark Mode Switch */}
         <section className="mt-6 space-y-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.onSurfaceVariant }}>
-            Tampilan Dasar
+          <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+            Mode Layar
           </span>
           <div
             className="grid grid-cols-2 gap-2 rounded-full p-1"
@@ -131,7 +130,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               type="button"
               aria-pressed={settings.mode === 'dark'}
               onClick={() => setMode('dark')}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all active:scale-[0.98]"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.97]"
               style={
                 settings.mode === 'dark'
                   ? { backgroundColor: tokens.primary, color: tokens.onPrimary }
@@ -139,13 +138,13 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               }
             >
               <Moon className="h-4 w-4" aria-hidden="true" />
-              Dark M3
+              Dark Mode
             </button>
             <button
               type="button"
               aria-pressed={settings.mode === 'light'}
               onClick={() => setMode('light')}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all active:scale-[0.98]"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.97]"
               style={
                 settings.mode === 'light'
                   ? { backgroundColor: tokens.primary, color: tokens.onPrimary }
@@ -153,15 +152,14 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               }
             >
               <Sun className="h-4 w-4" aria-hidden="true" />
-              Light M3
+              Light Mode
             </button>
           </div>
         </section>
 
-        {/* Color Source Mode */}
         <section className="mt-5 space-y-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.onSurfaceVariant }}>
-            Sumber Warna Dinamis
+          <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+            Sumber Warna
           </span>
           <div className="grid grid-cols-2 gap-2.5">
             {SOURCE_OPTIONS.map((option) => {
@@ -175,7 +173,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setColorSource(option.id)}
-                  className="flex flex-col items-start rounded-2xl p-3 text-left transition-all active:scale-[0.98] border"
+                  className="flex flex-col items-start rounded-2xl p-3 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] border"
                   style={
                     active
                       ? {
@@ -191,7 +189,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   }
                 >
                   <span className="flex items-center gap-1.5 text-sm font-semibold">
-                    {option.id === 'dynamic' && <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {option.id === 'dynamic' && <Disc3 className="h-3.5 w-3.5" aria-hidden="true" />}
                     {option.label}
                   </span>
                   <span className="mt-0.5 text-xs opacity-80">{option.hint}</span>
@@ -201,11 +199,10 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           </div>
         </section>
 
-        {/* Color Swatches */}
         <section className="mt-5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.onSurfaceVariant }}>
-              Palet Warna Utama
+            <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+              Palet Warna
             </span>
             <span className="font-mono text-xs" style={{ color: tokens.primary }}>
               {effectiveSeedColor}
@@ -225,7 +222,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                     setEditingHex(null);
                     selectPreset(preset.id);
                   }}
-                  className="flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-all active:scale-[0.96] border"
+                  className="flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] border"
                   style={
                     isSelected
                       ? {
@@ -241,7 +238,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   }
                 >
                   <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center transition-all"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center transition-[border-radius] duration-200"
                     style={{
                       backgroundColor: preset.seedHex,
                       borderRadius: isSelected ? '10px' : '9999px',
@@ -259,7 +256,6 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             })}
           </div>
 
-          {/* Custom Hex Seed */}
           <div
             className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl p-3 border"
             style={{
@@ -287,7 +283,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               value={hexValue}
               onChange={(event) => handleHexSubmit(event.target.value)}
               onBlur={() => setEditingHex(null)}
-              placeholder="#00B8D4"
+              placeholder="#10B981"
               maxLength={7}
               className="min-h-10 flex-1 min-w-[110px] rounded-xl px-3 py-1.5 font-mono text-xs border"
               style={{
@@ -299,10 +295,9 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           </div>
         </section>
 
-        {/* Expressive M3 Algorithm Variant */}
         <section className="mt-5 space-y-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: tokens.onSurfaceVariant }}>
-            Karakter Palet M3
+          <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+            Karakter Palet
           </span>
           <div className="grid grid-cols-3 gap-2">
             {VARIANT_OPTIONS.map((item) => {
@@ -313,7 +308,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setVariant(item.id)}
-                  className="rounded-2xl px-3 py-2.5 text-left transition-all active:scale-[0.97] border"
+                  className="rounded-2xl px-3 py-2.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97] border"
                   style={
                     active
                       ? {
@@ -336,7 +331,6 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           </div>
         </section>
 
-        {/* Live Token Swatch Strip */}
         <div
           className="mt-5 rounded-2xl p-3 border"
           style={{
@@ -345,29 +339,29 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           }}
         >
           <span className="block text-[11px] font-medium mb-2" style={{ color: tokens.onSurfaceVariant }}>
-            Pratinjau Token Material You Aktif
+            Pratinjau Warna Aktif
           </span>
           <div className="grid grid-cols-4 gap-2 text-[11px] font-semibold text-center">
             <div className="rounded-xl py-2 px-1" style={{ backgroundColor: tokens.primary, color: tokens.onPrimary }}>
-              Primary
+              Aksen
             </div>
             <div
               className="rounded-xl py-2 px-1"
               style={{ backgroundColor: tokens.primaryContainer, color: tokens.onPrimaryContainer }}
             >
-              Container
+              Kartu
             </div>
             <div
               className="rounded-xl py-2 px-1"
               style={{ backgroundColor: tokens.secondaryContainer, color: tokens.onSecondaryContainer }}
             >
-              Secondary
+              Sekunder
             </div>
             <div
               className="rounded-xl py-2 px-1"
               style={{ backgroundColor: tokens.tertiaryContainer, color: tokens.onTertiaryContainer }}
             >
-              Tertiary
+              Sorotan
             </div>
           </div>
         </div>

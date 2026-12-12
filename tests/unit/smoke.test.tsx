@@ -37,7 +37,7 @@ describe('ArcTune Home discover page', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByRole('heading', { name: /Temukan Musik Global/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getAllByText(CURATED_GLOBAL_TRACKS[0].title).length).toBeGreaterThanOrEqual(1);

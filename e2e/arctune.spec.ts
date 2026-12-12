@@ -19,8 +19,11 @@ test.describe('ArcTune V1 real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: /Temukan Musik Global/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
     await expect(page.getByText('Cartoon, Jéja - On & On (feat. Daniel Levi)').first()).toBeVisible();
+    await expect(
+      page.getByLabel('Navigasi utama').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.png"]'),
+    ).toBeVisible();
 
     // Check zero horizontal overflow on desktop
     const desktopOverflow = await page.evaluate(
@@ -28,19 +31,22 @@ test.describe('ArcTune V1 real-browser verification', () => {
     );
     expect(desktopOverflow).toBe(false);
 
-    // Open Material You Studio and switch color + Light M3 mode
-    await page.getByRole('button', { name: /Material You/i }).click();
+    // Open Theme Picker and switch color + Light Mode (verifying logo switches cleanly to black)
+    await page.getByLabel('Navigasi utama').getByRole('button', { name: /Atur tema tampilan/i }).click();
     const initialPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
     await page.getByRole('button', { name: /Coral Pulse/i }).click();
-    await page.getByRole('button', { name: /Light M3/i }).click();
+    await page.getByRole('button', { name: /Light Mode/i }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
+    await expect(
+      page.getByLabel('Navigasi utama').locator('img[alt="ARC Tune"][src*="arctune-logo-light.png"]'),
+    ).toBeVisible();
     const updatedPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
     expect(updatedPrimary).not.toBe(initialPrimary);
-    await page.getByRole('button', { name: /Dark M3/i }).click();
+    await page.getByRole('button', { name: /Dark Mode/i }).click();
     await page.keyboard.press('Escape');
 
     // Play first track and verify YouTube container bounding box >= 200x200px
@@ -61,7 +67,7 @@ test.describe('ArcTune V1 real-browser verification', () => {
 
     // Navigate to Library, reload, and verify persistence
     await page.getByRole('link', { name: 'Library' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Library Lokal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Koleksi Saya' })).toBeVisible();
     await page.reload();
     await expect(page.getByText('Roadtrip E2E')).toBeVisible();
 
@@ -94,7 +100,7 @@ test.describe('ArcTune V1 real-browser verification', () => {
 
     const input = page.getByRole('searchbox', { name: /Cari lagu atau tempel URL YouTube/i });
     await input.fill('https://youtu.be/K4DyBUG242c');
-    await expect(page.getByText(/Tautan video YouTube terdeteksi/i)).toBeVisible();
+    await expect(page.getByText(/Tautan video YouTube siap dimuat/i)).toBeVisible();
     await page.getByRole('button', { name: 'Muat Tautan' }).click();
 
     await expect(page.getByText(/Cartoon, Jéja - On & On/i)).toBeVisible({ timeout: 10000 });
@@ -111,7 +117,7 @@ test.describe('ArcTune V1 real-browser verification', () => {
 
     // Navigate from /search -> / -> /library and verify the exact same DOM player node stays mounted
     await page.getByRole('link', { name: 'Home' }).first().click();
-    await expect(page.getByRole('heading', { name: /Temukan Musik Global/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
 
     const sameNodeOnHome = await page.evaluate(
       () =>
@@ -125,7 +131,7 @@ test.describe('ArcTune V1 real-browser verification', () => {
     expect(sameNodeOnHome).toBe(true);
 
     await page.getByRole('link', { name: 'Library' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Library Lokal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Koleksi Saya' })).toBeVisible();
 
     const sameNodeOnLibrary = await page.evaluate(
       () =>
@@ -146,7 +152,7 @@ test.describe('ArcTune V1 real-browser verification', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: /Temukan Musik Global/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
     const mobileOverflowBefore = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );

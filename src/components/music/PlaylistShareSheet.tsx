@@ -10,7 +10,7 @@ interface PlaylistShareSheetProps {
   onClose: () => void;
 }
 
-/** Accessible Material You dialog generating a compressed share link for a local playlist. */
+/** Dialog generating a shareable URL for a local playlist. */
 export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProps) {
   const [copied, setCopied] = useState(false);
   const headingId = useId();
@@ -46,7 +46,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="arc-backdrop-enter fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -55,7 +55,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="w-full max-w-lg rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] space-y-4"
+        className="arc-modal-enter w-full max-w-lg rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -83,8 +83,8 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
           </button>
         </div>
 
-        <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-          Siapa pun yang membuka tautan ini bisa langsung memutar semua lagu atau menyimpannya ke Library browser mereka tanpa perlu akun.
+        <p className="text-xs text-[var(--arc-text-muted)]">
+          Siapa pun yang membuka tautan ini bisa langsung memutar semua lagu atau menyimpannya ke koleksi browser mereka tanpa login.
         </p>
 
         {encoded.exceedsSafeLength && (
