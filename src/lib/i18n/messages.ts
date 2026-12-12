@@ -65,7 +65,6 @@ export interface Messages {
   };
   categories: {
     title: string;
-    subtitle: string;
     allTracks: string;
     trackCount: (count: number) => string;
     playCategory: string;
@@ -73,7 +72,6 @@ export interface Messages {
   };
   artists: {
     title: string;
-    subtitle: string;
     allArtists: string;
     searchArtistPlaceholder: string;
     songCount: (count: number) => string;
@@ -141,7 +139,6 @@ export interface Messages {
   };
   library: {
     title: string;
-    subtitle: string;
     tabListAria: string;
     tabs: {
       playlists: (count: number) => string;
@@ -151,12 +148,15 @@ export interface Messages {
     };
     newPlaylistPlaceholder: string;
     newPlaylistLabel: string;
+    newPlaylistCoverButton: string;
     createPlaylist: string;
     emptyPlaylists: string;
     emptyPlaylistsHint: string;
     songsCount: (count: number) => string;
     openPlaylist: string;
     playPlaylist: (name: string) => string;
+    changeCover: string;
+    changeCoverAria: (name: string) => string;
     emptyLiked: string;
     emptyLikedHint: string;
     emptyRecent: string;
@@ -180,6 +180,8 @@ export interface Messages {
     playAll: string;
     shareAria: string;
     share: string;
+    changeCover: string;
+    changeCoverAria: (name: string) => string;
     renameAria: string;
     rename: string;
     deleteAria: string;
@@ -196,7 +198,29 @@ export interface Messages {
     empty: string;
     newPlaylistLabel: string;
     newPlaylistPlaceholder: string;
+    chooseCoverAria: string;
     create: string;
+  };
+  playlistCoverModal: {
+    title: string;
+    subtitleNew: string;
+    closeAria: string;
+    previewLabel: string;
+    uploadDevice: string;
+    uploadHint: string;
+    orDivider: string;
+    urlLabel: string;
+    urlPlaceholder: string;
+    applyUrl: string;
+    removeCover: string;
+    save: string;
+    cancel: string;
+    processing: string;
+    invalidFileError: string;
+    fileTooLargeError: string;
+    imageDecodeError: string;
+    invalidUrlError: string;
+    storageQuotaError: string;
   };
   shareModal: {
     title: string;
@@ -313,7 +337,6 @@ const EN_MESSAGES: Messages = {
   },
   categories: {
     title: 'Music Categories',
-    subtitle: 'Pick a category to filter tracks or start a continuous listening queue.',
     allTracks: 'All',
     trackCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
     playCategory: 'Play Category',
@@ -321,7 +344,6 @@ const EN_MESSAGES: Messages = {
   },
   artists: {
     title: 'Artists',
-    subtitle: 'Browse performers across trending charts and your local listening collection.',
     allArtists: 'All Artists',
     searchArtistPlaceholder: 'Filter artists by name...',
     songCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
@@ -389,7 +411,6 @@ const EN_MESSAGES: Messages = {
   },
   library: {
     title: 'My Library',
-    subtitle: 'Playlists, liked tracks, and listening history saved on this device without an account.',
     tabListAria: 'Library sections',
     tabs: {
       playlists: (count) => `Playlists (${count})`,
@@ -399,12 +420,15 @@ const EN_MESSAGES: Messages = {
     },
     newPlaylistPlaceholder: 'New playlist name...',
     newPlaylistLabel: 'New playlist name',
+    newPlaylistCoverButton: 'Choose cover image',
     createPlaylist: 'Create Playlist',
     emptyPlaylists: 'No playlists created yet.',
     emptyPlaylistsHint: 'Create a playlist above or save songs from Home and Search.',
     songsCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
     openPlaylist: 'Open Playlist',
     playPlaylist: (name) => `Play all songs in ${name}`,
+    changeCover: 'Change cover',
+    changeCoverAria: (name) => `Change cover for ${name}`,
     emptyLiked: 'No liked songs yet.',
     emptyLikedHint: 'Click the heart icon on any song to keep it here.',
     emptyRecent: 'No listening history yet.',
@@ -428,6 +452,8 @@ const EN_MESSAGES: Messages = {
     playAll: 'Play All',
     shareAria: 'Share playlist link',
     share: 'Share',
+    changeCover: 'Change Cover',
+    changeCoverAria: (name) => `Change cover for ${name}`,
     renameAria: 'Rename playlist',
     rename: 'Rename',
     deleteAria: 'Delete playlist',
@@ -444,7 +470,29 @@ const EN_MESSAGES: Messages = {
     empty: 'No playlists yet. Create your first playlist below.',
     newPlaylistLabel: 'Or create a new playlist',
     newPlaylistPlaceholder: 'Example: Night Drive',
+    chooseCoverAria: 'Choose cover for new playlist',
     create: 'Create',
+  },
+  playlistCoverModal: {
+    title: 'Playlist Cover',
+    subtitleNew: 'Choose an image before creating the playlist',
+    closeAria: 'Close cover dialog',
+    previewLabel: 'Cover Preview',
+    uploadDevice: 'Upload from Device',
+    uploadHint: 'JPG, PNG, WebP, or GIF (resized automatically for local storage)',
+    orDivider: 'or paste image URL',
+    urlLabel: 'Image URL',
+    urlPlaceholder: 'https://example.com/cover.jpg',
+    applyUrl: 'Use URL',
+    removeCover: 'Use ArcTune Default',
+    save: 'Save Cover',
+    cancel: 'Cancel',
+    processing: 'Processing image...',
+    invalidFileError: 'Please select a valid image file (PNG, JPG, WebP, GIF, or AVIF).',
+    fileTooLargeError: 'Image file is too large (max 10 MB).',
+    imageDecodeError: 'Could not process this image file. Try another image.',
+    invalidUrlError: 'Enter a valid http:// or https:// image URL.',
+    storageQuotaError: 'Could not save cover because browser storage is full. Try a smaller image or an image URL.',
   },
   shareModal: {
     title: 'Share Playlist',
@@ -584,7 +632,6 @@ const ID_MESSAGES: Messages = {
   },
   categories: {
     title: 'Kategori Musik',
-    subtitle: 'Pilih kategori untuk menyaring musik dan langsung memutar daftarnya.',
     allTracks: 'Semua',
     trackCount: (count) => `${count} lagu`,
     playCategory: 'Putar Kategori',
@@ -592,7 +639,6 @@ const ID_MESSAGES: Messages = {
   },
   artists: {
     title: 'Daftar Artis',
-    subtitle: 'Jelajahi musisi dari tangga lagu aktif dan koleksi perangkatmu.',
     allArtists: 'Semua Artis',
     searchArtistPlaceholder: 'Cari nama artis...',
     songCount: (count) => `${count} lagu`,
@@ -660,7 +706,6 @@ const ID_MESSAGES: Messages = {
   },
   library: {
     title: 'Koleksi Saya',
-    subtitle: 'Playlist, lagu disukai, dan riwayat putar tersimpan di perangkat ini tanpa perlu akun.',
     tabListAria: 'Bagian Koleksi',
     tabs: {
       playlists: (count) => `Playlist (${count})`,
@@ -670,12 +715,15 @@ const ID_MESSAGES: Messages = {
     },
     newPlaylistPlaceholder: 'Nama playlist baru...',
     newPlaylistLabel: 'Nama playlist baru',
+    newPlaylistCoverButton: 'Pilih gambar cover',
     createPlaylist: 'Buat Playlist',
     emptyPlaylists: 'Belum ada playlist buatanmu.',
     emptyPlaylistsHint: 'Buat playlist di atas atau simpan lagu dari Home dan pencarian.',
     songsCount: (count) => `${count} lagu`,
     openPlaylist: 'Buka Playlist',
     playPlaylist: (name) => `Putar semua lagu di ${name}`,
+    changeCover: 'Ubah cover',
+    changeCoverAria: (name) => `Ubah cover untuk ${name}`,
     emptyLiked: 'Belum ada lagu yang disukai.',
     emptyLikedHint: 'Tekan tombol hati pada lagu mana pun untuk menyimpannya di sini.',
     emptyRecent: 'Belum ada riwayat putar.',
@@ -699,6 +747,8 @@ const ID_MESSAGES: Messages = {
     playAll: 'Putar Semua',
     shareAria: 'Bagikan tautan playlist',
     share: 'Bagikan',
+    changeCover: 'Ubah Cover',
+    changeCoverAria: (name) => `Ubah cover untuk ${name}`,
     renameAria: 'Ubah nama playlist',
     rename: 'Ubah Nama',
     deleteAria: 'Hapus playlist',
@@ -715,7 +765,29 @@ const ID_MESSAGES: Messages = {
     empty: 'Belum ada playlist lokal. Buat playlist pertama kamu di bawah.',
     newPlaylistLabel: 'Atau buat playlist baru',
     newPlaylistPlaceholder: 'Contoh: Lagu Favorit',
+    chooseCoverAria: 'Pilih cover untuk playlist baru',
     create: 'Buat',
+  },
+  playlistCoverModal: {
+    title: 'Cover Playlist',
+    subtitleNew: 'Pilih gambar sebelum membuat playlist',
+    closeAria: 'Tutup dialog cover',
+    previewLabel: 'Pratinjau Cover',
+    uploadDevice: 'Unggah dari Perangkat',
+    uploadHint: 'JPG, PNG, WebP, atau GIF (diperkecil otomatis agar hemat ruang)',
+    orDivider: 'atau tempel URL gambar',
+    urlLabel: 'URL Gambar',
+    urlPlaceholder: 'https://contoh.com/cover.jpg',
+    applyUrl: 'Pakai URL',
+    removeCover: 'Pakai Placeholder ArcTune',
+    save: 'Simpan Cover',
+    cancel: 'Batal',
+    processing: 'Memproses gambar...',
+    invalidFileError: 'Pilih file gambar yang valid (PNG, JPG, WebP, GIF, atau AVIF).',
+    fileTooLargeError: 'Ukuran file gambar terlalu besar (maksimal 10 MB).',
+    imageDecodeError: 'Gagal memproses gambar ini. Coba gambar lain.',
+    invalidUrlError: 'Masukkan URL gambar http:// atau https:// yang valid.',
+    storageQuotaError: 'Gagal menyimpan cover karena penyimpanan browser penuh. Coba gambar lebih kecil atau URL gambar.',
   },
   shareModal: {
     title: 'Bagikan Playlist',

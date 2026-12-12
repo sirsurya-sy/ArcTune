@@ -3,12 +3,14 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Check, Pencil, Play, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ImagePlus, Pencil, Play, Share2, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
 import { PlaylistShareSheet } from '@/components/music/PlaylistShareSheet';
+import { PlaylistCover } from '@/components/music/PlaylistCover';
+import { PlaylistCoverModal } from '@/components/music/PlaylistCoverModal';
 
 export default function PlaylistDetailPage() {
   const { t } = useOptionalLanguage();
@@ -21,6 +23,7 @@ export default function PlaylistDetailPage() {
     isLiked,
     toggleLike,
     renamePlaylist,
+    updatePlaylistCover,
     deletePlaylist,
     removeTrackFromPlaylist,
   } = useLibrary();
@@ -31,6 +34,7 @@ export default function PlaylistDetailPage() {
   const [draftName, setDraftName] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isCoverOpen, setIsCoverOpen] = useState(false);
 
   if (!playlist) {
     return (
@@ -94,12 +98,22 @@ export default function PlaylistDetailPage() {
             </button>
           </form>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{playlist.name}</h1>
-              <p className="mt-1 text-xs text-[var(--arc-text-secondary)]">
-                {t.library.songsCount(playlist.tracks.length)}
-              </p>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="flex items-center gap-4 min-w-0">
+              <PlaylistCover
+                coverUrl={playlist.coverUrl}
+                name={playlist.name}
+                size="md"
+                className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 rounded-[18px] border border-[var(--arc-border-subtle)]"
+              />
+              <div className="min-w-0">
+                <h1 className="truncate text-2xl sm:text-3xl font-bold tracking-tight">
+                  {playlist.name}
+                </h1>
+                <p className="mt-1 text-xs text-[var(--arc-text-secondary)]">
+                  {t.library.songsCount(playlist.tracks.length)}
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -113,6 +127,15 @@ export default function PlaylistDetailPage() {
                   {t.playlistDetail.playAll}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setIsCoverOpen(true)}
+                aria-label={t.playlistDetail.changeCoverAria(playlist.name)}
+                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+              >
+                <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.playlistDetail.changeCover}
+              </button>
               <button
                 type="button"
                 onClick={() => setIsShareOpen(true)}
@@ -206,6 +229,14 @@ export default function PlaylistDetailPage() {
       <PlaylistShareSheet
         playlist={isShareOpen ? playlist : null}
         onClose={() => setIsShareOpen(false)}
+      />
+
+      <PlaylistCoverModal
+        isOpen={isCoverOpen}
+        playlistName={playlist.name}
+        currentCoverUrl={playlist.coverUrl}
+        onSave={(nextCoverUrl) => updatePlaylistCover(playlist.id, nextCoverUrl)}
+        onClose={() => setIsCoverOpen(false)}
       />
     </div>
   );

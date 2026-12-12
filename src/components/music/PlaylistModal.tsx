@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Check, FolderPlus, X } from 'lucide-react';
+import { Check, FolderPlus, ImagePlus, X } from 'lucide-react';
 import type { Track } from '@/types/music';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
+import { PlaylistCover } from '@/components/music/PlaylistCover';
+import { PlaylistCoverModal } from '@/components/music/PlaylistCoverModal';
 
 interface PlaylistModalProps {
   track: Track | null;
@@ -13,30 +15,42 @@ interface PlaylistModalProps {
 
 /** Dialog to add or remove a track across playlists or create a new one. */
 export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
+  if (!track) return null;
+  return <PlaylistModalContent key={track.id} track={track} onClose={onClose} />;
+}
+
+function PlaylistModalContent({
+  track,
+  onClose,
+}: {
+  track: Track;
+  onClose: () => void;
+}) {
   const { t } = useOptionalLanguage();
   const { playlists, createPlaylist, addTrackToPlaylist, removeTrackFromPlaylist } = useLibrary();
   const [newName, setNewName] = useState('');
+  const [newCoverUrl, setNewCoverUrl] = useState<string | undefined>(undefined);
+  const [isCoverModalOpen, setIsCoverModalOpen] = useState(false);
   const headingId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!track) return;
+    if (isCoverModalOpen) return;
     closeRef.current?.focus();
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [track, onClose]);
-
-  if (!track) return null;
+  }, [isCoverModalOpen, onClose]);
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = newName.trim();
     if (!trimmed) return;
-    createPlaylist(trimmed, undefined, [track]);
+    createPlaylist(trimmed, undefined, [track], newCoverUrl);
     setNewName('');
+    setNewCoverUrl(undefined);
     onClose();
   };
 
@@ -97,11 +111,20 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
                       : 'bg-[var(--arc-surface-inset)] border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)]'
                   }`}
                 >
-                  <div className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{pl.name}</span>
-                    <span className="block text-xs opacity-75">
-                      {t.library.songsCount(pl.tracks.length)}
-                    </span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <PlaylistCover
+                      coverUrl={pl.coverUrl}
+                      name={pl.name}
+                      size="sm"
+                      decorative
+                      className="h-10 w-10 shrink-0 rounded-xl border border-[var(--arc-border-subtle)]"
+                    />
+                    <div className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{pl.name}</span>
+                      <span className="block text-xs opacity-75">
+                        {t.library.songsCount(pl.tracks.length)}
+                      </span>
+                    </div>
                   </div>
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
@@ -123,6 +146,27 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
             {t.playlistModal.newPlaylistLabel}
           </label>
           <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setIsCoverModalOpen(true)}
+              aria-label={t.playlistModal.chooseCoverAria}
+              title={t.playlistModal.chooseCoverAria}
+              className="m3-spring relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--arc-border-strong)] hover:border-[var(--arc-accent-border)] overflow-hidden"
+            >
+              <PlaylistCover
+                coverUrl={newCoverUrl}
+                name={newName.trim() || t.playlistModal.chooseCoverAria}
+                size="sm"
+                decorative
+                className="h-full w-full"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/90 border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+              >
+                <ImagePlus className="h-2.5 w-2.5" />
+              </span>
+            </button>
             <input
               id="arctune-quick-playlist-name"
               type="text"
@@ -130,7 +174,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
               onChange={(event) => setNewName(event.target.value)}
               placeholder={t.playlistModal.newPlaylistPlaceholder}
               maxLength={60}
-              className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)]"
+              className="min-h-11 flex-1 min-w-0 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)]"
             />
             <button
               type="submit"
@@ -143,6 +187,18 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
           </div>
         </form>
       </div>
+
+      <PlaylistCoverModal
+        isOpen={isCoverModalOpen}
+        isNewPlaylist
+        playlistName={newName}
+        currentCoverUrl={newCoverUrl}
+        onSave={(nextCoverUrl) => {
+          setNewCoverUrl(nextCoverUrl);
+          return true;
+        }}
+        onClose={() => setIsCoverModalOpen(false)}
+      />
     </div>
   );
 }

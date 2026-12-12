@@ -24,6 +24,7 @@ import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
 import { GlobalSearchBar } from '@/components/search/GlobalSearchBar';
 import { SmoothScrollController } from '@/components/motion/SmoothScrollController';
+import { PlaylistCover } from '@/components/music/PlaylistCover';
 
 function ArcTuneLogo({ mode, className }: { mode: 'dark' | 'light'; className: string }) {
   const src = mode === 'light' ? '/brand/arctune-logo-light.png' : '/brand/arctune-logo-dark.png';
@@ -221,7 +222,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                       {playlists.map((pl) => {
                         const plPath = `/playlist/${encodeURIComponent(pl.id)}`;
                         const plActive = pathname === plPath;
-                        const cover = pl.tracks[0]?.thumbnailUrl;
                         return (
                           <Link
                             key={pl.id}
@@ -233,25 +233,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                                 : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                             }`}
                           >
-                            {cover ? (
-                              <span className="h-5 w-5 shrink-0 overflow-hidden rounded-md bg-[var(--arc-surface-secondary)]">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                  src={cover}
-                                  alt=""
-                                  width={24}
-                                  height={24}
-                                  className="h-full w-full object-cover scale-[1.34]"
-                                />
-                              </span>
-                            ) : (
-                              <span
-                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)] text-[11px] font-bold"
-                                aria-hidden="true"
-                              >
-                                ♪
-                              </span>
-                            )}
+                            <PlaylistCover
+                              coverUrl={pl.coverUrl}
+                              name={pl.name}
+                              size="xs"
+                              decorative
+                              className="h-5 w-5 shrink-0 rounded-md border border-[var(--arc-border-subtle)]"
+                            />
                             <span className="truncate">{pl.name}</span>
                           </Link>
                         );

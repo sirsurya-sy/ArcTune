@@ -1,14 +1,17 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import type { Playlist, Track } from '@/types/music';
 import { buildYouTubeThumbnailUrl } from '@/lib/youtube/parsers';
+import { validateCoverImageUrl } from '@/lib/storage/libraryStorage';
 
 export const MAX_SHARE_URL_LENGTH = 4000;
+const MAX_SHARED_COVER_URL_LENGTH = 400;
 
 type CompactTrackTuple = [string, string, string, number];
 
 interface CompactSharedPayload {
   v: 1;
   n: string;
+  c?: string;
   t: CompactTrackTuple[];
 }
 
@@ -19,17 +22,25 @@ export interface EncodedShareResult {
 }
 
 export type DecodedShareResult =
-  | { ok: true; name: string; tracks: Track[] }
+  | { ok: true; name: string; coverUrl?: string; tracks: Track[] }
   | { ok: false; message: string };
 
 /** Compress a playlist into a compact URL-safe payload for stateless sharing. */
 export function encodeSharedPlaylist(
-  playlist: Pick<Playlist, 'name' | 'tracks'>,
+  playlist: Pick<Playlist, 'name' | 'tracks' | 'coverUrl'>,
   originUrl = '',
 ): EncodedShareResult {
+  const shareableCover =
+    playlist.coverUrl &&
+    !playlist.coverUrl.startsWith('data:') &&
+    playlist.coverUrl.length <= MAX_SHARED_COVER_URL_LENGTH
+      ? validateCoverImageUrl(playlist.coverUrl)
+      : null;
+
   const compact: CompactSharedPayload = {
     v: 1,
     n: playlist.name.trim() || 'Playlist ArcTune',
+    ...(shareableCover?.ok ? { c: shareableCover.url } : {}),
     t: playlist.tracks.map((track) => [
       track.id,
       track.title,
@@ -107,9 +118,15 @@ export function decodeSharedPlaylist(encodedPayload: string): DecodedShareResult
     return { ok: false, message: 'Tautan ini tidak memiliki lagu valid untuk diputar.' };
   }
 
+  const validatedCover =
+    typeof candidate.c === 'string' && candidate.c.length <= MAX_SHARED_COVER_URL_LENGTH
+      ? validateCoverImageUrl(candidate.c)
+      : null;
+
   return {
     ok: true,
     name: candidate.n.trim() || 'Playlist Dibagikan',
+    ...(validatedCover?.ok ? { coverUrl: validatedCover.url } : {}),
     tracks,
   };
 }

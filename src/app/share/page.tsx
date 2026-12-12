@@ -9,6 +9,7 @@ import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
+import { PlaylistCover } from '@/components/music/PlaylistCover';
 
 function SharedPlaylistContent() {
   const { t } = useOptionalLanguage();
@@ -39,17 +40,27 @@ function SharedPlaylistContent() {
   }
 
   const handleSaveToLibrary = () => {
-    const created = createPlaylist(decoded.name, undefined, decoded.tracks);
+    const created = createPlaylist(decoded.name, undefined, decoded.tracks, decoded.coverUrl);
     setSavedPlaylistId(created.id);
   };
 
   return (
     <div className="space-y-6">
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{decoded.name}</h1>
-        <p className="mt-1.5 text-xs text-[var(--arc-text-secondary)]">
-          {t.sharePage.subtitle(decoded.tracks.length)}
-        </p>
+        <div className="flex items-center gap-4 min-w-0">
+          <PlaylistCover
+            coverUrl={decoded.coverUrl}
+            name={decoded.name}
+            size="md"
+            className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-[18px] border border-[var(--arc-border-subtle)]"
+          />
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl sm:text-3xl font-bold tracking-tight">{decoded.name}</h1>
+            <p className="mt-1.5 text-xs text-[var(--arc-text-secondary)]">
+              {t.sharePage.subtitle(decoded.tracks.length)}
+            </p>
+          </div>
+        </div>
 
         <div className="mt-5 flex flex-wrap gap-3">
           {player && (

@@ -147,12 +147,18 @@ test.describe('ArcTune real-browser verification', () => {
     expect(box!.width).toBeGreaterThanOrEqual(200);
     expect(box!.height).toBeGreaterThanOrEqual(200);
 
-    // Navigate to Categories & Artists pages cleanly
+    // Navigate to Categories & Artists pages cleanly and verify removed subtitles stay absent
     await page.getByRole('link', { name: 'Categories' }).first().click();
     await expect(page.getByRole('heading', { name: /Music Categories/i })).toBeVisible();
+    await expect(
+      page.getByText(/Pick a category to filter tracks or start a continuous listening queue\./i),
+    ).toHaveCount(0);
 
     await page.getByRole('link', { name: 'Artists' }).first().click();
     await expect(page.getByRole('heading', { name: /^Artists$/i })).toBeVisible();
+    await expect(
+      page.getByText(/Browse performers across trending charts and your local listening collection\./i),
+    ).toHaveCount(0);
 
     // Save first track to a new playlist from Artists or Home, verify sidebar Playlists drawer + Library persistence
     await page.getByRole('link', { name: 'Home' }).first().click();
@@ -161,17 +167,56 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByLabel('Or create a new playlist').fill('Roadtrip E2E');
     await page.getByRole('button', { name: 'Create' }).click();
 
-    // Playlist appears in sidebar Playlists drawer & Library persists after reload
-    await expect(page.getByLabel('Main navigation').getByRole('link', { name: 'Roadtrip E2E' })).toBeVisible();
+    // Playlist appears in sidebar Playlists drawer with ArcTune A placeholder & Library persists after reload
+    const sidebarPlaylistLink = page
+      .getByLabel('Main navigation')
+      .getByRole('link', { name: 'Roadtrip E2E' });
+    await expect(sidebarPlaylistLink).toBeVisible();
+    await expect(sidebarPlaylistLink.locator('[data-cover-state="placeholder"]')).toBeVisible();
+
     await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
     await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible();
+    await expect(
+      page.getByText(/Playlists, liked tracks, and listening history saved on this device without an account\./i),
+    ).toHaveCount(0);
     await expect(page.getByRole('tab', { name: /History/i })).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
 
-    // Open playlist and generate compressed share URL
+    const roadtripCard = page.locator('article', {
+      has: page.getByRole('heading', { name: 'Roadtrip E2E' }),
+    });
+    await expect(roadtripCard.locator('[data-cover-state="placeholder"]')).toBeVisible();
+
+    // Upload a real PNG image to replace the placeholder cover and verify persistence across Library, Sidebar, and Detail page
+    const oneByOnePng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR42mP8z8AARMDQMAwAAF8BAf8sW61xAAAAAElFTkSuQmCC',
+      'base64',
+    );
+    await page.getByRole('button', { name: 'Change cover for Roadtrip E2E' }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'cover.png',
+      mimeType: 'image/png',
+      buffer: oneByOnePng,
+    });
+    await page.getByRole('button', { name: 'Save Cover' }).click();
+
+    await expect(roadtripCard.locator('[data-cover-state="custom"] img')).toBeVisible();
+    await expect(sidebarPlaylistLink.locator('[data-cover-state="custom"] img')).toBeVisible();
+    await page.reload();
+    await expect(roadtripCard.locator('[data-cover-state="custom"] img')).toBeVisible();
+
+    // Open playlist, verify custom cover in detail header, test reset -> placeholder, and generate compressed share URL
     await page.getByRole('link', { name: 'Open Playlist' }).first().click();
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
+    await expect(page.locator('main [data-cover-state="custom"] img').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Change cover for Roadtrip E2E' }).click();
+    await page.getByRole('button', { name: 'Use ArcTune Default' }).click();
+    await page.getByRole('button', { name: 'Save Cover' }).click();
+    await expect(page.locator('main [data-cover-state="placeholder"]').first()).toBeVisible();
+    await expect(sidebarPlaylistLink.locator('[data-cover-state="placeholder"]')).toBeVisible();
+
     await page.getByRole('button', { name: /Share playlist link/i }).click();
     const shareUrl = await page.getByLabel('Compressed Playlist Link').inputValue();
     expect(shareUrl).toContain('/share?p=');

@@ -2,13 +2,16 @@
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Download, FolderPlus, Heart, ListMusic, Play, Upload } from 'lucide-react';
+import { Download, FolderPlus, Heart, ImagePlus, ListMusic, Play, Upload } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
+import { PlaylistCover } from '@/components/music/PlaylistCover';
+import { PlaylistCoverModal } from '@/components/music/PlaylistCoverModal';
 
 type LibraryTab = 'playlists' | 'liked' | 'backup';
+type CoverEditorTarget = { kind: 'new' } | { kind: 'existing'; playlistId: string };
 
 export default function LibraryPage() {
   const { t } = useOptionalLanguage();
@@ -18,6 +21,7 @@ export default function LibraryPage() {
     isLiked,
     toggleLike,
     createPlaylist,
+    updatePlaylistCover,
     openAddToPlaylistModal,
     exportBackupJson,
     importBackupJson,
@@ -26,6 +30,8 @@ export default function LibraryPage() {
 
   const [activeTab, setActiveTab] = useState<LibraryTab>('playlists');
   const [newPlaylistName, setNewPlaylistName] = useState('');
+  const [newPlaylistCover, setNewPlaylistCover] = useState<string | undefined>(undefined);
+  const [coverEditorTarget, setCoverEditorTarget] = useState<CoverEditorTarget | null>(null);
   const [backupMessage, setBackupMessage] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
     null,
   );
@@ -34,9 +40,15 @@ export default function LibraryPage() {
     event.preventDefault();
     const trimmed = newPlaylistName.trim();
     if (!trimmed) return;
-    createPlaylist(trimmed);
+    createPlaylist(trimmed, undefined, [], newPlaylistCover);
     setNewPlaylistName('');
+    setNewPlaylistCover(undefined);
   };
+
+  const editingExistingPlaylist =
+    coverEditorTarget?.kind === 'existing'
+      ? playlists.find((pl) => pl.id === coverEditorTarget.playlistId) ?? null
+      : null;
 
   const handleExport = () => {
     const json = exportBackupJson();
@@ -71,7 +83,6 @@ export default function LibraryPage() {
     <div className="space-y-6">
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.library.title}</h1>
-        <p className="mt-1.5 text-sm text-[var(--arc-text-secondary)]">{t.library.subtitle}</p>
 
         <div
           role="tablist"
@@ -112,18 +123,42 @@ export default function LibraryPage() {
             onSubmit={handleCreatePlaylist}
             className="flex flex-col sm:flex-row gap-3 rounded-[22px] p-4 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)]"
           >
-            <label htmlFor="arctune-new-playlist" className="sr-only">
-              {t.library.newPlaylistLabel}
-            </label>
-            <input
-              id="arctune-new-playlist"
-              type="text"
-              value={newPlaylistName}
-              onChange={(event) => setNewPlaylistName(event.target.value)}
-              placeholder={t.library.newPlaylistPlaceholder}
-              maxLength={60}
-              className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
-            />
+            <div className="flex flex-1 items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setCoverEditorTarget({ kind: 'new' })}
+                aria-label={t.library.newPlaylistCoverButton}
+                title={t.library.newPlaylistCoverButton}
+                className="m3-spring relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--arc-border-strong)] hover:border-[var(--arc-accent-border)] overflow-hidden"
+              >
+                <PlaylistCover
+                  coverUrl={newPlaylistCover}
+                  name={newPlaylistName.trim() || t.library.newPlaylistCoverButton}
+                  size="sm"
+                  decorative
+                  className="h-full w-full"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/90 border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                >
+                  <ImagePlus className="h-2.5 w-2.5" />
+                </span>
+              </button>
+
+              <label htmlFor="arctune-new-playlist" className="sr-only">
+                {t.library.newPlaylistLabel}
+              </label>
+              <input
+                id="arctune-new-playlist"
+                type="text"
+                value={newPlaylistName}
+                onChange={(event) => setNewPlaylistName(event.target.value)}
+                placeholder={t.library.newPlaylistPlaceholder}
+                maxLength={60}
+                className="min-h-11 flex-1 min-w-0 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
+              />
+            </div>
             <button
               type="submit"
               disabled={!newPlaylistName.trim()}
@@ -145,38 +180,71 @@ export default function LibraryPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4">
-              {playlists.map((pl) => (
-                <div
-                  key={pl.id}
-                  className="m3-spring flex flex-col justify-between rounded-[22px] p-5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]"
-                >
-                  <div>
-                    <h2 className="text-base font-bold truncate">{pl.name}</h2>
-                    <p className="mt-1 text-xs text-[var(--arc-text-secondary)]">
-                      {t.library.songsCount(pl.tracks.length)}
-                    </p>
-                  </div>
-                  <div className="mt-5 flex items-center gap-2">
-                    <Link
-                      href={`/playlist/${encodeURIComponent(pl.id)}`}
-                      className="m3-state-layer flex-1 inline-flex min-h-11 items-center justify-center rounded-full px-4 text-xs font-semibold bg-[var(--arc-nav-active)] hover:bg-[var(--arc-nav-active-hover)] border border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)]"
-                    >
-                      {t.library.openPlaylist}
-                    </Link>
-                    {player && pl.tracks.length > 0 && (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4">
+              {playlists.map((pl) => {
+                const playlistHref = `/playlist/${encodeURIComponent(pl.id)}`;
+                return (
+                  <article
+                    key={pl.id}
+                    className="arc-card-hover group flex flex-col justify-between rounded-[22px] p-3 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]"
+                  >
+                    <div>
+                      <div className="relative aspect-square overflow-hidden rounded-[16px] border border-[var(--arc-border-subtle)]">
+                        <Link
+                          href={playlistHref}
+                          aria-label={pl.name}
+                          className="block h-full w-full"
+                        >
+                          <PlaylistCover
+                            coverUrl={pl.coverUrl}
+                            name={pl.name}
+                            size="lg"
+                            decorative
+                            className="h-full w-full"
+                          />
+                        </Link>
+                        {player && pl.tracks.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => player.playTrack(pl.tracks[0], pl.tracks)}
+                            aria-label={t.library.playPlaylist(pl.name)}
+                            className="m3-spring absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-[22px] bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] shadow-sm active:scale-[0.97]"
+                          >
+                            <Play className="h-5 w-5 fill-current translate-x-0.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="mt-3 px-1">
+                        <h2 className="text-base font-bold truncate">{pl.name}</h2>
+                        <p className="mt-0.5 text-xs text-[var(--arc-text-secondary)]">
+                          {t.library.songsCount(pl.tracks.length)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-2">
+                      <Link
+                        href={playlistHref}
+                        className="m3-state-layer flex-1 inline-flex min-h-11 items-center justify-center rounded-full px-4 text-xs font-semibold bg-[var(--arc-nav-active)] hover:bg-[var(--arc-nav-active-hover)] border border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)]"
+                      >
+                        {t.library.openPlaylist}
+                      </Link>
                       <button
                         type="button"
-                        onClick={() => player.playTrack(pl.tracks[0], pl.tracks)}
-                        aria-label={t.library.playPlaylist(pl.name)}
-                        className="m3-spring flex h-11 w-11 items-center justify-center rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+                        onClick={() =>
+                          setCoverEditorTarget({ kind: 'existing', playlistId: pl.id })
+                        }
+                        aria-label={t.library.changeCoverAria(pl.name)}
+                        title={t.library.changeCover}
+                        className="m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] active:scale-[0.96]"
                       >
-                        <Play className="h-4 w-4 fill-current translate-x-0.5" aria-hidden="true" />
+                        <ImagePlus className="h-4 w-4" aria-hidden="true" />
                       </button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -259,6 +327,35 @@ export default function LibraryPage() {
           )}
         </section>
       )}
+
+      <PlaylistCoverModal
+        isOpen={Boolean(
+          coverEditorTarget &&
+            (coverEditorTarget.kind === 'new' || editingExistingPlaylist !== null),
+        )}
+        isNewPlaylist={coverEditorTarget?.kind === 'new'}
+        playlistName={
+          coverEditorTarget?.kind === 'new'
+            ? newPlaylistName
+            : (editingExistingPlaylist?.name ?? '')
+        }
+        currentCoverUrl={
+          coverEditorTarget?.kind === 'new'
+            ? newPlaylistCover
+            : editingExistingPlaylist?.coverUrl
+        }
+        onSave={(nextCoverUrl) => {
+          if (coverEditorTarget?.kind === 'new') {
+            setNewPlaylistCover(nextCoverUrl);
+            return true;
+          }
+          if (editingExistingPlaylist) {
+            return updatePlaylistCover(editingExistingPlaylist.id, nextCoverUrl);
+          }
+          return true;
+        }}
+        onClose={() => setCoverEditorTarget(null)}
+      />
     </div>
   );
 }

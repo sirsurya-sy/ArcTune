@@ -43,12 +43,9 @@ export default function CategoriesPage() {
     <div className="space-y-6">
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <LayoutGrid className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.categories.title}</h1>
-            </div>
-            <p className="text-xs sm:text-sm text-[var(--arc-text-secondary)]">{t.categories.subtitle}</p>
+          <div className="flex items-center gap-2.5">
+            <LayoutGrid className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.categories.title}</h1>
           </div>
 
           {player && filteredTracks.length > 0 && (

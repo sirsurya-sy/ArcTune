@@ -66,4 +66,30 @@ describe('playlistCodec share links', () => {
     const invalid2 = decodeSharedPlaylist('not-valid-lz-string-payload!!!');
     expect(invalid2.ok).toBe(false);
   });
+
+  it('includes short HTTPS covers in share URLs while omitting local base64 data URLs', () => {
+    const withHttps = encodeSharedPlaylist({
+      name: 'HTTPS Cover Mix',
+      coverUrl: 'https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg',
+      tracks: SAMPLE_TRACKS,
+    });
+    const decodedHttps = decodeSharedPlaylist(withHttps.payload);
+    expect(decodedHttps.ok).toBe(true);
+    if (decodedHttps.ok) {
+      expect(decodedHttps.coverUrl).toBe('https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg');
+    }
+
+    const withDataUrl = encodeSharedPlaylist({
+      name: 'Local Upload Mix',
+      coverUrl:
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      tracks: SAMPLE_TRACKS,
+    });
+    expect(withDataUrl.exceedsSafeLength).toBe(false);
+    const decodedDataUrl = decodeSharedPlaylist(withDataUrl.payload);
+    expect(decodedDataUrl.ok).toBe(true);
+    if (decodedDataUrl.ok) {
+      expect(decodedDataUrl.coverUrl).toBeUndefined();
+    }
+  });
 });

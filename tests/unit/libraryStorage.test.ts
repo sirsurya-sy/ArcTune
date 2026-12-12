@@ -14,6 +14,7 @@ import {
   renamePlaylist,
   saveLibraryToStorage,
   toggleLikedTrack,
+  updatePlaylistCover,
 } from '@/lib/storage/libraryStorage';
 
 const SAMPLE_TRACK: Track = {
@@ -101,5 +102,40 @@ describe('libraryStorage persistence & schema validation', () => {
     expect(imported.playlists[0]?.tracks).toHaveLength(1);
 
     expect(() => importLibraryJson('{"invalid":true}', lib)).toThrow();
+  });
+
+  it('persists, updates, clears, and sanitizes custom playlist cover URLs', () => {
+    const validDataCover =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+    let lib = createEmptyLibrary();
+    const created = createPlaylist(lib, 'Visual Mix', undefined, [SAMPLE_TRACK], validDataCover);
+    lib = created.library;
+    expect(lib.playlists[0]?.coverUrl).toBe(validDataCover);
+
+    lib = updatePlaylistCover(lib, created.playlist.id, 'https://example.com/album.jpg');
+    expect(lib.playlists[0]?.coverUrl).toBe('https://example.com/album.jpg');
+
+    // Unsafe URL schemes and SVG data URLs must be ignored
+    lib = updatePlaylistCover(lib, created.playlist.id, 'javascript:alert(1)');
+    expect(lib.playlists[0]?.coverUrl).toBe('https://example.com/album.jpg');
+
+    lib = updatePlaylistCover(
+      lib,
+      created.playlist.id,
+      'data:image/svg+xml;base64,PHN2Zy8+',
+    );
+    expect(lib.playlists[0]?.coverUrl).toBe('https://example.com/album.jpg');
+
+    saveLibraryToStorage(lib);
+    const reloaded = loadLibraryFromStorage();
+    expect(reloaded.playlists[0]?.coverUrl).toBe('https://example.com/album.jpg');
+
+    const exported = exportLibraryJson(reloaded);
+    const imported = importLibraryJson(exported, createEmptyLibrary());
+    expect(imported.playlists[0]?.coverUrl).toBe('https://example.com/album.jpg');
+
+    lib = updatePlaylistCover(lib, created.playlist.id, null);
+    expect(lib.playlists[0]?.coverUrl).toBeUndefined();
   });
 });

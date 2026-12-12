@@ -24,6 +24,7 @@ import {
   renamePlaylist as updatePlaylistName,
   saveLibraryToStorage,
   toggleLikedTrack as flipLikedTrack,
+  updatePlaylistCover as patchPlaylistCover,
   type LibraryData,
 } from '@/lib/storage/libraryStorage';
 import { PlaylistModal } from '@/components/music/PlaylistModal';
@@ -73,9 +74,15 @@ function subscribeLibrary(listener: () => void): () => void {
   };
 }
 
-function updateStoredLibrary(updater: (prev: LibraryData) => LibraryData): LibraryData {
-  const next = updater(getLibrarySnapshot());
-  saveLibraryToStorage(next);
+function updateStoredLibrary(
+  updater: (prev: LibraryData) => LibraryData,
+): { data: LibraryData; saved: boolean } {
+  const prev = getLibrarySnapshot();
+  const next = updater(prev);
+  const saved = saveLibraryToStorage(next);
+  if (!saved) {
+    return { data: prev, saved: false };
+  }
   try {
     cachedLibraryRaw = window.localStorage.getItem(LIBRARY_STORAGE_KEY);
   } catch {
@@ -83,7 +90,7 @@ function updateStoredLibrary(updater: (prev: LibraryData) => LibraryData): Libra
   }
   cachedLibrarySnapshot = next;
   notifyLibraryListeners();
-  return next;
+  return { data: next, saved: true };
 }
 
 interface LibraryContextValue {
@@ -93,8 +100,14 @@ interface LibraryContextValue {
   isLiked: (trackId: string) => boolean;
   toggleLike: (track: Track) => void;
   recordPlay: (track: Track) => void;
-  createPlaylist: (name: string, description?: string, initialTracks?: readonly Track[]) => Playlist;
+  createPlaylist: (
+    name: string,
+    description?: string,
+    initialTracks?: readonly Track[],
+    coverUrl?: string,
+  ) => Playlist;
   renamePlaylist: (playlistId: string, name: string) => void;
+  updatePlaylistCover: (playlistId: string, coverUrl?: string | null) => boolean;
   deletePlaylist: (playlistId: string) => void;
   addTrackToPlaylist: (playlistId: string, track: Track) => void;
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void;
@@ -130,15 +143,29 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const createPlaylist = useCallback(
-    (name: string, description?: string, initialTracks: readonly Track[] = []) => {
+    (
+      name: string,
+      description?: string,
+      initialTracks: readonly Track[] = [],
+      coverUrl?: string,
+    ) => {
       let createdPlaylist: Playlist | null = null;
-      updateStoredLibrary((prev) => {
-        const res = buildPlaylist(prev, name, description, initialTracks);
+      const result = updateStoredLibrary((prev) => {
+        const res = buildPlaylist(prev, name, description, initialTracks, coverUrl);
         createdPlaylist = res.playlist;
         return res.library;
       });
+      if (!result.saved && coverUrl) {
+        // Retry without oversized cover if localStorage quota rejects the image.
+        updateStoredLibrary((prev) => {
+          const res = buildPlaylist(prev, name, description, initialTracks);
+          createdPlaylist = res.playlist;
+          return res.library;
+        });
+      }
       if (!createdPlaylist) {
-        return buildPlaylist(getLibrarySnapshot(), name, description, initialTracks).playlist;
+        return buildPlaylist(getLibrarySnapshot(), name, description, initialTracks, coverUrl)
+          .playlist;
       }
       return createdPlaylist;
     },
@@ -148,6 +175,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const renamePlaylist = useCallback((playlistId: string, name: string) => {
     updateStoredLibrary((prev) => updatePlaylistName(prev, playlistId, name));
   }, []);
+
+  const updatePlaylistCover = useCallback(
+    (playlistId: string, coverUrl?: string | null) => {
+      const result = updateStoredLibrary((prev) => patchPlaylistCover(prev, playlistId, coverUrl));
+      return result.saved;
+    },
+    [],
+  );
 
   const deletePlaylist = useCallback((playlistId: string) => {
     updateStoredLibrary((prev) => removePlaylist(prev, playlistId));
@@ -181,6 +216,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       recordPlay,
       createPlaylist,
       renamePlaylist,
+      updatePlaylistCover,
       deletePlaylist,
       addTrackToPlaylist,
       removeTrackFromPlaylist,
@@ -197,6 +233,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       recordPlay,
       createPlaylist,
       renamePlaylist,
+      updatePlaylistCover,
       deletePlaylist,
       addTrackToPlaylist,
       removeTrackFromPlaylist,

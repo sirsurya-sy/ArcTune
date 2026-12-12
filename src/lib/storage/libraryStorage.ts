@@ -2,6 +2,10 @@ import type { Playlist, Track } from '@/types/music';
 
 export const LIBRARY_STORAGE_KEY = 'arctune:v1:library';
 const MAX_RECENTLY_PLAYED = 50;
+const MAX_COVER_DATA_URL_CHARS = 400_000;
+const MAX_COVER_HTTP_URL_CHARS = 2048;
+const SAFE_DATA_IMAGE_REGEX =
+  /^data:image\/(?:png|jpe?g|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i;
 
 export interface LibraryData {
   version: 1;
@@ -47,6 +51,42 @@ function sanitizeTrack(value: unknown): Track | null {
   };
 }
 
+/** Validate and normalize a user-entered HTTP(S) cover image URL. */
+export function validateCoverImageUrl(
+  raw: string,
+): { ok: true; url: string } | { ok: false; reason: 'invalidUrl' } {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_COVER_HTTP_URL_CHARS) {
+    return { ok: false, reason: 'invalidUrl' };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { ok: false, reason: 'invalidUrl' };
+    }
+    return { ok: true, url: parsed.toString() };
+  } catch {
+    return { ok: false, reason: 'invalidUrl' };
+  }
+}
+
+/** Normalize a persisted playlist cover URL (safe raster data URL or HTTP(S) URL). */
+export function normalizePlaylistCoverUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+
+  if (trimmed.startsWith('data:')) {
+    if (trimmed.length <= MAX_COVER_DATA_URL_CHARS && SAFE_DATA_IMAGE_REGEX.test(trimmed)) {
+      return trimmed;
+    }
+    return undefined;
+  }
+
+  const parsed = validateCoverImageUrl(trimmed);
+  return parsed.ok ? parsed.url : undefined;
+}
+
 function sanitizePlaylist(value: unknown): Playlist | null {
   if (!value || typeof value !== 'object') return null;
   const candidate = value as Record<string, unknown>;
@@ -56,11 +96,13 @@ function sanitizePlaylist(value: unknown): Playlist | null {
 
   const rawTracks = Array.isArray(candidate.tracks) ? candidate.tracks : [];
   const tracks = rawTracks.map(sanitizeTrack).filter((t): t is Track => t !== null);
+  const coverUrl = normalizePlaylistCoverUrl(candidate.coverUrl);
 
   return {
     id: candidate.id,
     name,
     ...(typeof candidate.description === 'string' ? { description: candidate.description } : {}),
+    ...(coverUrl ? { coverUrl } : {}),
     tracks,
     createdAt: typeof candidate.createdAt === 'number' ? candidate.createdAt : Date.now(),
     updatedAt: typeof candidate.updatedAt === 'number' ? candidate.updatedAt : Date.now(),
@@ -147,13 +189,16 @@ export function createPlaylist(
   rawName: string,
   description?: string,
   initialTracks: readonly Track[] = [],
+  coverUrl?: string,
 ): { library: LibraryData; playlist: Playlist } {
   const name = rawName.trim() || 'Playlist Baru';
   const now = Date.now();
+  const normalizedCover = normalizePlaylistCoverUrl(coverUrl);
   const playlist: Playlist = {
     id: generatePlaylistId(),
     name,
     ...(description?.trim() ? { description: description.trim() } : {}),
+    ...(normalizedCover ? { coverUrl: normalizedCover } : {}),
     tracks: [...initialTracks],
     createdAt: now,
     updatedAt: now,
@@ -161,6 +206,35 @@ export function createPlaylist(
   return {
     library: { ...data, playlists: [playlist, ...data.playlists] },
     playlist,
+  };
+}
+
+/** Update or clear a playlist's custom cover image. */
+export function updatePlaylistCover(
+  data: LibraryData,
+  playlistId: string,
+  rawCoverUrl?: string | null,
+): LibraryData {
+  const trimmed = typeof rawCoverUrl === 'string' ? rawCoverUrl.trim() : '';
+  if (!trimmed) {
+    return {
+      ...data,
+      playlists: data.playlists.map((pl) => {
+        if (pl.id !== playlistId) return pl;
+        const { coverUrl: _cleared, ...rest } = pl;
+        return { ...rest, updatedAt: Date.now() };
+      }),
+    };
+  }
+
+  const normalizedCover = normalizePlaylistCoverUrl(trimmed);
+  if (!normalizedCover) return data;
+
+  return {
+    ...data,
+    playlists: data.playlists.map((pl) =>
+      pl.id === playlistId ? { ...pl, coverUrl: normalizedCover, updatedAt: Date.now() } : pl,
+    ),
   };
 }
 
