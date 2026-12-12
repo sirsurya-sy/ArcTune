@@ -51,14 +51,14 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="arc-modal-enter w-full max-w-md rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
+        className="arc-modal-enter w-full max-w-md rounded-[24px] p-6 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={headingId} className="text-lg font-bold">
               {t.playlistModal.title}
             </h2>
-            <p className="truncate text-xs text-[var(--md-sys-color-on-surface-variant)] mt-0.5">
+            <p className="truncate text-xs text-[var(--arc-text-secondary)] mt-0.5">
               {track.title}
             </p>
           </div>
@@ -67,7 +67,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
             type="button"
             onClick={onClose}
             aria-label={t.playlistModal.closeAria}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -75,7 +75,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
 
         <div className="mt-4 max-h-60 overflow-y-auto space-y-2">
           {playlists.length === 0 ? (
-            <p className="rounded-2xl p-4 text-xs text-center bg-[var(--arc-card)] text-[var(--arc-text-muted)]">
+            <p className="rounded-2xl p-4 text-xs text-center bg-[var(--arc-surface-inset)] text-[var(--arc-text-secondary)]">
               {t.playlistModal.empty}
             </p>
           ) : (
@@ -93,8 +93,8 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
                   }
                   className={`m3-spring w-full flex items-center justify-between gap-3 rounded-2xl p-3 text-left border ${
                     contains
-                      ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/60'
-                      : 'bg-[var(--arc-card)] border-[var(--arc-border-subtle)]'
+                      ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--arc-accent-border)]'
+                      : 'bg-[var(--arc-surface-inset)] border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)]'
                   }`}
                 >
                   <div className="min-w-0">
@@ -107,7 +107,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                       contains
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                        : 'border border-[var(--md-sys-color-outline)]'
+                        : 'border border-[var(--arc-border-strong)]'
                     }`}
                   >
                     {contains && <Check className="h-4 w-4" aria-hidden="true" />}
@@ -135,7 +135,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
             <button
               type="submit"
               disabled={!newName.trim()}
-              className="m3-spring inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.98] disabled:bg-[var(--arc-card)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
+              className="m3-spring inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.98] disabled:bg-[var(--arc-surface-secondary)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
             >
               <FolderPlus className="h-4 w-4" aria-hidden="true" />
               {t.playlistModal.create}

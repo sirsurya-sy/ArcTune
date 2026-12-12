@@ -36,8 +36,8 @@ export function TrackCard({
     <article
       className={`arc-card-hover group flex flex-col rounded-[22px] p-2.5 border transition-[background-color,border-color,color] duration-200 ${
         isActive
-          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/70'
-          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)]'
+          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--arc-accent-border)]'
+          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]'
       }`}
     >
       <div className="relative overflow-hidden rounded-[16px] bg-[var(--md-sys-color-surface-container-lowest)] aspect-square">
@@ -89,7 +89,7 @@ export function TrackCard({
         <h3 className="line-clamp-2 text-[13px] font-semibold leading-snug">{track.title}</h3>
         <p
           className={`mt-0.5 truncate text-xs ${
-            isActive ? 'opacity-90' : 'text-[var(--arc-text-muted)]'
+            isActive ? 'opacity-90' : 'text-[var(--arc-text-secondary)]'
           }`}
         >
           {track.channelTitle}
@@ -114,7 +114,7 @@ export function TrackCard({
                 isActive
                   ? 'text-[var(--md-sys-color-on-primary-container)]'
                   : isLiked
-                    ? 'text-[var(--md-sys-color-primary)]'
+                    ? 'text-[var(--arc-accent-text)]'
                     : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
               }`}
             >

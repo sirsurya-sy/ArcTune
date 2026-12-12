@@ -69,9 +69,9 @@ export default function LibraryPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
+      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.library.title}</h1>
-        <p className="mt-1.5 text-sm text-[var(--arc-text-muted)]">{t.library.subtitle}</p>
+        <p className="mt-1.5 text-sm text-[var(--arc-text-secondary)]">{t.library.subtitle}</p>
 
         <div
           role="tablist"
@@ -95,7 +95,7 @@ export default function LibraryPage() {
                 className={`m3-spring m3-state-layer inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold border ${
                   selected
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                    : 'bg-[var(--arc-card-elevated)] text-[var(--arc-text-muted)] border-[var(--arc-border-subtle)] hover:text-[var(--md-sys-color-on-surface)]'
+                    : 'bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-surface-secondary-hover)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
@@ -110,7 +110,7 @@ export default function LibraryPage() {
         <section className="space-y-4" aria-label={t.library.tabs.playlists(playlists.length)}>
           <form
             onSubmit={handleCreatePlaylist}
-            className="flex flex-col sm:flex-row gap-3 rounded-[22px] p-4 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
+            className="flex flex-col sm:flex-row gap-3 rounded-[22px] p-4 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)]"
           >
             <label htmlFor="arctune-new-playlist" className="sr-only">
               {t.library.newPlaylistLabel}
@@ -122,12 +122,12 @@ export default function LibraryPage() {
               onChange={(event) => setNewPlaylistName(event.target.value)}
               placeholder={t.library.newPlaylistPlaceholder}
               maxLength={60}
-              className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)]"
+              className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
             />
             <button
               type="submit"
               disabled={!newPlaylistName.trim()}
-              className="m3-spring inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] disabled:bg-[var(--arc-card-elevated)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
+              className="m3-spring inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] disabled:bg-[var(--arc-surface-secondary)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
             >
               <FolderPlus className="h-4 w-4" aria-hidden="true" />
               {t.library.createPlaylist}
@@ -149,18 +149,18 @@ export default function LibraryPage() {
               {playlists.map((pl) => (
                 <div
                   key={pl.id}
-                  className="m3-spring flex flex-col justify-between rounded-[22px] p-5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)]"
+                  className="m3-spring flex flex-col justify-between rounded-[22px] p-5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]"
                 >
                   <div>
                     <h2 className="text-base font-bold truncate">{pl.name}</h2>
-                    <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
+                    <p className="mt-1 text-xs text-[var(--arc-text-secondary)]">
                       {t.library.songsCount(pl.tracks.length)}
                     </p>
                   </div>
                   <div className="mt-5 flex items-center gap-2">
                     <Link
                       href={`/playlist/${encodeURIComponent(pl.id)}`}
-                      className="m3-state-layer flex-1 inline-flex min-h-11 items-center justify-center rounded-full px-4 text-xs font-semibold bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)]"
+                      className="m3-state-layer flex-1 inline-flex min-h-11 items-center justify-center rounded-full px-4 text-xs font-semibold bg-[var(--arc-nav-active)] hover:bg-[var(--arc-nav-active-hover)] border border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)]"
                     >
                       {t.library.openPlaylist}
                     </Link>
@@ -214,11 +214,11 @@ export default function LibraryPage() {
       {activeTab === 'backup' && (
         <section
           aria-label={t.library.tabs.backup}
-          className="rounded-[22px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-4"
+          className="rounded-[22px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-4"
         >
           <div>
             <h2 className="text-base font-bold">{t.library.backupExportTitle}</h2>
-            <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
+            <p className="mt-1 text-xs text-[var(--arc-text-secondary)]">
               {t.library.backupExportHint}
             </p>
           </div>
@@ -233,7 +233,7 @@ export default function LibraryPage() {
               {t.library.backupDownload}
             </button>
 
-            <label className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] cursor-pointer active:scale-[0.98]">
+            <label className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] cursor-pointer active:scale-[0.98]">
               <Upload className="h-4 w-4" aria-hidden="true" />
               <span>{t.library.backupChooseFile}</span>
               <input

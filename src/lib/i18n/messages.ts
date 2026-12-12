@@ -489,6 +489,7 @@ const EN_MESSAGES: Messages = {
     previewSecondary: 'Secondary',
     previewHighlight: 'Highlight',
     presetTaglines: {
+      'arctune-gold': 'Signature warm gold',
       'emerald-pulse': 'Modern & balanced',
       'cyan-wave': 'Crisp & clear',
       'violet-groove': 'Late night & warm',
@@ -757,6 +758,7 @@ const ID_MESSAGES: Messages = {
     previewSecondary: 'Sekunder',
     previewHighlight: 'Sorotan',
     presetTaglines: {
+      'arctune-gold': 'Emas khas yang elegan',
       'emerald-pulse': 'Modern & seimbang',
       'cyan-wave': 'Segar & jernih',
       'violet-groove': 'Malam & ritmis',

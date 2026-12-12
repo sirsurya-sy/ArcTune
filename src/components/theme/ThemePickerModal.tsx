@@ -3,8 +3,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Disc3, Moon, Settings, Sun, X } from 'lucide-react';
 import {
+  DEFAULT_SEED_COLOR,
   THEME_PRESETS,
   normalizeHexColor,
+  pickReadableInk,
   type ColorSourceMode,
   type ThemeVariant,
 } from '@/lib/theme/m3Theme';
@@ -78,12 +80,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="arc-modal-enter w-full max-w-lg max-h-[90dvh] overflow-y-auto arc-scrollbar rounded-[24px] p-6 shadow-2xl border transition-[background-color,color,border-color] duration-200"
-        style={{
-          backgroundColor: tokens.surfaceContainerHigh,
-          color: tokens.onSurface,
-          borderColor: tokens.outlineVariant,
-        }}
+        className="arc-modal-enter w-full max-w-lg max-h-[90dvh] overflow-y-auto arc-scrollbar rounded-[24px] p-6 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)] transition-[background-color,color,border-color] duration-200"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -100,7 +97,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               <h2 id={headingId} className="text-lg font-bold tracking-tight">
                 {t.settingsModal.title}
               </h2>
-              <p className="text-xs" style={{ color: tokens.onSurfaceVariant }}>
+              <p className="text-xs text-[var(--arc-text-secondary)]">
                 {t.settingsModal.subtitle}
               </p>
             </div>
@@ -110,23 +107,18 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             type="button"
             onClick={onClose}
             aria-label={t.settingsModal.closeAria}
-            className="flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-150 active:scale-95"
-            style={{
-              backgroundColor: tokens.surfaceContainerHighest,
-              color: tokens.onSurface,
-            }}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] transition-transform duration-150 active:scale-95"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         <section className="mt-6 space-y-2.5">
-          <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+          <span className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.displayMode}
           </span>
           <div
-            className="grid grid-cols-2 gap-2 rounded-full p-1"
-            style={{ backgroundColor: tokens.surfaceContainerLow }}
+            className="grid grid-cols-2 gap-2 rounded-full p-1 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)]"
           >
             <button
               type="button"
@@ -136,7 +128,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               style={
                 settings.mode === 'light'
                   ? { backgroundColor: tokens.primary, color: tokens.onPrimary }
-                  : { color: tokens.onSurfaceVariant }
+                  : { color: 'var(--arc-text-secondary)' }
               }
             >
               <Sun className="h-4 w-4" aria-hidden="true" />
@@ -150,7 +142,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               style={
                 settings.mode === 'dark'
                   ? { backgroundColor: tokens.primary, color: tokens.onPrimary }
-                  : { color: tokens.onSurfaceVariant }
+                  : { color: 'var(--arc-text-secondary)' }
               }
             >
               <Moon className="h-4 w-4" aria-hidden="true" />
@@ -160,7 +152,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
         </section>
 
         <section className="mt-5 space-y-2.5">
-          <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+          <span className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.colorSource}
           </span>
           <div className="grid grid-cols-2 gap-2.5">
@@ -184,9 +176,9 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                           borderColor: tokens.primary,
                         }
                       : {
-                          backgroundColor: tokens.surfaceContainer,
-                          color: tokens.onSurface,
-                          borderColor: tokens.outlineVariant,
+                          backgroundColor: 'var(--arc-surface-inset)',
+                          color: 'var(--md-sys-color-on-surface)',
+                          borderColor: 'var(--arc-border-subtle)',
                         }
                   }
                 >
@@ -203,10 +195,10 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
 
         <section className="mt-5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+            <span className="text-xs font-semibold text-[var(--arc-text-secondary)]">
               {t.settingsModal.paletteLabel}
             </span>
-            <span className="font-mono text-xs" style={{ color: tokens.primary }}>
+            <span className="font-mono text-xs font-semibold" style={{ color: tokens.accentText }}>
               {effectiveSeedColor}
             </span>
           </div>
@@ -228,14 +220,14 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   style={
                     isSelected
                       ? {
-                          backgroundColor: tokens.secondaryContainer,
-                          color: tokens.onSecondaryContainer,
+                          backgroundColor: tokens.primaryContainer,
+                          color: tokens.onPrimaryContainer,
                           borderColor: tokens.primary,
                         }
                       : {
-                          backgroundColor: tokens.surfaceContainer,
-                          color: tokens.onSurface,
-                          borderColor: tokens.outlineVariant,
+                          backgroundColor: 'var(--arc-surface-inset)',
+                          color: 'var(--md-sys-color-on-surface)',
+                          borderColor: 'var(--arc-border-subtle)',
                         }
                   }
                 >
@@ -244,7 +236,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                     style={{
                       backgroundColor: preset.seedHex,
                       borderRadius: isSelected ? '10px' : '9999px',
-                      color: '#0A0D12',
+                      color: pickReadableInk(preset.seedHex),
                     }}
                   >
                     {isSelected && <Check className="h-4 w-4 stroke-[3]" aria-hidden="true" />}
@@ -261,11 +253,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           </div>
 
           <div
-            className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl p-3 border"
-            style={{
-              backgroundColor: tokens.surfaceContainer,
-              borderColor: tokens.outlineVariant,
-            }}
+            className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl p-3 border bg-[var(--arc-surface-inset)] border-[var(--arc-border-subtle)]"
           >
             <label htmlFor="arctune-color-picker" className="text-xs font-medium">
               {t.settingsModal.customColor}
@@ -287,20 +275,15 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               value={hexValue}
               onChange={(event) => handleHexSubmit(event.target.value)}
               onBlur={() => setEditingHex(null)}
-              placeholder="#10B981"
+              placeholder={DEFAULT_SEED_COLOR}
               maxLength={7}
-              className="min-h-10 flex-1 min-w-[110px] rounded-xl px-3 py-1.5 font-mono text-xs border"
-              style={{
-                backgroundColor: tokens.surfaceContainerLowest,
-                color: tokens.onSurface,
-                borderColor: tokens.outline,
-              }}
+              className="min-h-10 flex-1 min-w-[110px] rounded-xl px-3 py-1.5 font-mono text-xs border bg-[var(--arc-input-bg)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
             />
           </div>
         </section>
 
         <section className="mt-5 space-y-2.5">
-          <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
+          <span className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.paletteCharacter}
           </span>
           <div className="grid grid-cols-3 gap-2">
@@ -316,14 +299,14 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   style={
                     active
                       ? {
-                          backgroundColor: tokens.tertiaryContainer,
-                          color: tokens.onTertiaryContainer,
-                          borderColor: tokens.tertiary,
+                          backgroundColor: tokens.primaryContainer,
+                          color: tokens.onPrimaryContainer,
+                          borderColor: tokens.primary,
                         }
                       : {
-                          backgroundColor: tokens.surfaceContainer,
-                          color: tokens.onSurface,
-                          borderColor: tokens.outlineVariant,
+                          backgroundColor: 'var(--arc-surface-inset)',
+                          color: 'var(--md-sys-color-on-surface)',
+                          borderColor: 'var(--arc-border-subtle)',
                         }
                   }
                 >
@@ -336,13 +319,9 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
         </section>
 
         <div
-          className="mt-5 rounded-2xl p-3 border"
-          style={{
-            backgroundColor: tokens.surfaceContainerLow,
-            borderColor: tokens.outlineVariant,
-          }}
+          className="mt-5 rounded-2xl p-3 border bg-[var(--arc-surface-inset)] border-[var(--arc-border-subtle)]"
         >
-          <span className="block text-[11px] font-medium mb-2" style={{ color: tokens.onSurfaceVariant }}>
+          <span className="block text-[11px] font-medium mb-2 text-[var(--arc-text-secondary)]">
             {t.settingsModal.previewTitle}
           </span>
           <div className="grid grid-cols-4 gap-2 text-[11px] font-semibold text-center">

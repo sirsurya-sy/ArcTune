@@ -37,12 +37,12 @@ export function NowPlayingWorkspace({
         aria-label={t.player.panelAria}
         className="hidden xl:flex xl:w-80 xl:shrink-0 xl:flex-col border-l border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] p-5 m3-surface-transition space-y-5"
       >
-        <div className="rounded-[20px] p-5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] text-center space-y-2.5">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]">
+        <div className="rounded-[20px] p-5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] text-center space-y-2.5">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]">
             <Disc3 className="h-5 w-5" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold">{t.player.nothingPlayingTitle}</p>
-          <p className="text-xs leading-relaxed text-[var(--arc-text-muted)]">
+          <p className="text-xs leading-relaxed text-[var(--arc-text-secondary)]">
             {t.player.nothingPlayingBody}
           </p>
         </div>
@@ -68,7 +68,7 @@ export function NowPlayingWorkspace({
               type="button"
               onClick={onCloseSheet}
               aria-label={t.player.closeNowPlaying}
-              className="m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)]"
+              className="m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)]"
             >
               <ChevronDown className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -122,9 +122,9 @@ export function NowPlayingWorkspace({
               <button
                 type="button"
                 onClick={onOpenSheet}
-                className="m3-state-layer inline-flex self-start min-h-10 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                className="m3-state-layer inline-flex self-start min-h-10 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
               >
-                <ListMusic className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" aria-hidden="true" />
+                <ListMusic className="h-3.5 w-3.5 text-[var(--arc-accent-text)]" aria-hidden="true" />
                 <span>{t.queue.mobileButton(queue.length)}</span>
               </button>
             )}
@@ -140,9 +140,9 @@ export function NowPlayingWorkspace({
         }
       >
         {currentTrack && (
-          <div className="rounded-[20px] p-3.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-1.5">
+          <div className="rounded-[20px] p-3.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-1.5">
             <p className="line-clamp-2 text-sm font-semibold leading-snug">{currentTrack.title}</p>
-            <p className="truncate text-xs text-[var(--arc-text-muted)]">
+            <p className="truncate text-xs text-[var(--arc-text-secondary)]">
               {currentTrack.channelTitle}
             </p>
           </div>

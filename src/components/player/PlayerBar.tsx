@@ -108,7 +108,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
       {notice && (
         <div
           role="status"
-          className="arc-toast-enter fixed bottom-[142px] left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm lg:bottom-24 lg:left-[264px] lg:right-auto z-50 flex items-start justify-between gap-3 rounded-2xl p-3.5 shadow-xl border bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
+          className="arc-toast-enter fixed bottom-[142px] left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm lg:bottom-24 lg:left-[264px] lg:right-auto z-50 flex items-start justify-between gap-3 rounded-2xl p-3.5 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)]"
         >
           <div className="space-y-1 text-xs">
             <p className="font-semibold">{notice.message}</p>
@@ -117,7 +117,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 href={notice.youtubeUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold underline text-[var(--md-sys-color-primary)]"
+                className="inline-flex items-center gap-1 font-semibold underline text-[var(--arc-accent-text)]"
               >
                 <span>{t.player.openOnYoutube}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -128,7 +128,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
             type="button"
             onClick={dismissNotice}
             aria-label={t.player.dismissNotice}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -154,7 +154,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold leading-snug">{currentTrack.title}</p>
-                <p className="truncate text-xs text-[var(--arc-text-muted)]">
+                <p className="truncate text-xs text-[var(--arc-text-secondary)]">
                   {isBuffering ? t.player.loading : currentTrack.channelTitle}
                 </p>
               </div>
@@ -228,7 +228,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 aria-pressed={shuffle}
                 className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
                   shuffle
-                    ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]'
+                    ? 'bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]'
                     : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
@@ -241,7 +241,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 aria-label={t.player.repeatLabel(repeat)}
                 className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
                   repeat !== 'off'
-                    ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]'
+                    ? 'bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]'
                     : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
@@ -281,7 +281,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   type="button"
                   onClick={onOpenSheet}
                   aria-label={t.player.openQueuePanel}
-                  className="xl:hidden m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                  className="xl:hidden m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
                 >
                   <ListMusic className="h-4 w-4" aria-hidden="true" />
                   <ChevronUp className="sr-only" aria-hidden="true" />

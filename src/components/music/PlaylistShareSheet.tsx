@@ -57,7 +57,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="arc-modal-enter w-full max-w-lg rounded-[24px] p-6 border shadow-2xl bg-[var(--arc-card-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] space-y-4"
+        className="arc-modal-enter w-full max-w-lg rounded-[24px] p-6 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)] space-y-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -68,7 +68,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
               <h2 id={headingId} className="text-lg font-bold">
                 {t.shareModal.title}
               </h2>
-              <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
+              <p className="text-xs text-[var(--arc-text-secondary)]">
                 {playlist.name} ({t.library.songsCount(playlist.tracks.length)})
               </p>
             </div>
@@ -79,13 +79,13 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
             type="button"
             onClick={onClose}
             aria-label={t.shareModal.closeAria}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="text-xs text-[var(--arc-text-muted)]">{t.shareModal.info}</p>
+        <p className="text-xs text-[var(--arc-text-secondary)]">{t.shareModal.info}</p>
 
         {encoded.exceedsSafeLength && (
           <div

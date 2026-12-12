@@ -52,7 +52,10 @@ test.describe('ArcTune real-browser verification', () => {
 
     // Long manual horizontal drag must advance one slide cleanly without shifting cards outside stage bounds
     const spotlightCenter = page.locator('[data-spotlight-active="true"]');
+    await expect(spotlightCenter.locator('img')).toHaveAttribute('alt', firstBannerTitle!);
+    const stageBox = await page.locator('[data-spotlight-active="true"]').locator('..').boundingBox();
     const spotBox = await spotlightCenter.boundingBox();
+    expect(stageBox).not.toBeNull();
     expect(spotBox).not.toBeNull();
     await page.mouse.move(spotBox!.x + spotBox!.width / 2, spotBox!.y + spotBox!.height / 2);
     await page.mouse.down();
@@ -61,7 +64,10 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(spotlightCenter.locator('img')).toHaveAttribute('alt', secondBannerTitle!);
     await expect(async () => {
       const afterDragCenter = await page.locator('[data-spotlight-active="true"]').boundingBox();
-      expect(Math.abs((afterDragCenter?.x ?? 0) - spotBox!.x)).toBeLessThan(4);
+      expect(afterDragCenter).not.toBeNull();
+      const cardCenterX = afterDragCenter!.x + afterDragCenter!.width / 2;
+      const stageCenterX = stageBox!.x + stageBox!.width / 2;
+      expect(Math.abs(cardCenterX - stageCenterX)).toBeLessThan(4);
     }).toPass({ timeout: 2000 });
     await page.getByRole('button', { name: 'Previous highlight' }).click();
 

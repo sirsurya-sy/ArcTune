@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div
               role="group"
               aria-label={t.header.languageLabel}
-              className="inline-flex rounded-full p-0.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
+              className="inline-flex rounded-full p-0.5 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
             >
               {(['en', 'id'] as const).map((code) => {
                 const active = lang === code;
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     className={`min-h-8 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
                       active
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                        : 'text-[var(--arc-text-muted)]'
+                        : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
                     }`}
                   >
                     {code.toUpperCase()}
@@ -88,9 +88,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setIsSettingsOpen(true)}
               aria-label={t.header.settingsButtonLabel}
-              className="m3-spring m3-state-layer flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+              className="m3-spring m3-state-layer flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
             >
-              <Settings className="h-4 w-4 text-[var(--md-sys-color-primary)]" aria-hidden="true" />
+              <Settings className="h-4 w-4 text-[var(--arc-accent-text)]" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">{t.header.mobileSettingsLabel}</span>
             </button>
           </div>
@@ -125,12 +125,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                           className={`m3-spring m3-state-layer flex min-h-11 items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
                             active
                               ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                              : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-card)]/60'
+                              : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                           }`}
                         >
                           <Icon
                             className={`h-[18px] w-[18px] shrink-0 ${
-                              active ? 'text-[var(--md-sys-color-primary)]' : ''
+                              active ? 'text-[var(--arc-accent-text)]' : ''
                             }`}
                             aria-hidden="true"
                           />
@@ -149,12 +149,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                       className={`m3-spring m3-state-layer flex flex-1 min-h-11 items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
                         libraryActive
                           ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                          : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-card)]/60'
+                          : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                       }`}
                     >
                       <ListMusic
                         className={`h-[18px] w-[18px] shrink-0 ${
-                          libraryActive ? 'text-[var(--md-sys-color-primary)]' : ''
+                          libraryActive ? 'text-[var(--arc-accent-text)]' : ''
                         }`}
                         aria-hidden="true"
                       />
@@ -167,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         onClick={() => setPlaylistsExpanded((prev) => !prev)}
                         aria-expanded={playlistsExpanded}
                         aria-label={playlistsExpanded ? t.nav.collapsePlaylists : t.nav.openPlaylists}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-card)]/60"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]"
                       >
                         {playlistsExpanded ? (
                           <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -192,11 +192,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                             className={`flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs transition-colors ${
                               plActive
                                 ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                                : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-card)]/50'
+                                : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                             }`}
                           >
                             {cover ? (
-                              <span className="h-5 w-5 shrink-0 overflow-hidden rounded-md bg-[var(--arc-card-elevated)]">
+                              <span className="h-5 w-5 shrink-0 overflow-hidden rounded-md bg-[var(--arc-surface-secondary)]">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={cover}
@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                               </span>
                             ) : (
                               <span
-                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--arc-card-elevated)] text-[11px] font-bold"
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)] text-[11px] font-bold"
                                 aria-hidden="true"
                               >
                                 ♪
@@ -229,7 +229,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
                 aria-label={t.header.settingsButtonLabel}
-                className="m3-spring m3-state-layer w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 min-h-11 text-left text-sm font-medium text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-card)]"
+                className="m3-spring m3-state-layer w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 min-h-11 text-left text-sm font-medium text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]"
               >
                 <Settings className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                 <span>{t.nav.settings}</span>
@@ -246,7 +246,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <div
                     role="group"
                     aria-label={t.header.languageLabel}
-                    className="hidden lg:inline-flex items-center rounded-full p-1 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] shrink-0"
+                    className="hidden lg:inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] shrink-0"
                   >
                     {(['en', 'id'] as const).map((code) => {
                       const active = lang === code;
@@ -259,7 +259,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           className={`m3-spring min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors ${
                             active
                               ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                              : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+                              : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
                           }`}
                         >
                           {code.toUpperCase()}
@@ -315,15 +315,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span
                 className={`m3-spring flex h-8 w-14 items-center justify-center rounded-full ${
                   active
-                    ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]'
-                    : 'text-[var(--arc-text-muted)]'
+                    ? 'bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]'
+                    : 'text-[var(--arc-text-secondary)]'
                 }`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span
                 className={`truncate max-w-full px-1 ${
-                  active ? 'text-[var(--md-sys-color-on-surface)]' : 'text-[var(--arc-text-muted)]'
+                  active ? 'text-[var(--md-sys-color-on-surface)]' : 'text-[var(--arc-text-secondary)]'
                 }`}
               >
                 {item.label}

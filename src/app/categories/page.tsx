@@ -41,14 +41,14 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
+      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
-              <LayoutGrid className="h-5 w-5 text-[var(--md-sys-color-primary)]" aria-hidden="true" />
+              <LayoutGrid className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.categories.title}</h1>
             </div>
-            <p className="text-xs sm:text-sm text-[var(--arc-text-muted)]">{t.categories.subtitle}</p>
+            <p className="text-xs sm:text-sm text-[var(--arc-text-secondary)]">{t.categories.subtitle}</p>
           </div>
 
           {player && filteredTracks.length > 0 && (
@@ -79,7 +79,7 @@ export default function CategoriesPage() {
                 className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                    : 'bg-[var(--arc-card-elevated)] text-[var(--arc-text-muted)] border-[var(--arc-border-subtle)] hover:text-[var(--md-sys-color-on-surface)]'
+                    : 'bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-surface-secondary-hover)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
                 {tab.label}
@@ -90,7 +90,7 @@ export default function CategoriesPage() {
       </section>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-[var(--arc-text-muted)]">
+        <p className="text-xs font-semibold text-[var(--arc-text-secondary)]">
           {t.categories.trackCount(filteredTracks.length)}
         </p>
       </div>

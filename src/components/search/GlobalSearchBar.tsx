@@ -268,11 +268,11 @@ export function GlobalSearchBar() {
           id="instant-search-preview"
           role="region"
           aria-label={t.search.previewLabel}
-          className="arc-modal-enter absolute left-0 right-0 top-[calc(100%+8px)] z-40 rounded-[22px] border border-[var(--arc-border-strong)] bg-[var(--arc-card-elevated)] shadow-xl overflow-hidden"
+          className="arc-modal-enter absolute left-0 right-0 top-[calc(100%+8px)] z-40 rounded-[22px] border border-[var(--arc-border-strong)] bg-[var(--arc-surface-elevated)] [box-shadow:var(--arc-shadow-elevated)] overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)]/80">
-            <span className="flex items-center gap-2 text-xs font-semibold text-[var(--arc-text-muted)]">
-              {urlKind && <Link2 className="h-3.5 w-3.5 text-[var(--md-sys-color-primary)]" aria-hidden="true" />}
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)]">
+            <span className="flex items-center gap-2 text-xs font-semibold text-[var(--arc-text-secondary)]">
+              {urlKind && <Link2 className="h-3.5 w-3.5 text-[var(--arc-accent-text)]" aria-hidden="true" />}
               {urlKind === 'playlist'
                 ? t.search.urlPlaylistReady
                 : urlKind === 'video'
@@ -282,7 +282,7 @@ export function GlobalSearchBar() {
                     : t.search.resultsHeader}
             </span>
             <div className="flex items-center gap-2">
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--md-sys-color-primary)]" aria-hidden="true" />}
+              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--arc-accent-text)]" aria-hidden="true" />}
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
@@ -307,7 +307,7 @@ export function GlobalSearchBar() {
                 {Array.from({ length: 3 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="h-16 rounded-2xl bg-[var(--arc-card)] animate-pulse border border-[var(--arc-border-subtle)]"
+                    className="h-16 rounded-2xl bg-[var(--arc-surface-inset)] animate-pulse border border-[var(--arc-border-subtle)]"
                   />
                 ))}
               </div>

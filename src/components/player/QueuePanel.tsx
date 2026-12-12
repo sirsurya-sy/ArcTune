@@ -21,7 +21,7 @@ export function QueuePanel() {
     return (
       <div
         role="status"
-        className="rounded-[20px] p-4 text-center text-xs bg-[var(--arc-card)] text-[var(--arc-text-muted)] border border-[var(--arc-border-subtle)] leading-relaxed"
+        className="rounded-[20px] p-4 text-center text-xs bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] leading-relaxed"
       >
         {t.queue.empty}
       </div>
@@ -31,7 +31,7 @@ export function QueuePanel() {
   return (
     <div className="flex flex-col min-h-0 flex-1 space-y-2.5">
       <div className="flex items-center justify-between px-1">
-        <span className="text-xs font-semibold tracking-wide text-[var(--arc-text-muted)]">
+        <span className="text-xs font-semibold tracking-wide text-[var(--arc-text-secondary)]">
           {t.queue.heading(queue.length)}
         </span>
         <button
@@ -52,8 +52,8 @@ export function QueuePanel() {
               key={`${track.id}-${idx}`}
               className={`flex items-center gap-2 rounded-2xl p-1.5 border transition-colors ${
                 active
-                  ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] border-[var(--md-sys-color-primary)]/40'
-                  : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-transparent hover:border-[var(--arc-border-subtle)]'
+                  ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-accent-border)]'
+                  : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]'
               }`}
             >
               <button
@@ -66,7 +66,7 @@ export function QueuePanel() {
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-mono ${
                     active
                       ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                      : 'bg-[var(--arc-card-elevated)] text-[var(--arc-text-muted)]'
+                      : 'bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)]'
                   }`}
                 >
                   {active && isPlaying ? (
@@ -83,7 +83,7 @@ export function QueuePanel() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold">{track.title}</span>
-                  <span className="block truncate text-[11px] text-[var(--arc-text-muted)]">
+                  <span className="block truncate text-[11px] text-[var(--arc-text-secondary)]">
                     {track.channelTitle}
                     {track.durationSec > 0 ? ` · ${formatDuration(track.durationSec)}` : ''}
                   </span>

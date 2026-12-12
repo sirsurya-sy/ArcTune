@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_SEED_COLOR,
   THEME_PRESETS,
   computeContrastRatio,
   generateM3Tokens,
@@ -32,7 +33,7 @@ describe('m3Theme engine', () => {
     expect(cyan.primaryContainer).not.toBe(coral.primaryContainer);
   });
 
-  it('meets WCAG AA 4.5:1 contrast for primary and surface text pairs across all presets in dark and light modes', () => {
+  it('meets WCAG AA 4.5:1 contrast for primary, secondary, muted, and surface text pairs across all presets in dark and light modes', () => {
     for (const preset of THEME_PRESETS) {
       for (const mode of ['dark', 'light'] as const) {
         const tokens = generateM3Tokens(preset.seedHex, mode, 'tonal');
@@ -47,16 +48,51 @@ describe('m3Theme engine', () => {
         expect(
           computeContrastRatio(tokens.onSurfaceVariant, tokens.surfaceContainer),
         ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          computeContrastRatio(tokens.onSurfaceVariant, tokens.surfaceContainerHighest),
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          computeContrastRatio(tokens.accentText, tokens.surfaceContainerLow),
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          computeContrastRatio(tokens.accentText, tokens.surfaceContainerHigh),
+        ).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
 
-  it('maps tokens to --md-sys-color-* CSS variables', () => {
+  it('uses ARC Tune gold and neutral surface tokens cleanly by default', () => {
+    const dark = generateM3Tokens(DEFAULT_SEED_COLOR, 'dark', 'tonal');
+    const light = generateM3Tokens(DEFAULT_SEED_COLOR, 'light', 'tonal');
+
+    expect(dark.primary).toBe('#E2C45B');
+    expect(dark.background).toBe('#0C1013');
+    expect(dark.surfaceContainerLow).toBe('#151B21');
+    expect(dark.surfaceContainer).toBe('#1B222A');
+    expect(dark.surfaceContainerHigh).toBe('#252E37');
+    expect(dark.onSurface).toBe('#F5F6F7');
+    expect(dark.onSurfaceVariant).toBe('#B5BEC8');
+
+    expect(light.primary).toBe('#B18D19');
+    expect(light.background).toBe('#F5F6F7');
+    expect(light.surfaceContainerLow).toBe('#EBEEF0');
+    expect(light.surfaceContainer).toBe('#FFFFFF');
+    expect(light.surfaceContainerHighest).toBe('#E5E9EC');
+    expect(light.outlineVariant).toBe('#D9E0E5');
+    expect(light.onSurface).toBe('#17212A');
+    expect(light.onSurfaceVariant).toBe('#52606D');
+
+    expect(computeContrastRatio('#5B6975', light.surfaceContainerHighest)).toBeGreaterThanOrEqual(4.5);
+    expect(computeContrastRatio('#8D98A3', dark.surfaceContainerHigh)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('maps tokens to --md-sys-color-* and --arc-accent-text CSS variables', () => {
     const tokens = generateM3Tokens('#7C4DFF', 'dark', 'vibrant');
     const vars = tokensToCssVars(tokens);
 
     expect(vars['--md-sys-color-primary']).toBe(tokens.primary);
     expect(vars['--md-sys-color-surface-container-highest']).toBe(tokens.surfaceContainerHighest);
     expect(vars['--md-sys-color-on-primary-container']).toBe(tokens.onPrimaryContainer);
+    expect(vars['--arc-accent-text']).toBe(tokens.accentText);
   });
 });

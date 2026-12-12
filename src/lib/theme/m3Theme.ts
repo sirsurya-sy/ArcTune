@@ -53,11 +53,13 @@ export interface M3ColorTokens {
   inverseSurface: string;
   inverseOnSurface: string;
   inversePrimary: string;
+  accentText: string;
 }
 
-export const DEFAULT_SEED_COLOR = '#10B981';
+export const DEFAULT_SEED_COLOR = '#B18D19';
 
 export const THEME_PRESETS: readonly ThemePreset[] = [
+  { id: 'arctune-gold', name: 'ARC Tune Gold', seedHex: '#B18D19', tagline: 'Emas khas yang elegan' },
   { id: 'emerald-pulse', name: 'Emerald Pulse', seedHex: '#10B981', tagline: 'Modern & ritmis' },
   { id: 'cyan-wave', name: 'Oceanic Cyan', seedHex: '#00B8D4', tagline: 'Segar & jernih' },
   { id: 'violet-groove', name: 'Violet Groove', seedHex: '#7C4DFF', tagline: 'Malam & ritmis' },
@@ -78,16 +80,134 @@ export function normalizeHexColor(input: string, fallback = DEFAULT_SEED_COLOR):
   return `#${cleaned.toUpperCase()}`;
 }
 
-/** Generate complete Material Design 3 color tokens from a seed hex color. */
+const LIGHT_NEUTRAL_SURFACES = {
+  background: '#F5F6F7',
+  onBackground: '#17212A',
+  surface: '#F5F6F7',
+  surfaceDim: '#E5E9EC',
+  surfaceBright: '#FFFFFF',
+  surfaceContainerLowest: '#FFFFFF',
+  surfaceContainerLow: '#EBEEF0',
+  surfaceContainer: '#FFFFFF',
+  surfaceContainerHigh: '#FFFFFF',
+  surfaceContainerHighest: '#E5E9EC',
+  onSurface: '#17212A',
+  onSurfaceVariant: '#52606D',
+  outline: '#5B6975',
+  outlineVariant: '#D9E0E5',
+  inverseSurface: '#151B21',
+  inverseOnSurface: '#F5F6F7',
+} as const;
+
+const DARK_NEUTRAL_SURFACES = {
+  background: '#0C1013',
+  onBackground: '#F5F6F7',
+  surface: '#0C1013',
+  surfaceDim: '#080B0E',
+  surfaceBright: '#252E37',
+  surfaceContainerLowest: '#0C1013',
+  surfaceContainerLow: '#151B21',
+  surfaceContainer: '#1B222A',
+  surfaceContainerHigh: '#252E37',
+  surfaceContainerHighest: '#2D3843',
+  onSurface: '#F5F6F7',
+  onSurfaceVariant: '#B5BEC8',
+  outline: '#8D98A3',
+  outlineVariant: '#2B353F',
+  inverseSurface: '#F5F6F7',
+  inverseOnSurface: '#17212A',
+} as const;
+
+/** Pick high-contrast ink (#17212A vs #FFFFFF) for solid buttons and swatch badges. */
+export function pickReadableInk(backgroundHex: string): string {
+  const darkRatio = computeContrastRatio('#17212A', backgroundHex);
+  const lightRatio = computeContrastRatio('#FFFFFF', backgroundHex);
+  return darkRatio >= lightRatio ? '#17212A' : '#FFFFFF';
+}
+
+function ensureAccessibleAccentText(accentHex: string, mode: ThemeMode): string {
+  const referenceBg = mode === 'dark' ? DARK_NEUTRAL_SURFACES.surfaceContainerHigh : LIGHT_NEUTRAL_SURFACES.surfaceContainerLow;
+  if (computeContrastRatio(accentHex, referenceBg) >= 4.6) {
+    return normalizeHexColor(accentHex);
+  }
+  const sourceHct = Hct.fromInt(argbFromHex(accentHex));
+  let tone = Math.round(sourceHct.tone);
+  for (let step = 0; step < 90; step++) {
+    tone = mode === 'dark' ? Math.min(96, tone + 2) : Math.max(12, tone - 2);
+    const candidate = hexFromArgb(Hct.from(sourceHct.hue, sourceHct.chroma, tone).toInt()).toUpperCase();
+    if (computeContrastRatio(candidate, referenceBg) >= 4.6) {
+      return candidate;
+    }
+    if ((mode === 'dark' && tone >= 96) || (mode === 'light' && tone <= 12)) {
+      return candidate;
+    }
+  }
+  return mode === 'dark' ? '#E2C45B' : '#7D6109';
+}
+
+/** Generate complete semantic and Material Design 3 color tokens from a seed hex color. */
 export function generateM3Tokens(
   seedHex: string,
   mode: ThemeMode,
   variant: ThemeVariant = 'tonal',
 ): M3ColorTokens {
   const safeHex = normalizeHexColor(seedHex);
-  const hct = Hct.fromInt(argbFromHex(safeHex));
   const isDark = mode === 'dark';
+  const neutral = isDark ? DARK_NEUTRAL_SURFACES : LIGHT_NEUTRAL_SURFACES;
 
+  if (safeHex === DEFAULT_SEED_COLOR) {
+    if (isDark) {
+      const darkGoldPrimary = variant === 'vibrant' ? '#ECCF68' : '#E2C45B';
+      const darkGoldContainer = variant === 'expressive' ? '#36311E' : '#2F2C20';
+      return {
+        primary: darkGoldPrimary,
+        onPrimary: '#14191F',
+        primaryContainer: darkGoldContainer,
+        onPrimaryContainer: '#F5F6F7',
+        secondary: '#D4BA60',
+        onSecondary: '#14191F',
+        secondaryContainer: '#2A281F',
+        onSecondaryContainer: '#F2E5B5',
+        tertiary: '#C4A84E',
+        onTertiary: '#14191F',
+        tertiaryContainer: '#332F21',
+        onTertiaryContainer: '#F5F6F7',
+        error: '#F28B82',
+        onError: '#2A0908',
+        errorContainer: '#5C1B1A',
+        onErrorContainer: '#FFDAD6',
+        ...neutral,
+        inversePrimary: '#B18D19',
+        accentText: darkGoldPrimary,
+      };
+    }
+
+    const lightGoldPrimary = '#B18D19';
+    const lightGoldContainer = variant === 'vibrant' ? '#F3E6BC' : '#F4ECCF';
+    return {
+      primary: lightGoldPrimary,
+      onPrimary: '#17212A',
+      primaryContainer: lightGoldContainer,
+      onPrimaryContainer: '#17212A',
+      secondary: '#8C6F10',
+      onSecondary: '#FFFFFF',
+      secondaryContainer: '#EFE6C6',
+      onSecondaryContainer: '#17212A',
+      tertiary: '#7B610D',
+      onTertiary: '#FFFFFF',
+      tertiaryContainer: '#EAE0BE',
+      onTertiaryContainer: '#17212A',
+      error: '#BA1A1A',
+      onError: '#FFFFFF',
+      errorContainer: '#FFDAD6',
+      onErrorContainer: '#410002',
+      ...neutral,
+      inversePrimary: '#E2C45B',
+      accentText: ensureAccessibleAccentText(lightGoldPrimary, 'light'),
+    };
+  }
+
+  const hct = Hct.fromInt(argbFromHex(safeHex));
   const scheme =
     variant === 'expressive'
       ? new SchemeExpressive(hct, isDark, 0.0)
@@ -98,11 +218,16 @@ export function generateM3Tokens(
   const pick = (colorFn: () => { getArgb: (s: typeof scheme) => number }) =>
     hexFromArgb(colorFn().getArgb(scheme)).toUpperCase();
 
+  const primary = pick(() => mdc.primary());
+  const onPrimary = pick(() => mdc.onPrimary());
+  const primaryContainer = pick(() => mdc.primaryContainer());
+  const onPrimaryContainer = pick(() => mdc.onPrimaryContainer());
+
   return {
-    primary: pick(() => mdc.primary()),
-    onPrimary: pick(() => mdc.onPrimary()),
-    primaryContainer: pick(() => mdc.primaryContainer()),
-    onPrimaryContainer: pick(() => mdc.onPrimaryContainer()),
+    primary,
+    onPrimary,
+    primaryContainer,
+    onPrimaryContainer,
     secondary: pick(() => mdc.secondary()),
     onSecondary: pick(() => mdc.onSecondary()),
     secondaryContainer: pick(() => mdc.secondaryContainer()),
@@ -115,23 +240,9 @@ export function generateM3Tokens(
     onError: pick(() => mdc.onError()),
     errorContainer: pick(() => mdc.errorContainer()),
     onErrorContainer: pick(() => mdc.onErrorContainer()),
-    background: pick(() => mdc.background()),
-    onBackground: pick(() => mdc.onBackground()),
-    surface: pick(() => mdc.surface()),
-    surfaceDim: pick(() => mdc.surfaceDim()),
-    surfaceBright: pick(() => mdc.surfaceBright()),
-    surfaceContainerLowest: pick(() => mdc.surfaceContainerLowest()),
-    surfaceContainerLow: pick(() => mdc.surfaceContainerLow()),
-    surfaceContainer: pick(() => mdc.surfaceContainer()),
-    surfaceContainerHigh: pick(() => mdc.surfaceContainerHigh()),
-    surfaceContainerHighest: pick(() => mdc.surfaceContainerHighest()),
-    onSurface: pick(() => mdc.onSurface()),
-    onSurfaceVariant: pick(() => mdc.onSurfaceVariant()),
-    outline: pick(() => mdc.outline()),
-    outlineVariant: pick(() => mdc.outlineVariant()),
-    inverseSurface: pick(() => mdc.inverseSurface()),
-    inverseOnSurface: pick(() => mdc.inverseOnSurface()),
+    ...neutral,
     inversePrimary: pick(() => mdc.inversePrimary()),
+    accentText: ensureAccessibleAccentText(primary, mode),
   };
 }
 
@@ -171,6 +282,7 @@ export function tokensToCssVars(tokens: M3ColorTokens): Record<string, string> {
     '--md-sys-color-inverse-surface': tokens.inverseSurface,
     '--md-sys-color-inverse-on-surface': tokens.inverseOnSurface,
     '--md-sys-color-inverse-primary': tokens.inversePrimary,
+    '--arc-accent-text': tokens.accentText,
   };
 }
 

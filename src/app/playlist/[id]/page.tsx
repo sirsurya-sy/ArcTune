@@ -65,13 +65,13 @@ export default function PlaylistDetailPage() {
     <div className="space-y-6">
       <Link
         href="/library"
-        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
+        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t.playlistDetail.backToLibrary}
       </Link>
 
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition space-y-4">
+      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition space-y-4">
         {isRenaming ? (
           <form onSubmit={handleRenameSubmit} className="flex flex-wrap items-center gap-2">
             <label htmlFor="rename-playlist-input" className="sr-only">
@@ -97,7 +97,7 @@ export default function PlaylistDetailPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{playlist.name}</h1>
-              <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
+              <p className="mt-1 text-xs text-[var(--arc-text-secondary)]">
                 {t.library.songsCount(playlist.tracks.length)}
               </p>
             </div>
@@ -118,7 +118,7 @@ export default function PlaylistDetailPage() {
                 onClick={() => setIsShareOpen(true)}
                 disabled={playlist.tracks.length === 0}
                 aria-label={t.playlistDetail.shareAria}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] disabled:opacity-50"
+                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] disabled:opacity-50"
               >
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.playlistDetail.share}
@@ -130,7 +130,7 @@ export default function PlaylistDetailPage() {
                   setIsRenaming(true);
                 }}
                 aria-label={t.playlistDetail.renameAria}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.playlistDetail.rename}

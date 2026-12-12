@@ -34,8 +34,8 @@ export function TrackRow({
     <div
       className={`m3-spring flex items-center gap-3 rounded-[18px] p-2.5 border transition-colors ${
         isActive
-          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--md-sys-color-primary)]/60'
-          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)]'
+          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--arc-accent-border)]'
+          : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-card)]'
       }`}
     >
       {typeof index === 'number' && (
@@ -59,7 +59,7 @@ export function TrackRow({
         <p className="truncate text-sm font-semibold">{track.title}</p>
         <p
           className={`truncate text-xs ${
-            isActive ? 'opacity-90' : 'text-[var(--arc-text-muted)]'
+            isActive ? 'opacity-90' : 'text-[var(--arc-text-secondary)]'
           }`}
         >
           {track.channelTitle}
@@ -85,7 +85,7 @@ export function TrackRow({
               isActive
                 ? 'text-[var(--md-sys-color-on-primary-container)]'
                 : isLiked
-                  ? 'text-[var(--md-sys-color-primary)]'
+                  ? 'text-[var(--arc-accent-text)]'
                   : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
             }`}
           >

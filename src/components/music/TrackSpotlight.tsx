@@ -175,7 +175,7 @@ export function TrackSpotlight({
                 isCenter
                   ? 'border-[var(--arc-border-strong)] cursor-grab active:cursor-grabbing'
                   : 'border-[var(--arc-border-subtle)] cursor-pointer hover:border-[var(--arc-border-strong)]'
-              } bg-[#101216]`}
+              } bg-[var(--arc-media-backdrop)]`}
               onClick={() => {
                 if (dragMovedRef.current || isCenter) return;
                 goTo(idx);
@@ -272,7 +272,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepPrev}
               aria-label={t.spotlight.previous}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-0 sm:left-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-0 sm:left-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -281,7 +281,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepNext}
               aria-label={t.spotlight.next}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-0 sm:right-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-0 sm:right-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>

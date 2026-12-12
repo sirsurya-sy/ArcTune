@@ -45,9 +45,9 @@ function SharedPlaylistContent() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
+      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{decoded.name}</h1>
-        <p className="mt-1.5 text-xs text-[var(--arc-text-muted)]">
+        <p className="mt-1.5 text-xs text-[var(--arc-text-secondary)]">
           {t.sharePage.subtitle(decoded.tracks.length)}
         </p>
 
@@ -67,7 +67,7 @@ function SharedPlaylistContent() {
             <button
               type="button"
               onClick={handleSaveToLibrary}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] active:scale-[0.98]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] active:scale-[0.98]"
             >
               <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
               {t.sharePage.saveToLibrary}
@@ -75,7 +75,7 @@ function SharedPlaylistContent() {
           ) : (
             <Link
               href={`/playlist/${encodeURIComponent(savedPlaylistId)}`}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border border-[var(--arc-accent-border)]"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
               {t.sharePage.savedOpenPlaylist}

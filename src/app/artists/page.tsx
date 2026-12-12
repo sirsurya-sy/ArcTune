@@ -43,15 +43,15 @@ export default function ArtistsPage() {
         <button
           type="button"
           onClick={() => setSelectedArtistKey(null)}
-          className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
+          className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t.artists.backToAllArtists}
         </button>
 
-        <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--arc-border-subtle)] bg-[var(--md-sys-color-surface-container-lowest)]">
+            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedArtist.coverUrl}
@@ -65,7 +65,7 @@ export default function ArtistsPage() {
               <h1 className="truncate text-2xl sm:text-3xl font-bold tracking-tight">
                 {selectedArtist.name}
               </h1>
-              <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
+              <p className="mt-1 text-xs text-[var(--arc-text-secondary)]">
                 {t.artists.songCount(selectedArtist.tracks.length)}
               </p>
             </div>
@@ -112,13 +112,13 @@ export default function ArtistsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition space-y-4">
+      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition space-y-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <Users className="h-5 w-5 text-[var(--md-sys-color-primary)]" aria-hidden="true" />
+            <Users className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.artists.title}</h1>
           </div>
-          <p className="text-xs sm:text-sm text-[var(--arc-text-muted)]">{t.artists.subtitle}</p>
+          <p className="text-xs sm:text-sm text-[var(--arc-text-secondary)]">{t.artists.subtitle}</p>
         </div>
 
         <div className="relative max-w-md">
@@ -132,7 +132,7 @@ export default function ArtistsPage() {
             onChange={(event) => setArtistFilter(event.target.value)}
             placeholder={t.artists.searchArtistPlaceholder}
             aria-label={t.artists.searchArtistPlaceholder}
-            className="min-h-11 w-full rounded-full pl-11 pr-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] focus:border-[var(--arc-border-strong)]"
+            className="min-h-11 w-full rounded-full pl-11 pr-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] focus:border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
           />
         </div>
       </section>
@@ -151,9 +151,9 @@ export default function ArtistsPage() {
               key={artist.key}
               type="button"
               onClick={() => setSelectedArtistKey(artist.key)}
-              className="arc-card-hover group flex items-center gap-3.5 rounded-[20px] p-3 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-elevated)] hover:border-[var(--arc-border-strong)]"
+              className="arc-card-hover group flex items-center gap-3.5 rounded-[20px] p-3 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]"
             >
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={artist.coverUrl}
@@ -165,7 +165,7 @@ export default function ArtistsPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{artist.name}</p>
-                <p className="mt-0.5 text-xs text-[var(--arc-text-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--arc-text-secondary)]">
                   {t.artists.songCount(artist.tracks.length)}
                 </p>
               </div>

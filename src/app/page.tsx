@@ -69,7 +69,7 @@ export default function HomePage() {
         </h1>
 
         <div
-          className="inline-flex self-start sm:self-auto rounded-full p-1 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
+          className="inline-flex self-start sm:self-auto rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
           role="group"
           aria-label={t.home.regionGroupLabel}
         >
@@ -87,7 +87,7 @@ export default function HomePage() {
                 className={`m3-spring flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-[0.98] ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                    : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
+                    : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
                 <Globe className="h-3.5 w-3.5" aria-hidden="true" />
@@ -125,7 +125,7 @@ export default function HomePage() {
                   className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border active:scale-[0.98] ${
                     selected
                       ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                      : 'bg-[var(--arc-card)] text-[var(--arc-text-muted)] border-[var(--arc-border-subtle)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                      : 'bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
                   }`}
                 >
                   {label}
@@ -153,11 +153,11 @@ export default function HomePage() {
             {Array.from({ length: 8 }).map((_, idx) => (
               <div
                 key={idx}
-                className="rounded-[22px] p-2.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] animate-pulse"
+                className="rounded-[22px] p-2.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] animate-pulse"
               >
-                <div className="aspect-square rounded-[16px] bg-[var(--arc-card-elevated)]" />
-                <div className="mt-3 h-4 w-4/5 rounded bg-[var(--arc-card-elevated)]" />
-                <div className="mt-2 h-3 w-1/2 rounded bg-[var(--arc-card-elevated)]" />
+                <div className="aspect-square rounded-[16px] bg-[var(--arc-surface-secondary)]" />
+                <div className="mt-3 h-4 w-4/5 rounded bg-[var(--arc-surface-secondary)]" />
+                <div className="mt-2 h-3 w-1/2 rounded bg-[var(--arc-surface-secondary)]" />
               </div>
             ))}
           </div>
