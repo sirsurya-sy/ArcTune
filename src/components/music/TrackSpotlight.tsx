@@ -103,7 +103,10 @@ export function TrackSpotlight({
         if (dragStartXRef.current !== null) finishDrag();
       }}
     >
-      <div className="relative flex items-center justify-center w-full max-w-4xl h-[240px] sm:h-[276px]">
+      <div
+        className="relative flex items-center justify-center w-full max-w-4xl h-[240px] sm:h-[276px]"
+        style={{ containerType: 'inline-size' }}
+      >
         {featured.map((track, idx) => {
           const delta = circularDelta(idx, safeIndex, len);
           const prevDelta = circularDelta(idx, safePrevIndex, len);
@@ -119,11 +122,17 @@ export function TrackSpotlight({
           const cardActive = activeTrackId === track.id;
           const cardPlaying = Boolean(cardActive && isPlaying);
 
-          // Responsive horizontal stage offsets + scale so side cards remain opaque and well spaced.
-          const scale = isCenter ? 1 : isNear ? 0.8 : 0.65;
-          const baseOffsetPx = isCenter ? 0 : isNear ? delta * 132 : delta * 116;
+          // Exact original cover proportions (276x268, ~214, ~176) and container-width spread with smooth swipe drag.
+          const scale = isCenter ? 1 : isNear ? 0.798 : 0.656;
+          const baseOffsetCss = isCenter
+            ? '0px'
+            : isNear
+              ? `calc(${delta} * clamp(148px, 23cqw, 200px))`
+              : `calc(${delta > 0 ? 1 : -1} * clamp(228px, 35cqw, 314px))`;
           const dragFactor = isCenter ? 0.85 : isNear ? 0.65 : 0.45;
-          const translatePx = baseOffsetPx + dragX * dragFactor;
+          const dragPx = dragX * dragFactor;
+          const translateXCss =
+            dragPx === 0 ? baseOffsetCss : `calc(${baseOffsetCss} + ${dragPx}px)`;
           const zIndex = isCenter ? 30 : isNear ? 20 : 10;
 
           const visibilityClasses = isCenter
@@ -145,7 +154,7 @@ export function TrackSpotlight({
               key={track.id}
               data-spotlight-active={isCenter ? 'true' : 'false'}
               style={{
-                transform: `translate3d(${translatePx}px, 0, 0) scale(${scale})`,
+                transform: `translate3d(${translateXCss}, 0, 0) scale(${scale})`,
                 zIndex,
                 opacity: 1,
                 transition:
