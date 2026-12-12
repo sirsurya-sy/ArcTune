@@ -14,17 +14,15 @@ export default function LikedSongsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Heart className="h-5 w-5 text-[var(--arc-accent-text)] fill-current" aria-hidden="true" />
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.likedPage.title}</h1>
-          </div>
-          <span className="text-xs font-semibold text-[var(--arc-text-secondary)]">
-            {t.library.songsCount(likedTracks.length)}
-          </span>
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <Heart className="h-5 w-5 text-[var(--arc-accent-text)] fill-current" aria-hidden="true" />
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.likedPage.title}</h1>
         </div>
-      </section>
+        <span className="text-xs font-semibold text-[var(--arc-text-secondary)]">
+          {t.library.songsCount(likedTracks.length)}
+        </span>
+      </header>
 
       <section className="space-y-2.5" aria-label={t.likedPage.listAria}>
         {likedTracks.length === 0 ? (

@@ -90,7 +90,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
         {encoded.exceedsSafeLength && (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-2xl p-3 text-xs bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
+            className="flex items-center justify-center gap-2.5 rounded-2xl p-3 text-center text-xs bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
           >
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{t.shareModal.tooLongWarning(encoded.shareUrl.length)}</span>

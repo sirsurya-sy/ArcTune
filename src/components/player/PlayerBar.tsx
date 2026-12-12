@@ -106,32 +106,34 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
   return (
     <>
       {notice && (
-        <div
-          role="status"
-          className="arc-toast-enter fixed bottom-[142px] left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm lg:bottom-24 lg:left-[264px] lg:right-auto z-50 flex items-start justify-between gap-3 rounded-2xl p-3.5 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)]"
-        >
-          <div className="space-y-1 text-xs">
-            <p className="font-semibold">{notice.message}</p>
-            {notice.youtubeUrl && (
-              <a
-                href={notice.youtubeUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold underline text-[var(--arc-accent-text)]"
-              >
-                <span>{t.player.openOnYoutube}</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={dismissNotice}
-            aria-label={t.player.dismissNotice}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]"
+        <div className="pointer-events-none fixed inset-x-4 bottom-[142px] lg:bottom-24 z-50 flex justify-center">
+          <div
+            role="status"
+            className="pointer-events-auto arc-toast-enter w-full max-w-md flex items-center justify-between gap-3 rounded-2xl p-3.5 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)]"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+            <div className="flex-1 text-center space-y-1 text-xs pl-8">
+              <p className="font-semibold">{notice.message}</p>
+              {notice.youtubeUrl && (
+                <a
+                  href={notice.youtubeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-1 font-semibold underline text-[var(--arc-accent-text)]"
+                >
+                  <span>{t.player.openOnYoutube}</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={dismissNotice}
+              aria-label={t.player.dismissNotice}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 

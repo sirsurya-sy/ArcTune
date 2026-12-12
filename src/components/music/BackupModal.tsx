@@ -128,7 +128,7 @@ function BackupModalContent({ onClose }: { onClose: () => void }) {
         {backupMessage && (
           <p
             role={backupMessage.kind === 'err' ? 'alert' : 'status'}
-            className={`rounded-2xl p-3 text-xs font-semibold ${
+            className={`rounded-2xl p-3 text-center text-xs font-semibold ${
               backupMessage.kind === 'err'
                 ? 'bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]'
                 : 'bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]'

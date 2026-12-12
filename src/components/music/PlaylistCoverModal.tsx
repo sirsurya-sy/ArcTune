@@ -261,7 +261,7 @@ function PlaylistCoverModalContent({
         {errorMsg && (
           <p
             role="alert"
-            className="rounded-2xl p-3 text-xs font-semibold bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
+            className="rounded-2xl p-3 text-center text-xs font-semibold bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
           >
             {errorMsg}
           </p>

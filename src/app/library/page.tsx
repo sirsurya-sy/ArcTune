@@ -24,9 +24,9 @@ export default function LibraryPage() {
   return (
     <div className="relative min-h-[calc(100dvh-15rem)] lg:min-h-[calc(100dvh-12.5rem)] flex flex-col justify-between gap-6">
       <div className="space-y-6">
-        <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
+        <header>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.library.title}</h1>
-        </section>
+        </header>
 
         <section className="space-y-4" aria-label={t.library.tabs.playlists(playlists.length)}>
           {playlists.length === 0 ? (

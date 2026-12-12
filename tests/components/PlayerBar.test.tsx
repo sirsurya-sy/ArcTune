@@ -191,6 +191,8 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     await waitFor(() => {
       expect(screen.getByTestId('active-track')).toHaveTextContent('Cartoon - On & On');
     });
-    expect(screen.getByRole('status')).toHaveTextContent(/cannot be embedded/i);
+    const toastNotice = screen.getByRole('status');
+    expect(toastNotice).toHaveTextContent(/cannot be embedded/i);
+    expect(toastNotice.parentElement?.className).toContain('justify-center');
   });
 });

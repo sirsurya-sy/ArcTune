@@ -49,7 +49,7 @@ export default function ArtistsPage() {
           {t.artists.backToAllArtists}
         </button>
 
-        <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -112,7 +112,7 @@ export default function ArtistsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition space-y-4">
+      <section className="space-y-4">
         <div className="flex items-center gap-2.5">
           <Users className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.artists.title}</h1>

@@ -77,7 +77,7 @@ export default function PlaylistDetailPage() {
         {t.playlistDetail.backToLibrary}
       </Link>
 
-      <section className="@container rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition space-y-4">
+      <section className="@container space-y-4">
         {isRenaming ? (
           <form onSubmit={handleRenameSubmit} className="flex flex-wrap items-center gap-2">
             <label htmlFor="rename-playlist-input" className="sr-only">

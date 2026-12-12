@@ -68,7 +68,7 @@ export function NowPlayingWorkspace({
       >
         {!hasPlayerStage ? (
           <div className="flex flex-1 min-h-0 w-full flex-col space-y-5 xl:w-[279px] xl:shrink-0">
-            <div className="rounded-[20px] p-5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] text-center space-y-2.5">
+            <div className="py-4 px-2 text-center space-y-2.5">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]">
                 <Disc3 className="h-5 w-5" aria-hidden="true" />
               </div>

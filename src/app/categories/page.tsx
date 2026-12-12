@@ -41,7 +41,7 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition">
+      <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <LayoutGrid className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
@@ -61,7 +61,7 @@ export default function CategoriesPage() {
         </div>
 
         <div
-          className="mt-5 flex flex-wrap gap-2"
+          className="flex flex-wrap gap-2"
           role="group"
           aria-label={t.home.filterGroupLabel}
         >
@@ -76,7 +76,7 @@ export default function CategoriesPage() {
                 className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                    : 'bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-surface-secondary-hover)] hover:text-[var(--md-sys-color-on-surface)]'
+                    : 'bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
                 }`}
               >
                 {tab.label}

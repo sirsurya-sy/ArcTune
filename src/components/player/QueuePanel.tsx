@@ -21,7 +21,7 @@ export function QueuePanel() {
     return (
       <div
         role="status"
-        className="rounded-[20px] p-4 text-center text-xs bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] leading-relaxed"
+        className="py-3 px-2 text-center text-xs text-[var(--arc-text-secondary)] leading-relaxed"
       >
         {t.queue.empty}
       </div>

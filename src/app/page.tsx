@@ -164,7 +164,7 @@ export default function HomePage() {
         ) : error ? (
           <div
             role="alert"
-            className="rounded-[22px] p-6 bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="rounded-[22px] p-6 bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] flex flex-col items-center justify-center text-center gap-4"
           >
             <div>
               <p className="text-sm font-bold">{t.home.loadErrorTitle}</p>

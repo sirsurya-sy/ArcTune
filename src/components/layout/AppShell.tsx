@@ -273,13 +273,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8"
             >
               <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
-                <div className="flex items-center gap-2.5 max-w-xl mx-auto w-full lg:max-w-none lg:grid lg:grid-cols-[minmax(8.5rem,1fr)_minmax(0,36rem)_minmax(8.5rem,1fr)] lg:items-center lg:gap-3">
+                <div
+                  className={`flex items-center gap-2.5 max-w-xl mx-auto w-full lg:max-w-none lg:grid lg:items-center lg:gap-3 ${
+                    isRightPanelOpen
+                      ? 'lg:grid-cols-[minmax(8.5rem,1fr)_minmax(0,36rem)_minmax(8.5rem,1fr)] xl:grid-cols-[auto_minmax(0,32rem)_1fr]'
+                      : 'lg:grid-cols-[minmax(8.5rem,1fr)_minmax(0,36rem)_minmax(8.5rem,1fr)]'
+                  }`}
+                >
                   <Link
                     href="/liked"
                     aria-label={t.header.likedSongsAria}
                     title={t.header.likedSongsAria}
                     aria-current={pathname === '/liked' ? 'page' : undefined}
-                    className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors lg:justify-self-end ${
+                    className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      isRightPanelOpen ? 'lg:justify-self-end xl:justify-self-start' : 'lg:justify-self-end'
+                    } ${
                       pathname === '/liked'
                         ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
                         : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'

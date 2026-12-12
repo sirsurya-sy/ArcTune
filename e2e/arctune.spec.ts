@@ -155,6 +155,25 @@ test.describe('ArcTune real-browser verification', () => {
     const firstPlayBtn = page.getByRole('button', { name: /^Play /i }).first();
     await firstPlayBtn.click();
     await page.getByTestId('desktop-right-panel-toggle').click();
+    await expect(page.locator('#arctune-right-panel')).toHaveAttribute('data-panel-state', 'expanded');
+    const mainOpenBox = await page.locator('main').boundingBox();
+    const likedOpenBox = await page.getByRole('link', { name: 'Liked songs' }).boundingBox();
+    const searchOpenBox = await page.locator('form[role="search"]').boundingBox();
+    expect(mainOpenBox).not.toBeNull();
+    expect(likedOpenBox).not.toBeNull();
+    expect(searchOpenBox).not.toBeNull();
+    expect(likedOpenBox!.x - mainOpenBox!.x).toBeLessThan(40);
+    expect(likedOpenBox!.x + likedOpenBox!.width).toBeLessThanOrEqual(searchOpenBox!.x);
+
+    // Adding a track to queue displays the PlayerBar toast centered horizontally
+    await page.getByRole('button', { name: /^Add .* to queue$/i }).first().click();
+    const toast = page.locator('div.fixed.flex.justify-center [role="status"]');
+    await expect(toast).toBeVisible();
+    const toastBox = await toast.boundingBox();
+    expect(toastBox).not.toBeNull();
+    expect(Math.abs(toastBox!.x + toastBox!.width / 2 - 1280 / 2)).toBeLessThan(6);
+    await toast.getByRole('button', { name: 'Dismiss notice' }).click();
+
     const playerContainer = page.getByTestId('youtube-player-frame-container');
     await expect(playerContainer).toBeVisible();
     const box = await playerContainer.boundingBox();
