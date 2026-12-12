@@ -31,13 +31,28 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(page.getByText(/Putar langsung tangga lagu YouTube/i)).toHaveCount(0);
 
     const firstBannerTitle = await page
-      .locator('.arc-spotlight-enter img')
+      .locator('[data-spotlight-active="true"] img')
       .getAttribute('alt');
     expect(firstBannerTitle).toBeTruthy();
 
+    // Side spotlight cards must remain opaque (opacity === 1) without bleeding into light backdrop,
+    // and clicking Next slide smoothly moves the deck to the next track
+    const sideCardOpacity = await page
+      .locator('.arc-spotlight-card[data-spotlight-active="false"]')
+      .first()
+      .evaluate((el) => Number.parseFloat(getComputedStyle(el).opacity));
+    expect(sideCardOpacity).toBe(1);
+
+    await page.getByRole('button', { name: 'Next highlight' }).click();
+    const secondBannerTitle = await page
+      .locator('[data-spotlight-active="true"] img')
+      .getAttribute('alt');
+    expect(secondBannerTitle).not.toBe(firstBannerTitle);
+    await page.getByRole('button', { name: 'Previous highlight' }).click();
+
     // Category filter keeps banner fixed on chart tracks
     await page.getByRole('button', { name: 'Focus & Chill', exact: true }).click();
-    await expect(page.locator('.arc-spotlight-enter img')).toHaveAttribute(
+    await expect(page.locator('[data-spotlight-active="true"] img')).toHaveAttribute(
       'alt',
       firstBannerTitle!,
     );

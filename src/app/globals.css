@@ -375,6 +375,10 @@
     transform: scale(1.36);
   }
 
+  .arc-spotlight-card {
+    transition: none !important;
+  }
+
   *,
   *::before,
   *::after {

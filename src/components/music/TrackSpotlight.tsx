@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { Track } from '@/types/music';
 import { useOptionalLanguage } from '@/context/LanguageContext';
@@ -12,7 +12,14 @@ interface TrackSpotlightProps {
   onPlay?: (track: Track) => void;
 }
 
-/** Overlapping artwork carousel highlighting top catalog tracks without clipped banner shadows. */
+function circularDelta(idx: number, center: number, length: number): number {
+  let delta = idx - center;
+  if (delta > length / 2) delta -= length;
+  if (delta < -length / 2) delta += length;
+  return delta;
+}
+
+/** Opaque stacked artwork carousel supporting click navigation and smooth horizontal pointer swipe. */
 export function TrackSpotlight({
   tracks,
   activeTrackId,
@@ -21,172 +28,242 @@ export function TrackSpotlight({
 }: TrackSpotlightProps) {
   const { t } = useOptionalLanguage();
   const featured = tracks.slice(0, 5);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const len = featured.length;
 
-  if (featured.length === 0) return null;
+  const [navState, setNavState] = useState<{ index: number; prevIndex: number }>({
+    index: 0,
+    prevIndex: 0,
+  });
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const safeIndex = selectedIndex < featured.length ? selectedIndex : 0;
-  const centerTrack = featured[safeIndex];
-  const centerActive = activeTrackId === centerTrack.id;
-  const centerPlaying = Boolean(centerActive && isPlaying);
+  const dragStartXRef = useRef<number | null>(null);
+  const dragMovedRef = useRef(false);
 
-  const leftFar = featured.length >= 5 ? featured[(safeIndex - 2 + featured.length) % featured.length] : null;
-  const leftNear = featured.length >= 3 ? featured[(safeIndex - 1 + featured.length) % featured.length] : null;
-  const rightNear = featured.length >= 2 ? featured[(safeIndex + 1) % featured.length] : null;
-  const rightFar = featured.length >= 5 ? featured[(safeIndex + 2) % featured.length] : null;
+  if (len === 0) return null;
 
-  const stepPrev = () => setSelectedIndex((safeIndex - 1 + featured.length) % featured.length);
-  const stepNext = () => setSelectedIndex((safeIndex + 1) % featured.length);
+  const safeIndex = ((navState.index % len) + len) % len;
+  const safePrevIndex = ((navState.prevIndex % len) + len) % len;
+
+  const goTo = (nextRaw: number) => {
+    const target = ((nextRaw % len) + len) % len;
+    if (target === safeIndex) return;
+    setNavState({ index: target, prevIndex: safeIndex });
+  };
+
+  const stepPrev = () => goTo(safeIndex - 1);
+  const stepNext = () => goTo(safeIndex + 1);
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (len <= 1) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button[data-spotlight-control="true"]')) return;
+    dragStartXRef.current = event.clientX;
+    dragMovedRef.current = false;
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragStartXRef.current === null) return;
+    const diff = event.clientX - dragStartXRef.current;
+    if (Math.abs(diff) > 8) {
+      dragMovedRef.current = true;
+    }
+    const clamped = Math.max(-180, Math.min(180, diff));
+    setDragX(clamped);
+  };
+
+  const finishDrag = () => {
+    if (dragStartXRef.current === null) return;
+    const threshold = 48;
+    const finalOffset = dragX;
+    dragStartXRef.current = null;
+    setIsDragging(false);
+    setDragX(0);
+
+    if (finalOffset <= -threshold) {
+      stepNext();
+    } else if (finalOffset >= threshold) {
+      stepPrev();
+    }
+
+    window.setTimeout(() => {
+      dragMovedRef.current = false;
+    }, 60);
+  };
 
   return (
-    <div className="relative flex items-center justify-center py-2 overflow-hidden">
+    <div
+      className="relative flex items-center justify-center py-2 overflow-hidden select-none touch-pan-y"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onPointerLeave={() => {
+        if (dragStartXRef.current !== null) finishDrag();
+      }}
+    >
       <div className="relative flex items-center justify-center w-full max-w-4xl h-[240px] sm:h-[276px]">
-        {leftFar && (
-          <button
-            type="button"
-            onClick={() => setSelectedIndex((safeIndex - 2 + featured.length) % featured.length)}
-            aria-label={t.spotlight.viewTrack(leftFar.title)}
-            className="hidden md:block absolute left-4 lg:left-8 z-0 h-[176px] w-[176px] overflow-hidden rounded-[20px] border border-[var(--arc-border-subtle)] opacity-45 hover:opacity-65 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={leftFar.thumbnailUrl}
-              alt=""
-              width={320}
-              height={180}
-              className="h-full w-full object-cover scale-[1.36]"
-            />
-            <span className="absolute inset-0 bg-black/40" aria-hidden="true" />
-          </button>
-        )}
+        {featured.map((track, idx) => {
+          const delta = circularDelta(idx, safeIndex, len);
+          const prevDelta = circularDelta(idx, safePrevIndex, len);
+          const absDelta = Math.abs(delta);
+          const isCenter = delta === 0;
+          const isNear = absDelta === 1;
+          const isFar = absDelta === 2;
+          const isVisibleSlot = isCenter || isNear || isFar;
 
-        {leftNear && (
-          <button
-            type="button"
-            onClick={stepPrev}
-            aria-label={t.spotlight.viewTrack(leftNear.title)}
-            className="hidden sm:block absolute left-8 md:left-24 lg:left-28 z-10 h-[214px] w-[214px] overflow-hidden rounded-[22px] border border-[var(--arc-border-subtle)] opacity-75 hover:opacity-90 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={leftNear.thumbnailUrl}
-              alt=""
-              width={320}
-              height={180}
-              className="h-full w-full object-cover scale-[1.36]"
-            />
-            <span className="absolute inset-0 bg-black/35" aria-hidden="true" />
-          </button>
-        )}
+          if (!isVisibleSlot) return null;
 
-        <div
-          key={centerTrack.id}
-          className="arc-spotlight-enter relative z-20 h-[236px] w-[236px] sm:h-[268px] sm:w-[276px] overflow-hidden rounded-[26px] border border-[var(--arc-border-strong)] bg-[var(--md-sys-color-surface-container-lowest)]"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={centerTrack.thumbnailUrl}
-            alt={centerTrack.title}
-            width={480}
-            height={270}
-            loading="eager"
-            fetchPriority="high"
-            className="h-full w-full object-cover scale-[1.36] transition-transform duration-300"
-          />
+          const isWrappingRear = len >= 3 && Math.abs(delta - prevDelta) > Math.floor(len / 2);
+          const cardActive = activeTrackId === track.id;
+          const cardPlaying = Boolean(cardActive && isPlaying);
 
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/65 to-black/15"
-            aria-hidden="true"
-          />
+          // Responsive horizontal stage offsets + scale so side cards remain opaque and well spaced.
+          const scale = isCenter ? 1 : isNear ? 0.8 : 0.65;
+          const baseOffsetPx = isCenter ? 0 : isNear ? delta * 132 : delta * 116;
+          const dragFactor = isCenter ? 0.85 : isNear ? 0.65 : 0.45;
+          const translatePx = baseOffsetPx + dragX * dragFactor;
+          const zIndex = isCenter ? 30 : isNear ? 20 : 10;
 
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
-            <div className="min-w-0">
-              <p className="line-clamp-2 text-sm sm:text-base font-bold leading-snug text-white">
-                {centerTrack.title}
-              </p>
-              <p className="mt-1 truncate text-xs text-white/85">{centerTrack.channelTitle}</p>
+          const visibilityClasses = isCenter
+            ? 'flex'
+            : isNear
+              ? isDragging && dragX !== 0
+                ? 'flex'
+                : 'hidden sm:flex'
+              : 'hidden md:flex';
+
+          const radiusClass = isCenter
+            ? 'rounded-[26px]'
+            : isNear
+              ? 'rounded-[22px]'
+              : 'rounded-[20px]';
+
+          return (
+            <div
+              key={track.id}
+              data-spotlight-active={isCenter ? 'true' : 'false'}
+              style={{
+                transform: `translate3d(${translatePx}px, 0, 0) scale(${scale})`,
+                zIndex,
+                opacity: 1,
+                transition:
+                  isDragging || isWrappingRear
+                    ? 'none'
+                    : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease',
+              }}
+              className={`arc-spotlight-card group ${visibilityClasses} absolute h-[236px] w-[236px] sm:h-[268px] sm:w-[276px] overflow-hidden ${radiusClass} border ${
+                isCenter
+                  ? 'border-[var(--arc-border-strong)] cursor-grab active:cursor-grabbing'
+                  : 'border-[var(--arc-border-subtle)] cursor-pointer hover:border-[var(--arc-border-strong)]'
+              } bg-[#101216]`}
+              onClick={() => {
+                if (dragMovedRef.current || isCenter) return;
+                goTo(idx);
+              }}
+              role={isCenter ? undefined : 'button'}
+              tabIndex={isCenter ? undefined : 0}
+              aria-label={isCenter ? undefined : t.spotlight.viewTrack(track.title)}
+              onKeyDown={
+                isCenter
+                  ? undefined
+                  : (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        goTo(idx);
+                      }
+                    }
+              }
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={track.thumbnailUrl}
+                alt={isCenter ? track.title : ''}
+                width={480}
+                height={270}
+                draggable={false}
+                loading={isCenter ? 'eager' : 'lazy'}
+                fetchPriority={isCenter ? 'high' : 'auto'}
+                className="h-full w-full object-cover scale-[1.36] pointer-events-none"
+              />
+
+              {/* Opaque dimming scrim on side cards instead of container opacity prevents background bleed */}
+              {isCenter ? (
+                <div
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/15"
+                  aria-hidden="true"
+                />
+              ) : (
+                <div
+                  className={`pointer-events-none absolute inset-0 transition-colors duration-200 ${
+                    isNear ? 'bg-black/32 group-hover:bg-black/18' : 'bg-black/48 group-hover:bg-black/32'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+
+              {isCenter && (
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-sm sm:text-base font-bold leading-snug text-white">
+                      {track.title}
+                    </p>
+                    <p className="mt-1 truncate text-xs text-white/85">{track.channelTitle}</p>
+                  </div>
+
+                  {onPlay && (
+                    <button
+                      type="button"
+                      data-spotlight-control="true"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (dragMovedRef.current) return;
+                        onPlay(track);
+                      }}
+                      aria-label={
+                        cardPlaying
+                          ? t.spotlight.pauseTrack(track.title)
+                          : t.spotlight.playTrack(track.title)
+                      }
+                      aria-pressed={cardPlaying}
+                      data-playing={cardPlaying ? 'true' : 'false'}
+                      className="m3-play-morph flex h-12 w-12 shrink-0 items-center justify-center active:scale-[0.97]"
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-primary)',
+                        color: 'var(--md-sys-color-on-primary)',
+                      }}
+                    >
+                      {cardPlaying ? (
+                        <Pause className="h-5 w-5 fill-current" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-5 w-5 fill-current translate-x-0.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
+          );
+        })}
 
-            {onPlay && (
-              <button
-                type="button"
-                onClick={() => onPlay(centerTrack)}
-                aria-label={
-                  centerPlaying
-                    ? t.spotlight.pauseTrack(centerTrack.title)
-                    : t.spotlight.playTrack(centerTrack.title)
-                }
-                aria-pressed={centerPlaying}
-                data-playing={centerPlaying ? 'true' : 'false'}
-                className="m3-play-morph flex h-12 w-12 shrink-0 items-center justify-center active:scale-[0.97]"
-                style={{
-                  backgroundColor: 'var(--md-sys-color-primary)',
-                  color: 'var(--md-sys-color-on-primary)',
-                }}
-              >
-                {centerPlaying ? (
-                  <Pause className="h-5 w-5 fill-current" aria-hidden="true" />
-                ) : (
-                  <Play className="h-5 w-5 fill-current translate-x-0.5" aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {rightNear && (
-          <button
-            type="button"
-            onClick={stepNext}
-            aria-label={t.spotlight.viewTrack(rightNear.title)}
-            className="hidden sm:block absolute right-8 md:right-24 lg:right-28 z-10 h-[214px] w-[214px] overflow-hidden rounded-[22px] border border-[var(--arc-border-subtle)] opacity-75 hover:opacity-90 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={rightNear.thumbnailUrl}
-              alt=""
-              width={320}
-              height={180}
-              className="h-full w-full object-cover scale-[1.36]"
-            />
-            <span className="absolute inset-0 bg-black/35" aria-hidden="true" />
-          </button>
-        )}
-
-        {rightFar && (
-          <button
-            type="button"
-            onClick={() => setSelectedIndex((safeIndex + 2) % featured.length)}
-            aria-label={t.spotlight.viewTrack(rightFar.title)}
-            className="hidden md:block absolute right-4 lg:right-8 z-0 h-[176px] w-[176px] overflow-hidden rounded-[20px] border border-[var(--arc-border-subtle)] opacity-45 hover:opacity-65 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={rightFar.thumbnailUrl}
-              alt=""
-              width={320}
-              height={180}
-              className="h-full w-full object-cover scale-[1.36]"
-            />
-            <span className="absolute inset-0 bg-black/40" aria-hidden="true" />
-          </button>
-        )}
-
-        {featured.length > 1 && (
+        {len > 1 && (
           <>
             <button
               type="button"
+              data-spotlight-control="true"
               onClick={stepPrev}
               aria-label={t.spotlight.previous}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-0 sm:left-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-0 sm:left-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
+              data-spotlight-control="true"
               onClick={stepNext}
               aria-label={t.spotlight.next}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-0 sm:right-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-0 sm:right-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
