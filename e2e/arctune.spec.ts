@@ -50,6 +50,21 @@ test.describe('ArcTune real-browser verification', () => {
     expect(secondBannerTitle).not.toBe(firstBannerTitle);
     await page.getByRole('button', { name: 'Previous highlight' }).click();
 
+    // Long manual horizontal drag must advance one slide cleanly without shifting cards outside stage bounds
+    const spotlightCenter = page.locator('[data-spotlight-active="true"]');
+    const spotBox = await spotlightCenter.boundingBox();
+    expect(spotBox).not.toBeNull();
+    await page.mouse.move(spotBox!.x + spotBox!.width / 2, spotBox!.y + spotBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(spotBox!.x - 160, spotBox!.y + spotBox!.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect(spotlightCenter.locator('img')).toHaveAttribute('alt', secondBannerTitle!);
+    await expect(async () => {
+      const afterDragCenter = await page.locator('[data-spotlight-active="true"]').boundingBox();
+      expect(Math.abs((afterDragCenter?.x ?? 0) - spotBox!.x)).toBeLessThan(4);
+    }).toPass({ timeout: 2000 });
+    await page.getByRole('button', { name: 'Previous highlight' }).click();
+
     // Category filter keeps banner fixed on chart tracks
     await page.getByRole('button', { name: 'Focus & Chill', exact: true }).click();
     await expect(page.locator('[data-spotlight-active="true"] img')).toHaveAttribute(

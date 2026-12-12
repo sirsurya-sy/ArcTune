@@ -69,23 +69,32 @@ export function TrackSpotlight({
     if (Math.abs(diff) > 8) {
       dragMovedRef.current = true;
     }
-    const clamped = Math.max(-180, Math.min(180, diff));
-    setDragX(clamped);
+
+    const swipeThreshold = 42;
+    if (Math.abs(diff) >= swipeThreshold) {
+      dragStartXRef.current = null;
+      setIsDragging(false);
+      setDragX(0);
+      if (diff < 0) {
+        stepNext();
+      } else {
+        stepPrev();
+      }
+      window.setTimeout(() => {
+        dragMovedRef.current = false;
+      }, 60);
+      return;
+    }
+
+    const dampedFeedback = Math.sign(diff) * Math.min(18, Math.abs(diff) * 0.42);
+    setDragX(dampedFeedback);
   };
 
   const finishDrag = () => {
     if (dragStartXRef.current === null) return;
-    const threshold = 48;
-    const finalOffset = dragX;
     dragStartXRef.current = null;
     setIsDragging(false);
     setDragX(0);
-
-    if (finalOffset <= -threshold) {
-      stepNext();
-    } else if (finalOffset >= threshold) {
-      stepPrev();
-    }
 
     window.setTimeout(() => {
       dragMovedRef.current = false;
@@ -104,7 +113,7 @@ export function TrackSpotlight({
       }}
     >
       <div
-        className="relative flex items-center justify-center w-full max-w-4xl h-[240px] sm:h-[276px]"
+        className="relative flex items-center justify-center w-full max-w-4xl h-[240px] sm:h-[276px] overflow-hidden"
         style={{ containerType: 'inline-size' }}
       >
         {featured.map((track, idx) => {
@@ -129,7 +138,7 @@ export function TrackSpotlight({
             : isNear
               ? `calc(${delta} * clamp(148px, 23cqw, 200px))`
               : `calc(${delta > 0 ? 1 : -1} * clamp(228px, 35cqw, 314px))`;
-          const dragFactor = isCenter ? 0.85 : isNear ? 0.65 : 0.45;
+          const dragFactor = isCenter ? 1 : isNear ? 0.5 : 0;
           const dragPx = dragX * dragFactor;
           const translateXCss =
             dragPx === 0 ? baseOffsetCss : `calc(${baseOffsetCss} + ${dragPx}px)`;
