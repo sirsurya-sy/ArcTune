@@ -33,7 +33,7 @@ export interface ThemeSettings {
 const THEME_STORAGE_KEY = 'arctune:v1:theme';
 
 const DEFAULT_SETTINGS: ThemeSettings = {
-  mode: 'dark',
+  mode: 'light',
   colorSource: 'dynamic',
   presetId: THEME_PRESETS[0].id,
   seedColor: DEFAULT_SEED_COLOR,
@@ -45,7 +45,7 @@ function parseThemeSettings(raw: string | null): ThemeSettings {
   try {
     const parsed = JSON.parse(raw) as Partial<ThemeSettings>;
     return {
-      mode: parsed.mode === 'light' ? 'light' : 'dark',
+      mode: parsed.mode === 'dark' ? 'dark' : 'light',
       colorSource:
         parsed.colorSource === 'preset' || parsed.colorSource === 'custom'
           ? parsed.colorSource

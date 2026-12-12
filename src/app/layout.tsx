@@ -16,8 +16,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'ARC Tune | Musik Bebas Iklan',
-  description: 'Pemutar musik YouTube bebas iklan tambahan dengan tampilan adaptif dan daftar putar lokal.',
+  title: 'ARC Tune | Ad-Free Music Streaming',
+  description: 'Ad-free YouTube music streaming with adaptive cover colors and local playlists.',
 };
 
 export default function RootLayout({
@@ -26,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
       <body className="antialiased min-h-dvh">
         <AppProviders>{children}</AppProviders>
       </body>

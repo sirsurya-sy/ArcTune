@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { LanguageProvider } from '@/context/LanguageContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
 
@@ -15,26 +16,29 @@ function ThemeTestHarness() {
   );
 }
 
-describe('ThemePickerModal & ThemeContext', () => {
+describe('Settings Modal & ThemeContext', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('updates active Material You preset and toggles dark/light mode interactively', () => {
+  it('defaults to light mode and switches presets & dark/light modes interactively', () => {
     render(
-      <ThemeProvider>
-        <ThemeTestHarness />
-      </ThemeProvider>,
+      <LanguageProvider>
+        <ThemeProvider>
+          <ThemeTestHarness />
+        </ThemeProvider>
+      </LanguageProvider>,
     );
 
     const initialPrimary = screen.getByTestId('primary').textContent;
-    expect(screen.getByTestId('mode')).toHaveTextContent('dark');
+    expect(screen.getByTestId('mode')).toHaveTextContent('light');
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Coral Pulse/i }));
     expect(screen.getByTestId('seed')).toHaveTextContent('#FF5252');
     expect(screen.getByTestId('primary').textContent).not.toBe(initialPrimary);
 
-    fireEvent.click(screen.getByRole('button', { name: /Light/i }));
-    expect(screen.getByTestId('mode')).toHaveTextContent('light');
+    fireEvent.click(screen.getByRole('button', { name: /Dark Mode/i }));
+    expect(screen.getByTestId('mode')).toHaveTextContent('dark');
   });
 });

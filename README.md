@@ -6,32 +6,21 @@ Akses aplikasi online: **https://arctune-flame.vercel.app**
 
 ---
 
-## 1. Menjelajahi Musik di Halaman Home
+## 1. Menjelajahi Musik di Home, Categories, dan Artists
 
-1. Buka **https://arctune-flame.vercel.app** melalui browser desktop atau HP.
-2. Pada halaman **Home**, kamu dapat:
-   - Memilih wilayah chart antara **Global** (default) atau **Indonesia**.
-   - Menyaring daftar lagu berdasarkan kategori yang tersedia.
-   - Melihat bagian **Baru Diputar** yang muncul otomatis setelah kamu memutar lagu.
-3. Pada setiap kartu lagu, kamu bisa menekan:
-   - **Tombol Play**: langsung memutar lagu tersebut.
-   - **Ikon Hati**: menyimpan atau menghapus lagu dari daftar **Disukai**.
-   - **Ikon Tambah Antrean**: memasukkan lagu ke daftar antrean putar.
-   - **Ikon `+`**: menyimpan lagu ke playlist pilihanmu atau membuat playlist baru.
+1. Buka **https://arctune-flame.vercel.app** (tampilan default **Light Mode** dan bahasa **English**, dapat diganti lewat saklar **EN | ID** di kanan atas).
+2. Di sidebar kiri tersedia menu **Home**, **Categories** (`/categories`), **Artists** (`/artists`), serta dropdown **Playlists** untuk membuka **Library & Saved** (`/library`) atau playlist tersimpan secara langsung.
+3. Pada halaman **Home**, kamu dapat memilih wilayah **Global** atau **Indonesia** dan menyaring daftar lagu di bawahnya lewat tombol kategori tanpa mengubah banner utama.
+4. Pada setiap kartu lagu, tersedia tombol **Play/Pause**, **Like (Hati)**, **Add to Queue**, dan **`+`** (simpan ke playlist).
 
 ---
 
-## 2. Mencari Lagu atau Menempel Tautan YouTube
+## 2. Pencarian Instan & Tempel Tautan YouTube
 
-Buka menu **Cari** (atau klik **Cari / Tempel URL** dari halaman Home):
+Gunakan kolom **Search** di bagian atas halaman mana pun (tanpa perlu berpindah halaman khusus atau menekan Enter):
 
-- **Cari berdasarkan kata kunci**: ketik judul lagu atau nama artis, lalu tekan **Cari Musik**.
-- **Tempel tautan YouTube langsung**: tempel link video atau playlist YouTube untuk memuat lagu dengan cepat tanpa memakan kuota pencarian:
-  - `https://www.youtube.com/watch?v=...`
-  - `https://youtu.be/...`
-  - `https://music.youtube.com/watch?v=...`
-  - `https://www.youtube.com/shorts/...`
-  - `https://www.youtube.com/playlist?list=...`
+- **Pratinjau langsung saat mengetik**: begitu mengetik minimal 2 huruf, daftar hasil yang akurat tampil seketika dan siap diputar. Ketika lagu dari pencarian diputar, antrean putar (*Up Next*) otomatis diisi rekomendasi lagu ber-genre/mood mirip tanpa mengulang lagu yang sama.
+- **Tempel tautan YouTube langsung**: tempel link video atau playlist YouTube (`youtube.com/watch`, `youtu.be`, `music.youtube.com`, `shorts`, atau `playlist?list=...`) lalu klik hasilnya atau tombol **Load Link** / **Muat Tautan**.
 
 ---
 
@@ -56,15 +45,15 @@ Saat lagu diputar, bilah kontrol pemutar muncul di bagian bawah layar:
 
 ---
 
-## 4. Mengatur Tema Material You
+## 4. Mengatur Tema & Warna (Settings)
 
-Tekan tombol **Material You** di bagian bawah sidebar (desktop) atau tombol **Tema** di header atas (HP) untuk menyesuaikan warna seluruh antarmuka:
+Tekan tombol **Settings / Pengaturan** (ikon roda gigi) di bagian bawah sidebar (desktop) atau pojok kanan atas (HP):
 
-- **Tampilan Dasar**: pilih **Dark M3** atau **Light M3**.
-- **Sumber Warna Dinamis**:
-  - **Adaptif Lagu**: warna permukaan, tombol, dan aksen seluruh aplikasi otomatis berubah menyesuaikan warna dominan dari sampul lagu yang sedang diputar.
-  - **Tema Pilihan**: mengunci warna favorit dari preset (*Oceanic Cyan*, *Violet Groove*, *Coral Pulse*, *Sage Chill*, *Amber Vinyl*, *Rose Echo*) atau memilih kode warna hex kustom di bagian **Warna Kustom**.
-- **Karakter Palet M3**: pilih gaya *Expressive*, *Tonal Spot*, atau *Vibrant*.
+- **Appearance Mode / Mode Layar**: pilih **Light Mode** (default) atau **Dark Mode** (logo **ARC Tune** ikut menyesuaikan warna secara otomatis).
+- **Color Source / Sumber Warna Dinamis**:
+  - **Follow Cover Art / Ikuti Sampul Lagu**: warna antarmuka menyesuaikan sampul lagu yang sedang diputar.
+  - **Selected Color / Warna Pilihan**: kunci palet tetap dari preset atau masukkan kode warna hex kustom.
+- **Palette Character**: pilih *Tonal*, *Expressive*, atau *Vibrant*.
 
 ---
 

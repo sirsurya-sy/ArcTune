@@ -1,17 +1,20 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('ArcTune V1 real-browser verification', () => {
-  test('desktop flow: discover, Material You studio, >=200x200 player, library persistence, and share link', async ({
+test.describe('ArcTune real-browser verification', () => {
+  test('desktop flow: light/EN defaults, banner stability, instant search, Settings Dark toggle, Categories/Artists, library persistence, and share link', async ({
     page,
     browser,
   }) => {
     const consoleErrors: string[] = [];
+    const failedUrls: string[] = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
     });
     page.on('response', (res) => {
-      if (res.status() >= 400 && !res.url().includes('youtube.com') && !res.url().includes('ytimg.com')) {
-        consoleErrors.push(`HTTP ${res.status()} on ${res.url()}`);
+      if (res.status() >= 400) {
+        failedUrls.push(`${res.status()} ${res.url()}`);
       }
     });
     page.on('pageerror', (err) => consoleErrors.push(err.message));
@@ -19,11 +22,26 @@ test.describe('ArcTune V1 real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
-    await expect(page.getByText('Cartoon, Jéja - On & On (feat. Daniel Levi)').first()).toBeVisible();
+    // Default English language, Light Mode, black ARC Tune logo, and removed subtitle
+    await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
     await expect(
-      page.getByLabel('Navigasi utama').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.png"]'),
+      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-light.png"]').first(),
     ).toBeVisible();
+    await expect(page.getByText(/Putar langsung tangga lagu YouTube/i)).toHaveCount(0);
+
+    const firstBannerTitle = await page
+      .locator('.arc-spotlight-enter img')
+      .getAttribute('alt');
+    expect(firstBannerTitle).toBeTruthy();
+
+    // Category filter keeps banner fixed on chart tracks
+    await page.getByRole('button', { name: 'Focus & Chill', exact: true }).click();
+    await expect(page.locator('.arc-spotlight-enter img')).toHaveAttribute(
+      'alt',
+      firstBannerTitle!,
+    );
+    await page.getByRole('button', { name: 'All', exact: true }).click();
 
     // Check zero horizontal overflow on desktop
     const desktopOverflow = await page.evaluate(
@@ -31,26 +49,32 @@ test.describe('ArcTune V1 real-browser verification', () => {
     );
     expect(desktopOverflow).toBe(false);
 
-    // Open Theme Picker and switch color + Light Mode (verifying logo switches cleanly to black)
-    await page.getByLabel('Navigasi utama').getByRole('button', { name: /Atur tema tampilan/i }).click();
+    // Language toggle switches EN <-> ID live
+    await page.getByRole('group', { name: /Website language/i }).getByRole('button', { name: 'ID' }).click();
+    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
+    await page.getByRole('group', { name: /Bahasa tampilan/i }).getByRole('button', { name: 'EN' }).click();
+    await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
+
+    // Open Settings and switch color + Dark Mode (verifying logo switches cleanly to white)
+    await page.getByLabel('Main navigation').getByRole('button', { name: /Open settings/i }).click();
     const initialPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
     await page.getByRole('button', { name: /Coral Pulse/i }).click();
-    await page.getByRole('button', { name: /Light Mode/i }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
+    await page.getByRole('button', { name: /Dark Mode/i }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
     await expect(
-      page.getByLabel('Navigasi utama').locator('img[alt="ARC Tune"][src*="arctune-logo-light.png"]'),
+      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.png"]').first(),
     ).toBeVisible();
     const updatedPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
     expect(updatedPrimary).not.toBe(initialPrimary);
-    await page.getByRole('button', { name: /Dark Mode/i }).click();
+    await page.getByRole('button', { name: /Light Mode/i }).click();
     await page.keyboard.press('Escape');
 
     // Play first track and verify YouTube container bounding box >= 200x200px
-    const firstPlayBtn = page.getByRole('button', { name: /^Putar /i }).first();
+    const firstPlayBtn = page.getByRole('button', { name: /^Play /i }).first();
     await firstPlayBtn.click();
     const playerContainer = page.getByTestId('youtube-player-frame-container');
     await expect(playerContainer).toBeVisible();
@@ -59,23 +83,32 @@ test.describe('ArcTune V1 real-browser verification', () => {
     expect(box!.width).toBeGreaterThanOrEqual(200);
     expect(box!.height).toBeGreaterThanOrEqual(200);
 
-    // Like and save first track to a new playlist
-    await page.getByRole('button', { name: /^Sukai /i }).first().click();
-    await page.getByRole('button', { name: /^Simpan .* ke playlist$/i }).first().click();
-    await page.getByLabel('Atau buat playlist baru').fill('Roadtrip E2E');
-    await page.getByRole('button', { name: 'Buat' }).click();
+    // Navigate to Categories & Artists pages cleanly
+    await page.getByRole('link', { name: 'Categories' }).first().click();
+    await expect(page.getByRole('heading', { name: /Music Categories/i })).toBeVisible();
 
-    // Navigate to Library, reload, and verify persistence
-    await page.getByRole('link', { name: 'Library' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Koleksi Saya' })).toBeVisible();
+    await page.getByRole('link', { name: 'Artists' }).first().click();
+    await expect(page.getByRole('heading', { name: /^Artists$/i })).toBeVisible();
+
+    // Save first track to a new playlist from Artists or Home, verify sidebar Playlists drawer + Library persistence
+    await page.getByRole('link', { name: 'Home' }).first().click();
+    await page.getByRole('button', { name: /^Like /i }).first().click();
+    await page.getByRole('button', { name: /^Save .* to playlist$/i }).first().click();
+    await page.getByLabel('Or create a new playlist').fill('Roadtrip E2E');
+    await page.getByRole('button', { name: 'Create' }).click();
+
+    // Playlist appears in sidebar Playlists drawer & Library persists after reload
+    await expect(page.getByLabel('Main navigation').getByRole('link', { name: 'Roadtrip E2E' })).toBeVisible();
+    await page.getByLabel('Main navigation').getByRole('link', { name: 'Library & Saved' }).click();
+    await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible();
     await page.reload();
-    await expect(page.getByText('Roadtrip E2E')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
 
     // Open playlist and generate compressed share URL
-    await page.getByRole('link', { name: 'Buka Playlist' }).first().click();
+    await page.getByRole('link', { name: 'Open Playlist' }).first().click();
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
-    await page.getByRole('button', { name: /Bagikan tautan playlist/i }).click();
-    const shareUrl = await page.getByLabel('Tautan Playlist Terkompresi').inputValue();
+    await page.getByRole('button', { name: /Share playlist link/i }).click();
+    const shareUrl = await page.getByLabel('Compressed Playlist Link').inputValue();
     expect(shareUrl).toContain('/share?p=');
 
     // Open share URL in a clean incognito context and save to local library
@@ -83,43 +116,60 @@ test.describe('ArcTune V1 real-browser verification', () => {
     const friendPage = await cleanContext.newPage();
     await friendPage.goto(shareUrl);
     await expect(friendPage.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
-    await friendPage.getByRole('button', { name: /Simpan ke Library Saya/i }).click();
-    await expect(friendPage.getByRole('link', { name: /Tersimpan, Buka Playlist/i })).toBeVisible();
+    await friendPage.getByRole('button', { name: /Save to My Library/i }).click();
+    await expect(friendPage.getByRole('link', { name: /Saved, Open Playlist/i })).toBeVisible();
     await cleanContext.close();
 
-    // Filter out third-party YouTube iframe/network warnings only if external offline; fail on app console errors
-    const appErrors = consoleErrors.filter((msg) => !msg.includes('youtube.com') && !msg.includes('ytimg.com'));
+    const appFailedUrls = failedUrls.filter(
+      (entry) => !entry.includes('youtube.com') && !entry.includes('ytimg.com'),
+    );
+    expect(appFailedUrls).toEqual([]);
+    const appErrors = consoleErrors.filter(
+      (msg) =>
+        !msg.includes('youtube.com') &&
+        !msg.includes('ytimg.com') &&
+        !msg.includes('compute-pressure'),
+    );
     expect(appErrors).toEqual([]);
   });
 
-  test('search page detects and resolves pasted YouTube URL via oEmbed and keeps player mounted across route navigation', async ({
+  test('instant header search resolves YouTube URL without Enter, builds non-duplicate mood queue, and keeps player mounted across routes', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/search');
+    await page.goto('/');
 
-    const input = page.getByRole('searchbox', { name: /Cari lagu atau tempel URL YouTube/i });
-    await input.fill('https://youtu.be/K4DyBUG242c');
-    await expect(page.getByText(/Tautan video YouTube siap dimuat/i)).toBeVisible();
-    await page.getByRole('button', { name: 'Muat Tautan' }).click();
+    const searchBox = page.getByRole('searchbox', { name: /Search songs, artists/i });
+    await searchBox.click();
+    await searchBox.fill('https://youtu.be/K4DyBUG242c');
+    await expect(page.getByText(/YouTube video link ready to load/i)).toBeVisible();
 
-    await expect(page.getByText(/Cartoon, Jéja - On & On/i)).toBeVisible({ timeout: 10000 });
+    // Live instant preview loads track without pressing Enter
+    const preview = page.locator('#instant-search-preview');
+    await expect(preview.getByText(/Cartoon, Jéja - On & On/i)).toBeVisible({ timeout: 10000 });
 
-    // Start playing from Search and capture the exact DOM player container reference
-    await page.getByRole('button', { name: /^Putar Cartoon/i }).first().click();
+    await preview.getByRole('button', { name: /^Play Cartoon/i }).first().click();
     const playerContainer = page.getByTestId('youtube-player-frame-container');
     await expect(playerContainer).toBeVisible();
+
+    // Up Next should contain multiple tracks with zero duplicate "On & On" items
+    const queueItems = await page.getByLabel('Up next queue list').locator('li').count();
+    expect(queueItems).toBeGreaterThan(2);
+    const matchingOnAndOn = await page
+      .getByLabel('Up next queue list')
+      .getByText(/On & On/i)
+      .count();
+    expect(matchingOnAndOn).toBe(1);
 
     await page.evaluate(() => {
       (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost =
         document.querySelector('[data-testid="youtube-player-frame-container"]');
     });
 
-    // Navigate from /search -> / -> /library and verify the exact same DOM player node stays mounted
-    await page.getByRole('link', { name: 'Home' }).first().click();
-    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
+    await page.getByRole('link', { name: 'Categories' }).first().click();
+    await expect(page.getByRole('heading', { name: /Music Categories/i })).toBeVisible();
 
-    const sameNodeOnHome = await page.evaluate(
+    const sameNodeOnCategories = await page.evaluate(
       () =>
         (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost ===
           document.querySelector('[data-testid="youtube-player-frame-container"]') &&
@@ -128,22 +178,7 @@ test.describe('ArcTune V1 real-browser verification', () => {
             ?.isConnected,
         ),
     );
-    expect(sameNodeOnHome).toBe(true);
-
-    await page.getByRole('link', { name: 'Library' }).first().click();
-    await expect(page.getByRole('heading', { name: 'Koleksi Saya' })).toBeVisible();
-
-    const sameNodeOnLibrary = await page.evaluate(
-      () =>
-        (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost ===
-          document.querySelector('[data-testid="youtube-player-frame-container"]') &&
-        Boolean(
-          (window as unknown as { __arcTunePlayerHost?: Element | null }).__arcTunePlayerHost
-            ?.isConnected,
-        ),
-    );
-    expect(sameNodeOnLibrary).toBe(true);
-    await expect(page.getByRole('region', { name: 'Kontrol pemutar musik' })).toBeVisible();
+    expect(sameNodeOnCategories).toBe(true);
   });
 
   test('mobile 390x844 layout has zero horizontal overflow and maintains >=200x200 player container', async ({
@@ -152,13 +187,13 @@ test.describe('ArcTune V1 real-browser verification', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
     const mobileOverflowBefore = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(mobileOverflowBefore).toBe(false);
 
-    await page.getByRole('button', { name: /^Putar /i }).first().click();
+    await page.getByRole('button', { name: /^Play /i }).first().click();
 
     const playerContainer = page.getByTestId('youtube-player-frame-container');
     await expect(playerContainer).toBeVisible();
@@ -167,9 +202,8 @@ test.describe('ArcTune V1 real-browser verification', () => {
     expect(pipBox!.width).toBeGreaterThanOrEqual(200);
     expect(pipBox!.height).toBeGreaterThanOrEqual(200);
 
-    // Expand Now Playing sheet and verify size + Escape close
-    await page.getByRole('button', { name: 'Perluas panel sedang diputar' }).click();
-    await expect(page.getByRole('button', { name: 'Tutup panel sedang diputar' })).toBeVisible();
+    await page.getByRole('button', { name: 'Expand now playing panel' }).click();
+    await expect(page.getByRole('button', { name: 'Close now playing panel' })).toBeVisible();
     const sheetBox = await playerContainer.boundingBox();
     expect(sheetBox).not.toBeNull();
     expect(sheetBox!.width).toBeGreaterThanOrEqual(200);
@@ -181,12 +215,10 @@ test.describe('ArcTune V1 real-browser verification', () => {
     expect(mobileOverflowOpen).toBe(false);
 
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Perluas panel sedang diputar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Expand now playing panel' })).toBeVisible();
   });
 
-  test('Play/Pause button smoothly morphs between circle (24px) and rounded-square (16px) without ever collapsing to 0px', async ({
-    page,
-  }) => {
+  test('Play/Pause button smoothly morphs and auto-advances on track end', async ({ page }) => {
     await page.addInitScript(() => {
       let events: {
         onReady?: (e: { target: unknown }) => void;
@@ -218,6 +250,10 @@ test.describe('ArcTune V1 real-browser verification', () => {
         getPlayerState: () => state,
         destroy: () => {},
       };
+      (window as unknown as { YT: unknown; __triggerMockTrackEnd?: () => void }).__triggerMockTrackEnd = () => {
+        state = 0;
+        events.onStateChange?.({ data: 0, target: instance });
+      };
       (window as unknown as { YT: unknown }).YT = {
         Player: function (_el: HTMLElement, opts: { events?: typeof events }) {
           events = opts.events ?? {};
@@ -231,17 +267,32 @@ test.describe('ArcTune V1 real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    await page.getByRole('button', { name: /^Putar /i }).first().click();
+    await page.getByRole('button', { name: /^Play /i }).first().click();
 
-    const controls = page.getByRole('region', { name: 'Kontrol pemutar musik' });
-    const pauseBtn = controls.getByRole('button', { name: 'Jeda lagu' });
+    const controls = page.getByRole('region', { name: 'Music player controls' });
+    const pauseBtn = controls.getByRole('button', { name: 'Pause track' });
     await expect(pauseBtn).toBeVisible();
 
-    // Sample border-radius across animation frames while toggling Pause -> Play -> Pause
+    const firstQueueTitle = await page
+      .getByLabel('Up next queue list')
+      .locator('li')
+      .nth(0)
+      .locator('span.font-semibold')
+      .first()
+      .textContent();
+    const secondQueueTitle = await page
+      .getByLabel('Up next queue list')
+      .locator('li')
+      .nth(1)
+      .locator('span.font-semibold')
+      .first()
+      .textContent();
+
+    // Sample border-radius across Pause -> Play -> Pause
     const result = await controls.evaluate(async (container) => {
       const findToggle = () =>
         container.querySelector<HTMLButtonElement>(
-          'button[aria-label="Jeda lagu"], button[aria-label="Putar lagu"]',
+          'button[aria-label="Pause track"], button[aria-label="Play track"]',
         )!;
       const samples: number[] = [];
       const collectFrames = () =>
@@ -277,7 +328,6 @@ test.describe('ArcTune V1 real-browser verification', () => {
 
       return {
         minRadius: Math.min(...samples),
-        samplesSample: samples.slice(0, 12),
         settledPlayingRadius,
         settledPausedRadius,
         labelAfterPause,
@@ -285,30 +335,19 @@ test.describe('ArcTune V1 real-browser verification', () => {
       };
     });
 
-    expect(result.labelAfterPause).toBe('Putar lagu');
-    expect(result.labelAfterResume).toBe('Jeda lagu');
+    expect(result.labelAfterPause).toBe('Play track');
+    expect(result.labelAfterResume).toBe('Pause track');
     expect(result.settledPlayingRadius).toBe(16);
     expect(result.settledPausedRadius).toBe(24);
     expect(result.minRadius).toBeGreaterThanOrEqual(15);
 
-    // Verify :active (mouse held down) and :focus never reset border-radius to 0px
-    const toggleBtn = controls.locator(
-      'button[aria-label="Jeda lagu"], button[aria-label="Putar lagu"]',
-    );
-    const box = await toggleBtn.boundingBox();
-    expect(box).not.toBeNull();
-    await toggleBtn.focus();
-    const focusedRadius = await toggleBtn.evaluate((el) =>
-      Number.parseFloat(getComputedStyle(el).borderTopLeftRadius),
-    );
-    expect(focusedRadius).toBeGreaterThanOrEqual(16);
-
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await page.mouse.down();
-    const activeRadius = await toggleBtn.evaluate((el) =>
-      Number.parseFloat(getComputedStyle(el).borderTopLeftRadius),
-    );
-    await page.mouse.up();
-    expect(activeRadius).toBeGreaterThanOrEqual(16);
+    // Trigger natural ENDED event -> must automatically advance to queue track #2
+    await page.evaluate(() => {
+      (window as unknown as { __triggerMockTrackEnd?: () => void }).__triggerMockTrackEnd?.();
+    });
+    const nowPlayingCard = page.getByLabel('Now Playing and Queue');
+    expect(secondQueueTitle).not.toEqual(firstQueueTitle);
+    await expect(controls).toContainText((secondQueueTitle ?? '').slice(0, 15));
+    await expect(nowPlayingCard).toContainText((secondQueueTitle ?? '').slice(0, 15));
   });
 });

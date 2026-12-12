@@ -12,6 +12,7 @@ import {
   playTrack,
   prevTrack,
   removeFromQueue,
+  replaceUpcomingQueue,
   toggleShuffle,
 } from '@/lib/player/queueReducer';
 
@@ -117,5 +118,14 @@ describe('queueReducer pure state machine', () => {
     state = step1.state;
     const step2 = markTrackFailedAndAdvance(state, T2.id);
     expect(step2.exhausted).toBe(true);
+  });
+
+  it('replaces upcoming tracks without interrupting active playback or adding duplicates', () => {
+    const initial = playTrack(createInitialQueueState(), T1, [T1]);
+    const updated = replaceUpcomingQueue(initial, T1.id, [T1, T2, T3, T2]);
+
+    expect(getCurrentTrack(updated)?.id).toBe(T1.id);
+    expect(updated.currentIndex).toBe(0);
+    expect(updated.queue.map((item) => item.id)).toEqual([T1.id, T2.id, T3.id]);
   });
 });

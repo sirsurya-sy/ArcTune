@@ -6,10 +6,12 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Pencil, Play, Share2, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
 import { PlaylistShareSheet } from '@/components/music/PlaylistShareSheet';
 
 export default function PlaylistDetailPage() {
+  const { t } = useOptionalLanguage();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const playlistId = decodeURIComponent(params.id ?? '');
@@ -33,16 +35,14 @@ export default function PlaylistDetailPage() {
   if (!playlist) {
     return (
       <div className="rounded-[24px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-4">
-        <h1 className="text-xl font-bold">Playlist tidak ditemukan</h1>
-        <p className="text-sm text-[var(--arc-text-muted)]">
-          Playlist ini mungkin sudah dihapus.
-        </p>
+        <h1 className="text-xl font-bold">{t.playlistDetail.notFoundTitle}</h1>
+        <p className="text-sm text-[var(--arc-text-muted)]">{t.playlistDetail.notFoundBody}</p>
         <Link
           href="/library"
           className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Kembali ke Koleksi
+          {t.playlistDetail.backToLibrary}
         </Link>
       </div>
     );
@@ -68,14 +68,14 @@ export default function PlaylistDetailPage() {
         className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Kembali ke Koleksi
+        {t.playlistDetail.backToLibrary}
       </Link>
 
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition space-y-4">
         {isRenaming ? (
           <form onSubmit={handleRenameSubmit} className="flex flex-wrap items-center gap-2">
             <label htmlFor="rename-playlist-input" className="sr-only">
-              Nama playlist baru
+              {t.playlistDetail.newNameLabel}
             </label>
             <input
               id="rename-playlist-input"
@@ -90,7 +90,7 @@ export default function PlaylistDetailPage() {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
-              Simpan
+              {t.playlistDetail.save}
             </button>
           </form>
         ) : (
@@ -98,7 +98,7 @@ export default function PlaylistDetailPage() {
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{playlist.name}</h1>
               <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-                {playlist.tracks.length} lagu
+                {t.library.songsCount(playlist.tracks.length)}
               </p>
             </div>
 
@@ -110,18 +110,18 @@ export default function PlaylistDetailPage() {
                   className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
                 >
                   <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                  Putar Semua
+                  {t.playlistDetail.playAll}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setIsShareOpen(true)}
                 disabled={playlist.tracks.length === 0}
-                aria-label="Bagikan tautan playlist"
+                aria-label={t.playlistDetail.shareAria}
                 className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] disabled:opacity-50"
               >
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Bagikan
+                {t.playlistDetail.share}
               </button>
               <button
                 type="button"
@@ -129,22 +129,22 @@ export default function PlaylistDetailPage() {
                   setDraftName(playlist.name);
                   setIsRenaming(true);
                 }}
-                aria-label="Ubah nama playlist"
+                aria-label={t.playlistDetail.renameAria}
                 className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                Ubah Nama
+                {t.playlistDetail.rename}
               </button>
 
               {!confirmDelete ? (
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  aria-label="Hapus playlist"
+                  aria-label={t.playlistDetail.deleteAria}
                   className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Hapus
+                  {t.playlistDetail.delete}
                 </button>
               ) : (
                 <button
@@ -152,7 +152,7 @@ export default function PlaylistDetailPage() {
                   onClick={handleDeletePlaylist}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]"
                 >
-                  Konfirmasi Hapus
+                  {t.playlistDetail.confirmDelete}
                 </button>
               )}
             </div>
@@ -165,15 +165,13 @@ export default function PlaylistDetailPage() {
           role="status"
           className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-3"
         >
-          <p className="text-sm font-semibold">Playlist ini masih kosong.</p>
-          <p className="text-xs text-[var(--arc-text-muted)]">
-            Tambahkan lagu dari halaman Home atau Cari lewat tombol tambah playlist (+).
-          </p>
+          <p className="text-sm font-semibold">{t.playlistDetail.emptyTitle}</p>
+          <p className="text-xs text-[var(--arc-text-muted)]">{t.playlistDetail.emptyHint}</p>
           <Link
-            href="/search"
+            href="/"
             className="inline-flex min-h-11 items-center rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
           >
-            Cari Lagu
+            {t.playlistDetail.browseHome}
           </Link>
         </div>
       ) : (
@@ -195,7 +193,7 @@ export default function PlaylistDetailPage() {
               <button
                 type="button"
                 onClick={() => removeTrackFromPlaylist(playlist.id, track.id)}
-                aria-label={`Keluarkan ${track.title} dari ${playlist.name}`}
+                aria-label={t.playlistDetail.removeTrackAria(track.title, playlist.name)}
                 className="m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '@/types/music';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
@@ -145,17 +145,22 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     expect(ytContainer.className).toContain('min-w-[200px]');
     expect(ytContainer.className).toContain('min-h-[200px]');
 
+    // Once onReady/PLAYING fires, loading text is gone and artist channel is shown
+    act(() => {
+      capturedEvents.onStateChange?.({ data: 1, target: mockPlayerInstance });
+    });
+    expect(screen.queryByText(/Memuat stream YouTube/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    const controlsRegion = screen.getByRole('region', { name: 'Music player controls' });
+    expect(within(controlsRegion).getByText('NoCopyrightSounds')).toBeInTheDocument();
+
     // Simulate Space key inside input (must NOT toggle pause) vs outside input
     const testInput = screen.getByRole('textbox', { name: 'Kolom teks uji' });
     testInput.focus();
     fireEvent.keyDown(testInput, { key: ' ', code: 'Space' });
     expect(pauseVideoMock).not.toHaveBeenCalled();
 
-    // Simulate YT playing state -> verify Play/Pause button morph state & responsive click toggle
-    act(() => {
-      capturedEvents.onStateChange?.({ data: 1, target: mockPlayerInstance });
-    });
-    const pauseButton = screen.getByRole('button', { name: 'Jeda lagu' });
+    const pauseButton = screen.getByRole('button', { name: 'Pause track' });
     expect(pauseButton).toHaveAttribute('data-playing', 'true');
     expect(pauseButton).toHaveAttribute('aria-pressed', 'true');
     expect(pauseButton.className).toContain('m3-play-morph');
@@ -164,21 +169,28 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space' });
     expect(pauseVideoMock).toHaveBeenCalledTimes(1);
 
-    // Clicking Play/Pause immediately updates state & data-playing without waiting for YT callback
-    const resumeButton = screen.getByRole('button', { name: 'Putar lagu' });
+    const resumeButton = screen.getByRole('button', { name: 'Play track' });
     expect(resumeButton).toHaveAttribute('data-playing', 'false');
     expect(resumeButton).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(resumeButton);
     expect(playVideoMock).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Jeda lagu' })).toHaveAttribute('data-playing', 'true');
+    expect(screen.getByRole('button', { name: 'Pause track' })).toHaveAttribute('data-playing', 'true');
 
-    // Simulate embed blocked error 150 -> skips to next track & shows warning notice
+    // Simulate natural ENDED event -> must automatically advance to next song instead of stopping
     act(() => {
-      capturedEvents.onError?.({ data: 150, target: mockPlayerInstance });
+      capturedEvents.onStateChange?.({ data: 0, target: mockPlayerInstance });
     });
     await waitFor(() => {
       expect(screen.getByTestId('active-track')).toHaveTextContent('Janji - Heroes Tonight');
     });
-    expect(screen.getByRole('status')).toHaveTextContent(/tidak mengizinkan pemutaran embed/i);
+
+    // Simulate embed blocked error 150 on track 2 -> wraps safely to track 1 & shows warning notice
+    act(() => {
+      capturedEvents.onError?.({ data: 150, target: mockPlayerInstance });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('active-track')).toHaveTextContent('Cartoon - On & On');
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(/cannot be embedded/i);
   });
 });

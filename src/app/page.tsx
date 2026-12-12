@@ -1,41 +1,29 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { Globe, RefreshCw, Search } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Globe, RefreshCw } from 'lucide-react';
 import type { RegionCode, Track } from '@/types/music';
-import type { CuratedShelf } from '@/lib/youtube/seeds';
 import { TrackCard } from '@/components/music/TrackCard';
 import { TrackSpotlight } from '@/components/music/TrackSpotlight';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
+import { useCatalog } from '@/context/CatalogContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 
-interface DiscoverResponse {
-  ok: true;
-  data: {
-    region: RegionCode;
-    tracks: Track[];
-    shelves: CuratedShelf[];
-    apiKeyConfigured: boolean;
-  };
-}
-
-const REGION_OPTIONS: readonly { code: RegionCode; label: string }[] = [
-  { code: 'US', label: 'Global' },
-  { code: 'ID', label: 'Indonesia' },
-];
+const ALL_CATEGORIES_ID = '__ALL__';
 
 export default function HomePage() {
-  const [region, setRegion] = useState<RegionCode>('US');
-  const [loadedRegion, setLoadedRegion] = useState<RegionCode | null>(null);
-  const [tracks, setTracks] = useState<Track[]>([]);
-  const [shelves, setShelves] = useState<CuratedShelf[]>([]);
-  const [activeCategory, setActiveCategory] = useState<string>('Semua');
-  const [error, setError] = useState<string | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
+  const { t } = useOptionalLanguage();
+  const { region, setRegion, tracks, shelves, categories, loading, error, retry } = useCatalog();
+  const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES_ID);
   const player = useOptionalPlayer();
   const library = useOptionalLibrary();
+
+  const regionOptions: readonly { code: RegionCode; label: string }[] = [
+    { code: 'US', label: t.home.regionGlobal },
+    { code: 'ID', label: t.home.regionIndonesia },
+  ];
 
   const handlePlayTrack = (track: Track, list: readonly Track[]) => {
     if (!player) return;
@@ -45,43 +33,6 @@ export default function HomePage() {
       player.playTrack(track, list);
     }
   };
-
-  const loading = !error && loadedRegion !== region;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const response = await fetch(`/api/youtube/discover?region=${region}`, {
-          signal: controller.signal,
-        });
-        const json = (await response.json()) as
-          | DiscoverResponse
-          | { ok: false; error?: { message?: string } };
-        if (!response.ok || !json.ok) {
-          throw new Error(
-            json.ok ? 'Gagal memuat data musik.' : json.error?.message || 'Gagal memuat data musik.',
-          );
-        }
-        if (cancelled) return;
-        setTracks(json.data.tracks);
-        setShelves(json.data.shelves);
-        setError(null);
-        setLoadedRegion(region);
-      } catch (err) {
-        if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) return;
-        setError(err instanceof Error ? err.message : 'Gagal memuat musik dari server.');
-      }
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, [region, retryCount]);
 
   const shelfTrackPool = useMemo(() => {
     const byId = new Map<string, Track>();
@@ -98,21 +49,13 @@ export default function HomePage() {
     return Array.from(byId.values());
   }, [tracks, shelves]);
 
-  const categories = useMemo(() => {
-    const set = new Set<string>(['Semua']);
-    for (const track of tracks) {
-      if (track.category) set.add(track.category);
-    }
-    for (const shelf of shelves) {
-      for (const track of shelf.tracks) {
-        if (track.category) set.add(track.category);
-      }
-    }
-    return Array.from(set);
-  }, [tracks, shelves]);
+  const categoryTabs = useMemo(
+    () => [ALL_CATEGORIES_ID, ...categories],
+    [categories],
+  );
 
   const visibleTracks = useMemo(() => {
-    if (activeCategory === 'Semua') return tracks;
+    if (activeCategory === ALL_CATEGORIES_ID) return tracks;
     const matchedFromMain = tracks.filter((track) => track.category === activeCategory);
     if (matchedFromMain.length > 0) return matchedFromMain;
     return shelfTrackPool.filter((track) => track.category === activeCategory);
@@ -120,25 +63,17 @@ export default function HomePage() {
 
   return (
     <div className="space-y-7">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          href="/search"
-          aria-label="Cari lagu atau tempel tautan YouTube"
-          className="m3-spring group flex min-h-11 w-full sm:max-w-md items-center justify-between gap-3 rounded-full px-4 py-2 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
-        >
-          <span className="truncate">Cari lagu atau tempel link YouTube...</span>
-          <Search
-            className="h-4 w-4 shrink-0 text-[var(--arc-text-muted)] group-hover:text-[var(--md-sys-color-primary)] transition-colors duration-150"
-            aria-hidden="true"
-          />
-        </Link>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          {region === 'US' ? t.home.headingGlobal : t.home.headingIndonesia}
+        </h1>
 
         <div
           className="inline-flex self-start sm:self-auto rounded-full p-1 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           role="group"
-          aria-label="Pilih region chart"
+          aria-label={t.home.regionGroupLabel}
         >
-          {REGION_OPTIONS.map((item) => {
+          {regionOptions.map((item) => {
             const active = region === item.code;
             return (
               <button
@@ -146,11 +81,10 @@ export default function HomePage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => {
-                  setActiveCategory('Semua');
-                  setError(null);
+                  setActiveCategory(ALL_CATEGORIES_ID);
                   setRegion(item.code);
                 }}
-                className={`m3-spring flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-[0.97] ${
+                className={`m3-spring flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-[0.98] ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                     : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -162,47 +96,39 @@ export default function HomePage() {
             );
           })}
         </div>
-      </div>
-
-      <header className="space-y-1.5">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-          {region === 'US' ? 'Musik Populer Dunia' : 'Musik Populer Indonesia'}
-        </h1>
-        <p className="max-w-2xl text-xs sm:text-sm text-[var(--arc-text-muted)]">
-          Putar langsung tangga lagu YouTube dan daftar kurasi tanpa selingan iklan situs.
-        </p>
       </header>
 
-      {!loading && !error && visibleTracks.length > 0 && (
+      {!loading && !error && tracks.length > 0 && (
         <TrackSpotlight
-          tracks={visibleTracks}
+          tracks={tracks}
           activeTrackId={player?.currentTrack?.id}
           isPlaying={Boolean(player?.isPlaying)}
-          onPlay={player ? (item) => handlePlayTrack(item, visibleTracks) : undefined}
+          onPlay={player ? (item) => handlePlayTrack(item, tracks) : undefined}
         />
       )}
 
-      {categories.length > 1 && (
+      {categoryTabs.length > 1 && (
         <section aria-labelledby="categories-heading" className="space-y-3">
           <h2 id="categories-heading" className="text-base sm:text-lg font-bold tracking-tight">
-            Kategori
+            {t.home.categoriesHeading}
           </h2>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kategori musik">
-            {categories.map((category) => {
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t.home.filterGroupLabel}>
+            {categoryTabs.map((category) => {
               const selected = activeCategory === category;
+              const label = category === ALL_CATEGORIES_ID ? t.home.categoryAll : category;
               return (
                 <button
                   key={category}
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setActiveCategory(category)}
-                  className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border active:scale-[0.97] ${
+                  className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border active:scale-[0.98] ${
                     selected
                       ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
                       : 'bg-[var(--arc-card)] text-[var(--arc-text-muted)] border-[var(--arc-border-subtle)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
                   }`}
                 >
-                  {category}
+                  {label}
                 </button>
               );
             })}
@@ -213,7 +139,7 @@ export default function HomePage() {
       <section aria-labelledby="discover-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 id="discover-heading" className="text-lg sm:text-xl font-bold tracking-tight">
-            {region === 'US' ? 'Tangga Lagu Dunia' : 'Tangga Lagu Indonesia'}
+            {region === 'US' ? t.home.chartHeadingGlobal : t.home.chartHeadingIndonesia}
           </h2>
         </div>
 
@@ -221,7 +147,7 @@ export default function HomePage() {
           <div
             role="status"
             aria-busy="true"
-            aria-label="Memuat daftar lagu"
+            aria-label={t.home.loadingTracks}
             className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"
           >
             {Array.from({ length: 8 }).map((_, idx) => (
@@ -241,20 +167,16 @@ export default function HomePage() {
             className="rounded-[22px] p-6 bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
             <div>
-              <p className="text-sm font-bold">Gagal memuat musik</p>
+              <p className="text-sm font-bold">{t.home.loadErrorTitle}</p>
               <p className="text-xs opacity-90 mt-1">{error}</p>
             </div>
             <button
               type="button"
-              onClick={() => {
-                setError(null);
-                setLoadedRegion(null);
-                setRetryCount((prev) => prev + 1);
-              }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
+              onClick={retry}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)] active:scale-[0.98]"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Muat Ulang
+              {t.home.reloadButton}
             </button>
           </div>
         ) : visibleTracks.length === 0 ? (
@@ -262,13 +184,13 @@ export default function HomePage() {
             role="status"
             className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           >
-            <p className="text-sm font-semibold">Belum ada lagu untuk kategori ini.</p>
+            <p className="text-sm font-semibold">{t.home.emptyCategory}</p>
             <button
               type="button"
-              onClick={() => setActiveCategory('Semua')}
-              className="mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2 text-xs font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97]"
+              onClick={() => setActiveCategory(ALL_CATEGORIES_ID)}
+              className="mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2 text-xs font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.98]"
             >
-              Lihat Semua Lagu
+              {t.home.viewAllTracks}
             </button>
           </div>
         ) : (
@@ -291,43 +213,50 @@ export default function HomePage() {
         )}
       </section>
 
-      {!loading && !error && shelves.length > 0 && activeCategory === 'Semua' && (
+      {!loading && !error && shelves.length > 0 && activeCategory === ALL_CATEGORIES_ID && (
         <div className="space-y-8 pt-2">
-          {shelves.map((shelf, shelfIdx) => (
-            <ScrollReveal key={shelf.id} delayMs={Math.min(shelfIdx, 2) * 45}>
-              <section className="space-y-3.5">
-                <div>
-                  <h2 className="text-lg font-bold tracking-tight">{shelf.title}</h2>
-                  <p className="text-xs text-[var(--arc-text-muted)]">{shelf.subtitle}</p>
-                </div>
-                <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
-                  {shelf.tracks.map((track) => (
-                    <TrackCard
-                      key={`${shelf.id}-${track.id}`}
-                      track={track}
-                      isActive={player?.currentTrack?.id === track.id}
-                      isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                      isLiked={library?.isLiked(track.id) ?? false}
-                      onPlay={player ? (item) => handlePlayTrack(item, shelf.tracks) : undefined}
-                      onAddToQueue={player ? player.addToQueue : undefined}
-                      onToggleLike={library ? library.toggleLike : undefined}
-                      onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
-                    />
-                  ))}
-                </div>
-              </section>
-            </ScrollReveal>
-          ))}
+          {shelves.map((shelf, shelfIdx) => {
+            const localizedShelf = t.shelves[shelf.id];
+            return (
+              <ScrollReveal key={shelf.id} delayMs={Math.min(shelfIdx, 2) * 45}>
+                <section className="space-y-3.5">
+                  <div>
+                    <h2 className="text-lg font-bold tracking-tight">
+                      {localizedShelf?.title ?? shelf.title}
+                    </h2>
+                    <p className="text-xs text-[var(--arc-text-muted)]">
+                      {localizedShelf?.subtitle ?? shelf.subtitle}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                    {shelf.tracks.map((track) => (
+                      <TrackCard
+                        key={`${shelf.id}-${track.id}`}
+                        track={track}
+                        isActive={player?.currentTrack?.id === track.id}
+                        isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                        isLiked={library?.isLiked(track.id) ?? false}
+                        onPlay={player ? (item) => handlePlayTrack(item, shelf.tracks) : undefined}
+                        onAddToQueue={player ? player.addToQueue : undefined}
+                        onToggleLike={library ? library.toggleLike : undefined}
+                        onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
+                      />
+                    ))}
+                  </div>
+                </section>
+              </ScrollReveal>
+            );
+          })}
         </div>
       )}
 
-      {!loading && library && library.recentlyPlayed.length > 0 && activeCategory === 'Semua' && (
+      {!loading && library && library.recentlyPlayed.length > 0 && activeCategory === ALL_CATEGORIES_ID && (
         <ScrollReveal>
-          <section className="space-y-3.5 pt-2" aria-label="Diputar Terakhir">
+          <section className="space-y-3.5 pt-2" aria-label={t.home.recentlyPlayedHeading}>
             <div>
-              <h2 className="text-lg font-bold tracking-tight">Diputar Terakhir</h2>
+              <h2 className="text-lg font-bold tracking-tight">{t.home.recentlyPlayedHeading}</h2>
               <p className="text-xs text-[var(--arc-text-muted)]">
-                Riwayat putar di perangkat ini
+                {t.home.recentlyPlayedSubtitle}
               </p>
             </div>
             <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">

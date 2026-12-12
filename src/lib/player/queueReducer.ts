@@ -282,3 +282,30 @@ export function markTrackFailedAndAdvance(
 
   return { state: updated, exhausted: true };
 }
+
+/** Replace tracks after the active track with deduplicated recommendations without interrupting playback. */
+export function replaceUpcomingQueue(
+  state: QueueState,
+  anchorTrackId: string,
+  recommendations: readonly Track[],
+): QueueState {
+  const current = getCurrentTrack(state);
+  if (!current || current.id !== anchorTrackId || state.currentIndex < 0) {
+    return state;
+  }
+
+  const playedPrefix = state.queue.slice(0, state.currentIndex + 1);
+  const seenIds = new Set(playedPrefix.map((item) => item.id));
+  const filteredNext = recommendations.filter((item) => {
+    if (seenIds.has(item.id)) return false;
+    seenIds.add(item.id);
+    return true;
+  });
+
+  const nextQueue = [...playedPrefix, ...filteredNext];
+  return {
+    ...state,
+    queue: nextQueue,
+    originalQueue: state.shuffle ? [...playedPrefix, ...filteredNext] : nextQueue,
+  };
+}

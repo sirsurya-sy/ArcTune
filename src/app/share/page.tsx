@@ -7,9 +7,11 @@ import { BookmarkPlus, Check, Play } from 'lucide-react';
 import { decodeSharedPlaylist } from '@/lib/share/playlistCodec';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
 
 function SharedPlaylistContent() {
+  const { t } = useOptionalLanguage();
   const searchParams = useSearchParams();
   const payload = searchParams.get('p') ?? '';
   const decoded = useMemo(() => decodeSharedPlaylist(payload), [payload]);
@@ -24,13 +26,13 @@ function SharedPlaylistContent() {
         role="alert"
         className="rounded-[24px] p-8 text-center bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] space-y-4"
       >
-        <h1 className="text-xl font-bold">Tautan Playlist Tidak Valid</h1>
+        <h1 className="text-xl font-bold">{t.sharePage.invalidTitle}</h1>
         <p className="text-sm opacity-90">{decoded.message}</p>
         <Link
           href="/"
           className="inline-flex min-h-11 items-center rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-surface)] text-[var(--md-sys-color-on-surface)]"
         >
-          Kembali ke Home
+          {t.sharePage.backHome}
         </Link>
       </div>
     );
@@ -46,7 +48,7 @@ function SharedPlaylistContent() {
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{decoded.name}</h1>
         <p className="mt-1.5 text-xs text-[var(--arc-text-muted)]">
-          Playlist dibagikan dengan {decoded.tracks.length} lagu. Putar langsung atau simpan ke koleksimu.
+          {t.sharePage.subtitle(decoded.tracks.length)}
         </p>
 
         <div className="mt-5 flex flex-wrap gap-3">
@@ -54,10 +56,10 @@ function SharedPlaylistContent() {
             <button
               type="button"
               onClick={() => player.playTrack(decoded.tracks[0], decoded.tracks)}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.98]"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-              Putar Playlist
+              {t.sharePage.playPlaylist}
             </button>
           )}
 
@@ -65,10 +67,10 @@ function SharedPlaylistContent() {
             <button
               type="button"
               onClick={handleSaveToLibrary}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] active:scale-[0.98]"
             >
               <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
-              Simpan ke Library Saya
+              {t.sharePage.saveToLibrary}
             </button>
           ) : (
             <Link
@@ -76,13 +78,13 @@ function SharedPlaylistContent() {
               className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-tertiary-container)] text-[var(--md-sys-color-on-tertiary-container)]"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
-              Tersimpan, Buka Playlist
+              {t.sharePage.savedOpenPlaylist}
             </Link>
           )}
         </div>
       </section>
 
-      <section aria-label="Daftar lagu dibagikan" className="space-y-2">
+      <section aria-label={t.sharePage.trackListAria} className="space-y-2">
         {decoded.tracks.map((track, idx) => (
           <TrackRow
             key={track.id}
@@ -107,11 +109,8 @@ export default function SharePage() {
       fallback={
         <div
           role="status"
-          aria-busy="true"
-          className="rounded-[24px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
-        >
-          Memuat playlist yang dibagikan...
-        </div>
+          className="rounded-[24px] p-8 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] animate-pulse h-48"
+        />
       }
     >
       <SharedPlaylistContent />

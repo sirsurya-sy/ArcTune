@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { Clock, Download, FolderPlus, Heart, ListMusic, Play, Upload } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
 
 type LibraryTab = 'playlists' | 'liked' | 'recent' | 'backup';
 
 export default function LibraryPage() {
+  const { t } = useOptionalLanguage();
   const {
     playlists,
     likedTracks,
@@ -46,7 +48,7 @@ export default function LibraryPage() {
     link.download = `arctune-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    setBackupMessage({ kind: 'ok', text: 'File backup JSON berhasil diunduh.' });
+    setBackupMessage({ kind: 'ok', text: t.library.backupDownloadedMsg });
   };
 
   const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -55,11 +57,11 @@ export default function LibraryPage() {
     try {
       const content = await file.text();
       importBackupJson(content);
-      setBackupMessage({ kind: 'ok', text: 'Library berhasil dipulihkan dari file backup.' });
+      setBackupMessage({ kind: 'ok', text: t.library.backupRestoredMsg });
     } catch (err) {
       setBackupMessage({
         kind: 'err',
-        text: err instanceof Error ? err.message : 'Gagal membaca file backup.',
+        text: err instanceof Error ? err.message : t.library.backupReadError,
       });
     } finally {
       event.target.value = '';
@@ -69,21 +71,19 @@ export default function LibraryPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] m3-surface-transition">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Koleksi Saya</h1>
-        <p className="mt-1.5 text-sm text-[var(--arc-text-muted)]">
-          Playlist, lagu disukai, dan riwayat putar tersimpan di perangkat ini tanpa perlu akun.
-        </p>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.library.title}</h1>
+        <p className="mt-1.5 text-sm text-[var(--arc-text-muted)]">{t.library.subtitle}</p>
 
         <div
           role="tablist"
-          aria-label="Bagian Koleksi"
+          aria-label={t.library.tabListAria}
           className="mt-5 flex flex-wrap gap-2"
         >
           {[
-            { id: 'playlists' as const, label: `Playlist (${playlists.length})`, icon: ListMusic },
-            { id: 'liked' as const, label: `Disukai (${likedTracks.length})`, icon: Heart },
-            { id: 'recent' as const, label: `Baru Diputar (${recentlyPlayed.length})`, icon: Clock },
-            { id: 'backup' as const, label: 'Cadangan', icon: Download },
+            { id: 'playlists' as const, label: t.library.tabs.playlists(playlists.length), icon: ListMusic },
+            { id: 'liked' as const, label: t.library.tabs.liked(likedTracks.length), icon: Heart },
+            { id: 'recent' as const, label: t.library.tabs.recent(recentlyPlayed.length), icon: Clock },
+            { id: 'backup' as const, label: t.library.tabs.backup, icon: Download },
           ].map((tab) => {
             const Icon = tab.icon;
             const selected = activeTab === tab.id;
@@ -109,20 +109,20 @@ export default function LibraryPage() {
       </section>
 
       {activeTab === 'playlists' && (
-        <section className="space-y-4" aria-label="Daftar playlist lokal">
+        <section className="space-y-4" aria-label={t.library.tabs.playlists(playlists.length)}>
           <form
             onSubmit={handleCreatePlaylist}
             className="flex flex-col sm:flex-row gap-3 rounded-[22px] p-4 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           >
             <label htmlFor="arctune-new-playlist" className="sr-only">
-              Nama playlist baru
+              {t.library.newPlaylistLabel}
             </label>
             <input
               id="arctune-new-playlist"
               type="text"
               value={newPlaylistName}
               onChange={(event) => setNewPlaylistName(event.target.value)}
-              placeholder="Nama playlist baru..."
+              placeholder={t.library.newPlaylistPlaceholder}
               maxLength={60}
               className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)]"
             />
@@ -132,7 +132,7 @@ export default function LibraryPage() {
               className="m3-spring inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] disabled:bg-[var(--arc-card-elevated)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
             >
               <FolderPlus className="h-4 w-4" aria-hidden="true" />
-              Buat Playlist
+              {t.library.createPlaylist}
             </button>
           </form>
 
@@ -141,9 +141,9 @@ export default function LibraryPage() {
               role="status"
               className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
             >
-              <p className="text-sm font-semibold">Belum ada playlist buatanmu.</p>
+              <p className="text-sm font-semibold">{t.library.emptyPlaylists}</p>
               <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-                Buat playlist di atas atau simpan lagu dari halaman Home dan Cari.
+                {t.library.emptyPlaylistsHint}
               </p>
             </div>
           ) : (
@@ -156,7 +156,7 @@ export default function LibraryPage() {
                   <div>
                     <h2 className="text-base font-bold truncate">{pl.name}</h2>
                     <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-                      {pl.tracks.length} lagu
+                      {t.library.songsCount(pl.tracks.length)}
                     </p>
                   </div>
                   <div className="mt-5 flex items-center gap-2">
@@ -164,13 +164,13 @@ export default function LibraryPage() {
                       href={`/playlist/${encodeURIComponent(pl.id)}`}
                       className="m3-state-layer flex-1 inline-flex min-h-11 items-center justify-center rounded-full px-4 text-xs font-semibold bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)]"
                     >
-                      Buka Playlist
+                      {t.library.openPlaylist}
                     </Link>
                     {player && pl.tracks.length > 0 && (
                       <button
                         type="button"
                         onClick={() => player.playTrack(pl.tracks[0], pl.tracks)}
-                        aria-label={`Putar semua lagu di ${pl.name}`}
+                        aria-label={t.library.playPlaylist(pl.name)}
                         className="m3-spring flex h-11 w-11 items-center justify-center rounded-full bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
                       >
                         <Play className="h-4 w-4 fill-current translate-x-0.5" aria-hidden="true" />
@@ -185,16 +185,14 @@ export default function LibraryPage() {
       )}
 
       {activeTab === 'liked' && (
-        <section className="space-y-2.5" aria-label="Lagu disukai">
+        <section className="space-y-2.5" aria-label={t.library.tabs.liked(likedTracks.length)}>
           {likedTracks.length === 0 ? (
             <div
               role="status"
               className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
             >
-              <p className="text-sm font-semibold">Belum ada lagu yang disukai.</p>
-              <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-                Tekan tombol hati pada lagu mana pun untuk menyimpannya di sini.
-              </p>
+              <p className="text-sm font-semibold">{t.library.emptyLiked}</p>
+              <p className="mt-1 text-xs text-[var(--arc-text-muted)]">{t.library.emptyLikedHint}</p>
             </div>
           ) : (
             likedTracks.map((track, idx) => (
@@ -216,15 +214,15 @@ export default function LibraryPage() {
       )}
 
       {activeTab === 'recent' && (
-        <section className="space-y-2.5" aria-label="Riwayat baru diputar">
+        <section className="space-y-2.5" aria-label={t.library.tabs.recent(recentlyPlayed.length)}>
           {recentlyPlayed.length === 0 ? (
             <div
               role="status"
               className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
             >
-              <p className="text-sm font-semibold">Belum ada riwayat pemutaran.</p>
+              <p className="text-sm font-semibold">{t.library.emptyRecent}</p>
               <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-                Lagu yang kamu putar akan muncul otomatis di sini.
+                {t.library.emptyRecentHint}
               </p>
             </div>
           ) : (
@@ -248,13 +246,13 @@ export default function LibraryPage() {
 
       {activeTab === 'backup' && (
         <section
-          aria-label="Backup dan pulihkan library"
+          aria-label={t.library.tabs.backup}
           className="rounded-[22px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-4"
         >
           <div>
-            <h2 className="text-base font-bold">Ekspor &amp; Pulihkan Koleksi</h2>
+            <h2 className="text-base font-bold">{t.library.backupExportTitle}</h2>
             <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
-              Simpan cadangan playlist dan lagu disukai sebagai file JSON sebelum ganti perangkat atau hapus data browser.
+              {t.library.backupExportHint}
             </p>
           </div>
 
@@ -262,15 +260,15 @@ export default function LibraryPage() {
             <button
               type="button"
               onClick={handleExport}
-              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97]"
+              className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.98]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Unduh Cadangan
+              {t.library.backupDownload}
             </button>
 
-            <label className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] cursor-pointer active:scale-[0.97]">
+            <label className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] cursor-pointer active:scale-[0.98]">
               <Upload className="h-4 w-4" aria-hidden="true" />
-              <span>Pulihkan File JSON</span>
+              <span>{t.library.backupChooseFile}</span>
               <input
                 type="file"
                 accept="application/json,.json"

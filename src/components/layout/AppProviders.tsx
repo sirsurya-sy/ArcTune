@@ -1,8 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { LanguageProvider } from '@/context/LanguageContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { LibraryProvider, useLibrary } from '@/context/LibraryContext';
+import { CatalogProvider } from '@/context/CatalogContext';
 import { PlayerProvider } from '@/context/PlayerContext';
 import { AppShell } from '@/components/layout/AppShell';
 
@@ -15,13 +17,17 @@ function PlayerWithLibraryAndShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Global client providers wrapping Material You theming, local library, playback state, and persistent AppShell. */
+/** Global client providers wrapping i18n, theming, local library, shared catalog, playback state, and shell layout. */
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider>
-      <LibraryProvider>
-        <PlayerWithLibraryAndShell>{children}</PlayerWithLibraryAndShell>
-      </LibraryProvider>
-    </ThemeProvider>
+    <LanguageProvider>
+      <ThemeProvider>
+        <LibraryProvider>
+          <CatalogProvider>
+            <PlayerWithLibraryAndShell>{children}</PlayerWithLibraryAndShell>
+          </CatalogProvider>
+        </LibraryProvider>
+      </ThemeProvider>
+    </LanguageProvider>
   );
 }

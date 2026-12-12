@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Check, FolderPlus, X } from 'lucide-react';
 import type { Track } from '@/types/music';
 import { useLibrary } from '@/context/LibraryContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 
 interface PlaylistModalProps {
   track: Track | null;
@@ -12,6 +13,7 @@ interface PlaylistModalProps {
 
 /** Dialog to add or remove a track across playlists or create a new one. */
 export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
+  const { t } = useOptionalLanguage();
   const { playlists, createPlaylist, addTrackToPlaylist, removeTrackFromPlaylist } = useLibrary();
   const [newName, setNewName] = useState('');
   const headingId = useId();
@@ -54,7 +56,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 id={headingId} className="text-lg font-bold">
-              Simpan ke Playlist
+              {t.playlistModal.title}
             </h2>
             <p className="truncate text-xs text-[var(--md-sys-color-on-surface-variant)] mt-0.5">
               {track.title}
@@ -64,7 +66,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog playlist"
+            aria-label={t.playlistModal.closeAria}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -74,7 +76,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
         <div className="mt-4 max-h-60 overflow-y-auto space-y-2">
           {playlists.length === 0 ? (
             <p className="rounded-2xl p-4 text-xs text-center bg-[var(--arc-card)] text-[var(--arc-text-muted)]">
-              Belum ada playlist lokal. Buat playlist pertama kamu di bawah.
+              {t.playlistModal.empty}
             </p>
           ) : (
             playlists.map((pl) => {
@@ -97,7 +99,9 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
                 >
                   <div className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{pl.name}</span>
-                    <span className="block text-xs opacity-75">{pl.tracks.length} lagu</span>
+                    <span className="block text-xs opacity-75">
+                      {t.library.songsCount(pl.tracks.length)}
+                    </span>
                   </div>
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
@@ -116,7 +120,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
 
         <form onSubmit={handleCreate} className="mt-5 pt-4 border-t border-[var(--arc-border-subtle)] space-y-2.5">
           <label htmlFor="arctune-quick-playlist-name" className="block text-xs font-semibold">
-            Atau buat playlist baru
+            {t.playlistModal.newPlaylistLabel}
           </label>
           <div className="flex gap-2">
             <input
@@ -124,17 +128,17 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
               type="text"
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
-              placeholder="Nama playlist baru..."
+              placeholder={t.playlistModal.newPlaylistPlaceholder}
               maxLength={60}
               className="min-h-11 flex-1 rounded-full px-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)]"
             />
             <button
               type="submit"
               disabled={!newName.trim()}
-              className="m3-spring inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.97] disabled:bg-[var(--arc-card)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
+              className="m3-spring inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] active:scale-[0.98] disabled:bg-[var(--arc-card)] disabled:text-[var(--arc-text-muted)] disabled:border disabled:border-[var(--arc-border-subtle)]"
             >
               <FolderPlus className="h-4 w-4" aria-hidden="true" />
-              Buat
+              {t.playlistModal.create}
             </button>
           </div>
         </form>

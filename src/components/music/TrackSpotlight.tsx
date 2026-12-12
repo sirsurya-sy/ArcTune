@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import type { Track } from '@/types/music';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 
 interface TrackSpotlightProps {
   tracks: readonly Track[];
@@ -11,13 +12,14 @@ interface TrackSpotlightProps {
   onPlay?: (track: Track) => void;
 }
 
-/** Overlapping artwork carousel highlighting top catalog tracks with keyboard-accessible focus navigation. */
+/** Overlapping artwork carousel highlighting top catalog tracks without clipped banner shadows. */
 export function TrackSpotlight({
   tracks,
   activeTrackId,
   isPlaying = false,
   onPlay,
 }: TrackSpotlightProps) {
+  const { t } = useOptionalLanguage();
   const featured = tracks.slice(0, 5);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -43,8 +45,8 @@ export function TrackSpotlight({
           <button
             type="button"
             onClick={() => setSelectedIndex((safeIndex - 2 + featured.length) % featured.length)}
-            aria-label={`Lihat sorotan ${leftFar.title}`}
-            className="hidden md:block absolute left-4 lg:left-8 z-0 h-[176px] w-[176px] overflow-hidden rounded-[20px] border border-[var(--arc-border-subtle)] opacity-45 hover:opacity-70 transition-[opacity,transform,border-color] duration-300 active:scale-[0.97]"
+            aria-label={t.spotlight.viewTrack(leftFar.title)}
+            className="hidden md:block absolute left-4 lg:left-8 z-0 h-[176px] w-[176px] overflow-hidden rounded-[20px] border border-[var(--arc-border-subtle)] opacity-45 hover:opacity-65 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -62,8 +64,8 @@ export function TrackSpotlight({
           <button
             type="button"
             onClick={stepPrev}
-            aria-label={`Lihat sorotan ${leftNear.title}`}
-            className="hidden sm:block absolute left-8 md:left-24 lg:left-28 z-10 h-[214px] w-[214px] overflow-hidden rounded-[22px] border border-[var(--arc-border-subtle)] opacity-75 hover:opacity-95 transition-[opacity,transform,border-color] duration-300 shadow-lg active:scale-[0.97]"
+            aria-label={t.spotlight.viewTrack(leftNear.title)}
+            className="hidden sm:block absolute left-8 md:left-24 lg:left-28 z-10 h-[214px] w-[214px] overflow-hidden rounded-[22px] border border-[var(--arc-border-subtle)] opacity-75 hover:opacity-90 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -78,14 +80,8 @@ export function TrackSpotlight({
         )}
 
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute h-52 w-52 rounded-full opacity-20 blur-3xl"
-          style={{ backgroundColor: 'var(--md-sys-color-primary)' }}
-        />
-
-        <div
           key={centerTrack.id}
-          className="arc-spotlight-enter relative z-20 h-[236px] w-[236px] sm:h-[268px] sm:w-[276px] overflow-hidden rounded-[26px] border border-white/15 bg-[var(--md-sys-color-surface-container-lowest)] shadow-[0_24px_56px_-18px_rgba(0,0,0,0.85)]"
+          className="arc-spotlight-enter relative z-20 h-[236px] w-[236px] sm:h-[268px] sm:w-[276px] overflow-hidden rounded-[26px] border border-[var(--arc-border-strong)] bg-[var(--md-sys-color-surface-container-lowest)]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -116,11 +112,13 @@ export function TrackSpotlight({
                 type="button"
                 onClick={() => onPlay(centerTrack)}
                 aria-label={
-                  centerPlaying ? `Jeda sorotan ${centerTrack.title}` : `Putar sorotan ${centerTrack.title}`
+                  centerPlaying
+                    ? t.spotlight.pauseTrack(centerTrack.title)
+                    : t.spotlight.playTrack(centerTrack.title)
                 }
                 aria-pressed={centerPlaying}
                 data-playing={centerPlaying ? 'true' : 'false'}
-                className="m3-play-morph flex h-12 w-12 shrink-0 items-center justify-center shadow-lg active:scale-[0.95]"
+                className="m3-play-morph flex h-12 w-12 shrink-0 items-center justify-center active:scale-[0.97]"
                 style={{
                   backgroundColor: 'var(--md-sys-color-primary)',
                   color: 'var(--md-sys-color-on-primary)',
@@ -140,8 +138,8 @@ export function TrackSpotlight({
           <button
             type="button"
             onClick={stepNext}
-            aria-label={`Lihat sorotan ${rightNear.title}`}
-            className="hidden sm:block absolute right-8 md:right-24 lg:right-28 z-10 h-[214px] w-[214px] overflow-hidden rounded-[22px] border border-[var(--arc-border-subtle)] opacity-75 hover:opacity-95 transition-[opacity,transform,border-color] duration-300 shadow-lg active:scale-[0.97]"
+            aria-label={t.spotlight.viewTrack(rightNear.title)}
+            className="hidden sm:block absolute right-8 md:right-24 lg:right-28 z-10 h-[214px] w-[214px] overflow-hidden rounded-[22px] border border-[var(--arc-border-subtle)] opacity-75 hover:opacity-90 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -159,8 +157,8 @@ export function TrackSpotlight({
           <button
             type="button"
             onClick={() => setSelectedIndex((safeIndex + 2) % featured.length)}
-            aria-label={`Lihat sorotan ${rightFar.title}`}
-            className="hidden md:block absolute right-4 lg:right-8 z-0 h-[176px] w-[176px] overflow-hidden rounded-[20px] border border-[var(--arc-border-subtle)] opacity-45 hover:opacity-70 transition-[opacity,transform,border-color] duration-300 active:scale-[0.97]"
+            aria-label={t.spotlight.viewTrack(rightFar.title)}
+            className="hidden md:block absolute right-4 lg:right-8 z-0 h-[176px] w-[176px] overflow-hidden rounded-[20px] border border-[var(--arc-border-subtle)] opacity-45 hover:opacity-65 transition-[opacity,transform,border-color] duration-300 active:scale-[0.98]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -179,16 +177,16 @@ export function TrackSpotlight({
             <button
               type="button"
               onClick={stepPrev}
-              aria-label="Sorotan sebelumnya"
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-0 sm:left-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] shadow-md active:scale-[0.95]"
+              aria-label={t.spotlight.previous}
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-0 sm:left-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={stepNext}
-              aria-label="Sorotan berikutnya"
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-0 sm:right-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] shadow-md active:scale-[0.95]"
+              aria-label={t.spotlight.next}
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-0 sm:right-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] active:scale-[0.97]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>

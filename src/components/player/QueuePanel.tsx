@@ -2,10 +2,12 @@
 
 import { ListX, Play, Trash2 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 import { formatDuration } from '@/lib/youtube/parsers';
 
 /** Interactive Up Next queue list supporting direct jump, removal, and clearing. */
 export function QueuePanel() {
+  const { t } = useOptionalLanguage();
   const {
     queue,
     currentIndex,
@@ -21,7 +23,7 @@ export function QueuePanel() {
         role="status"
         className="rounded-[20px] p-4 text-center text-xs bg-[var(--arc-card)] text-[var(--arc-text-muted)] border border-[var(--arc-border-subtle)] leading-relaxed"
       >
-        Antrean masih kosong. Pilih lagu atau klik tombol tambah antrean untuk menyusun daftar putar.
+        {t.queue.empty}
       </div>
     );
   }
@@ -30,7 +32,7 @@ export function QueuePanel() {
     <div className="flex flex-col min-h-0 flex-1 space-y-2.5">
       <div className="flex items-center justify-between px-1">
         <span className="text-xs font-semibold tracking-wide text-[var(--arc-text-muted)]">
-          Antrean Putar ({queue.length})
+          {t.queue.heading(queue.length)}
         </span>
         <button
           type="button"
@@ -38,11 +40,11 @@ export function QueuePanel() {
           className="m3-state-layer inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
         >
           <ListX className="h-3.5 w-3.5" aria-hidden="true" />
-          Kosongkan
+          {t.queue.clearAll}
         </button>
       </div>
 
-      <ul className="space-y-1.5 overflow-y-auto arc-scrollbar pr-1 flex-1" aria-label="Daftar antrean musik">
+      <ul className="space-y-1.5 overflow-y-auto arc-scrollbar pr-1 flex-1" aria-label={t.queue.listAria}>
         {queue.map((track, idx) => {
           const active = idx === currentIndex;
           return (
@@ -57,7 +59,7 @@ export function QueuePanel() {
               <button
                 type="button"
                 onClick={() => playQueueIndex(idx)}
-                aria-label={`Putar ${track.title} dari antrean`}
+                aria-label={t.queue.playFromQueue(track.title)}
                 className="flex flex-1 min-w-0 items-center gap-2.5 text-left rounded-xl p-1"
               >
                 <span
@@ -91,7 +93,7 @@ export function QueuePanel() {
               <button
                 type="button"
                 onClick={() => removeFromQueue(idx)}
-                aria-label={`Hapus ${track.title} dari antrean`}
+                aria-label={t.queue.removeFromQueue(track.title)}
                 className="m3-state-layer flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

@@ -344,7 +344,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display Heading (H1)",
-        "purpose": "Page-level headlines such as Musik Populer Dunia and Koleksi Saya."
+        "purpose": "Page-level headlines such as Global Popular Music, Music Categories, Artists, and My Library."
       },
       "headline": {
         "displayName": "Section Headline (H2)",
@@ -522,7 +522,7 @@
       "Emerald Pulse (`#10B981` seed, `#5ddba6` dark primary) reserved for playback triggers, active pills, seek tracks, and focus indicators.",
       "Artwork-first `TrackSpotlight` carousel and cropped square track thumbnails (`scale-[1.36]`) paired with `JetBrains Mono` tabular clocks.",
       "Persistent `YouTubeFrame` (`>=200x200px`), queue drawer, and docked `PlayerBar` mounted continuously across route changes.",
-      "Indonesian-language controls and concise microcopy (`Musik Populer Dunia`, `Cari`, `Library`, `Koleksi Saya`, `Belum Ada Lagu Diputar`) with `>=44px` interactive targets."
+      "Bilingual EN (default) and ID controls, Light Mode default with Settings dark toggle, and >=44px interactive targets across Home, Categories, Artists, Library, and instant GlobalSearchBar."
     ],
     "rules": [
       {
@@ -559,7 +559,7 @@
     "dos": [
       "Do enforce `>=44px` (`min-h-11` / `44x44px`) touch targets on interactive buttons, nav links, and icon actions, keeping `3px solid var(--md-sys-color-primary)` `:focus-visible` outlines (`outline-offset: 2px`) intact.",
       "Do bind all UI colors to `--md-sys-color-*` and `--arc-*` CSS custom properties so Dark M3, Light M3, presets, custom hex seeds, and dynamic track-artwork palettes adapt cohesively.",
-      "Do crop `16:9` YouTube artwork inside square `overflow-hidden` frames (`12px` or `16px` radius) using `scale-[1.34]` to `scale-[1.36]` (`scale-[1.42]` on hover) so black letterbox bars stay hidden.",
+      "Do crop `16:9` YouTube artwork inside square `overflow-hidden` frames (`12px` or `16px` radius) using `scale-[1.34]` to `scale-[1.36]` (`scale-[1.375]` on hover) without spotlight drop shadows.",
       "Do reserve `JetBrains Mono` with `tabular-nums` strictly for playback clocks, duration pills, queue indices, and hex color codes (`The Tabular Clock Rule`).",
       "Do preserve `.m3-play-morph` corner transitions (`24px` paused to `16px` playing) and `prefers-reduced-motion` safeguards across playback controls (`The State Morph Rule`).",
       "Do pair text over track photography with dark scrims (`from-black/95 via-black/65 to-black/15` on `TrackSpotlight`, `from-black/75` on `TrackCard`) to preserve >=4.5:1 text contrast (`The Contrast Floor Rule`)."

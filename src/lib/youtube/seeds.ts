@@ -61,3 +61,24 @@ export const CURATED_SHELVES: readonly CuratedShelf[] = [
     ),
   },
 ];
+
+export const RELATED_MOOD_POOL: readonly Track[] = [
+  ...CURATED_GLOBAL_TRACKS,
+  makeSeedTrack('lTRiuFIWV54', '1 A.M Study Session - lofi hip hop chill beats', 'Lofi Girl', 'Focus & Chill'),
+  makeSeedTrack('5qap5aO4i9A', 'chill synthwave radio - late night focus', 'Lofi Girl', 'Focus & Chill'),
+  makeSeedTrack('rUxyKA_-grg', 'chill beats for coding and focus', 'Lofi Girl', 'Focus & Chill'),
+  makeSeedTrack('B9synWjqBn8', 'Rex Orange County - Best Friend', 'Rex Orange County', 'Indie & Chill'),
+  makeSeedTrack('LHCob76kigA', 'Lukas Graham - 7 Years', 'Lukas Graham', 'Indie & Chill'),
+  makeSeedTrack('uelHwf8o7_U', 'Eminem - Love The Way You Lie ft. Rihanna', 'EminemMusic', 'Global Pop'),
+  makeSeedTrack('8UVNT4wvIGY', 'Gotye - Somebody That I Used To Know', 'gotyemusic', 'Indie & Chill'),
+  makeSeedTrack('ktvTqknDobU', 'Imagine Dragons - Radioactive', 'ImagineDragons', 'Rock & Classics'),
+  makeSeedTrack('hT_nvWreIhg', 'OneRepublic - Counting Stars', 'OneRepublic', 'Global Pop'),
+  makeSeedTrack('RgKAFK5djSk', 'Wiz Khalifa - See You Again ft. Charlie Puth', 'Wiz Khalifa', 'Global Pop'),
+  makeSeedTrack('HCjNJDNzw8Y', 'Camila Cabello - Havana', 'Camila Cabello', 'Global Pop'),
+  makeSeedTrack('pRpeEdMmmQ0', 'Shakira - Waka Waka', 'Shakira', 'Global Pop'),
+  makeSeedTrack('SlPhMPnQ58k', 'Maroon 5 - Memories', 'Maroon 5', 'Indie & Chill'),
+  makeSeedTrack('papuvlVeZg8', 'Clean Bandit - Rockabye', 'Clean Bandit', 'Electronic'),
+  makeSeedTrack('M-P4QBt-FWw', 'Alan Walker & K-391 - Ignite', 'Alan Walker', 'Electronic'),
+  makeSeedTrack('u6wOyMUs74I', 'keshi - LIMBO', 'keshi', 'R&B & Soul'),
+  makeSeedTrack('cH4E_t3m3xM', 'Tulus - Hati-Hati di Jalan', 'Tulus', 'Indonesian Pop'),
+];

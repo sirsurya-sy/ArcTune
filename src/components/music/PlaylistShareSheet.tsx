@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Share2, X } from 'lucide-react';
 import type { Playlist } from '@/types/music';
 import { encodeSharedPlaylist } from '@/lib/share/playlistCodec';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 
 interface PlaylistShareSheetProps {
   playlist: Playlist | null;
@@ -12,6 +13,7 @@ interface PlaylistShareSheetProps {
 
 /** Dialog generating a shareable URL for a local playlist. */
 export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProps) {
+  const { t } = useOptionalLanguage();
   const [copied, setCopied] = useState(false);
   const headingId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -64,10 +66,10 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
             </span>
             <div>
               <h2 id={headingId} className="text-lg font-bold">
-                Bagikan Playlist
+                {t.shareModal.title}
               </h2>
               <p className="text-xs text-[var(--md-sys-color-on-surface-variant)]">
-                {playlist.name} ({playlist.tracks.length} lagu)
+                {playlist.name} ({t.library.songsCount(playlist.tracks.length)})
               </p>
             </div>
           </div>
@@ -76,16 +78,14 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog bagikan"
+            aria-label={t.shareModal.closeAria}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="text-xs text-[var(--arc-text-muted)]">
-          Siapa pun yang membuka tautan ini bisa langsung memutar semua lagu atau menyimpannya ke koleksi browser mereka tanpa login.
-        </p>
+        <p className="text-xs text-[var(--arc-text-muted)]">{t.shareModal.info}</p>
 
         {encoded.exceedsSafeLength && (
           <div
@@ -93,15 +93,13 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
             className="flex items-start gap-2.5 rounded-2xl p-3 text-xs bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
           >
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              Panjang URL melebihi 4000 karakter ({encoded.shareUrl.length} karakter) dan bisa terpotong di beberapa aplikasi chat. Gunakan Export Backup JSON di halaman Library untuk playlist sangat besar.
-            </span>
+            <span>{t.shareModal.tooLongWarning(encoded.shareUrl.length)}</span>
           </div>
         )}
 
         <div className="space-y-2">
           <label htmlFor="arctune-share-url" className="block text-xs font-semibold">
-            Tautan Playlist Terkompresi
+            {t.shareModal.linkLabel}
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
@@ -120,12 +118,12 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
               {copied ? (
                 <>
                   <Check className="h-4 w-4" aria-hidden="true" />
-                  Tersalin
+                  {t.shareModal.copied}
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" aria-hidden="true" />
-                  Salin Link
+                  {t.shareModal.copy}
                 </>
               )}
             </button>

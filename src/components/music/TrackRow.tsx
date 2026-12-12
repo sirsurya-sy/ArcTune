@@ -3,6 +3,7 @@
 import { Heart, ListPlus, Pause, Play, Plus } from 'lucide-react';
 import type { Track } from '@/types/music';
 import { formatDuration } from '@/lib/youtube/parsers';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 
 interface TrackRowProps {
   track: Track;
@@ -28,6 +29,7 @@ export function TrackRow({
   onToggleLike,
   onAddToPlaylist,
 }: TrackRowProps) {
+  const { t } = useOptionalLanguage();
   return (
     <div
       className={`m3-spring flex items-center gap-3 rounded-[18px] p-2.5 border transition-colors ${
@@ -77,9 +79,9 @@ export function TrackRow({
           <button
             type="button"
             onClick={() => onToggleLike(track)}
-            aria-label={isLiked ? `Hapus suka ${track.title}` : `Sukai ${track.title}`}
+            aria-label={isLiked ? t.track.unlike(track.title) : t.track.like(track.title)}
             aria-pressed={isLiked}
-            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-[0.96] ${
               isActive
                 ? 'text-[var(--md-sys-color-on-primary-container)]'
                 : isLiked
@@ -95,8 +97,8 @@ export function TrackRow({
           <button
             type="button"
             onClick={() => onAddToQueue(track)}
-            aria-label={`Tambah ${track.title} ke antrean`}
-            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+            aria-label={t.track.addToQueue(track.title)}
+            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-[0.96] ${
               isActive
                 ? 'text-[var(--md-sys-color-on-primary-container)]'
                 : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -110,8 +112,8 @@ export function TrackRow({
           <button
             type="button"
             onClick={() => onAddToPlaylist(track)}
-            aria-label={`Simpan ${track.title} ke playlist`}
-            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-90 ${
+            aria-label={t.track.saveToPlaylist(track.title)}
+            className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full active:scale-[0.96] ${
               isActive
                 ? 'text-[var(--md-sys-color-on-primary-container)]'
                 : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -125,8 +127,8 @@ export function TrackRow({
           <button
             type="button"
             onClick={() => onPlay(track)}
-            aria-label={isActive && isPlaying ? `Jeda ${track.title}` : `Putar ${track.title}`}
-            className={`m3-spring flex h-11 w-11 items-center justify-center active:scale-95 ${
+            aria-label={isActive && isPlaying ? t.track.pause(track.title) : t.track.play(track.title)}
+            className={`m3-spring flex h-11 w-11 items-center justify-center active:scale-[0.97] ${
               isActive && isPlaying ? 'rounded-2xl' : 'rounded-[22px]'
             }`}
             style={{

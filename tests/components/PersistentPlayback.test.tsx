@@ -100,9 +100,21 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
     pauseSpy.mockClear();
     destroySpy.mockClear();
 
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ ok: true, data: { seedHex: '#00B8D4' } }), { status: 200 }),
-    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/api/youtube/discover')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            cached: false,
+            source: 'curated-fallback',
+            data: { region: 'US', tracks: [], shelves: [], apiKeyConfigured: false },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true, data: { seedHex: '#00B8D4' } }), { status: 200 });
+    });
 
     window.YT = {
       Player: function MockYTPlayer(
@@ -179,11 +191,11 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
     expect(playerConstructCount).toBe(1);
 
     // Pause and resume via PlayerBar still works smoothly after navigating
-    fireEvent.click(screen.getByRole('button', { name: 'Jeda lagu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause track' }));
     expect(pauseSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('playing-state')).toHaveTextContent('paused');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Putar lagu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play track' }));
     expect(playSpy).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
   });

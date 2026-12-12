@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 import { formatPlayerClock } from '@/lib/youtube/parsers';
 
 interface PlayerBarProps {
@@ -37,6 +38,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 /** Docked Material You playback bar preserving Play/Pause shape-morphing, seek progress, volume, and keyboard shortcuts. */
 export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
+  const { t } = useOptionalLanguage();
   const {
     currentTrack,
     isPlaying,
@@ -117,7 +119,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 font-semibold underline text-[var(--md-sys-color-primary)]"
               >
-                <span>Buka di YouTube</span>
+                <span>{t.player.openOnYoutube}</span>
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             )}
@@ -125,7 +127,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
           <button
             type="button"
             onClick={dismissNotice}
-            aria-label="Tutup notifikasi pemutar"
+            aria-label={t.player.dismissNotice}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -135,11 +137,10 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
 
       {currentTrack && (
         <section
-          aria-label="Kontrol pemutar musik"
+          aria-label={t.player.controlsRegion}
           className="fixed inset-x-0 bottom-[62px] lg:static lg:inset-auto lg:bottom-auto lg:shrink-0 z-30 border-t border-[var(--arc-border-subtle)] bg-[var(--arc-player-dock)] px-3 py-2.5 sm:px-5 lg:px-6 lg:py-3 m3-surface-transition"
         >
           <div className="mx-auto flex max-w-full items-center justify-between gap-3 lg:gap-5">
-            {/* Active Track Info */}
             <div className="flex min-w-0 flex-1 lg:flex-none lg:w-64 xl:w-72 items-center gap-3">
               <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -154,19 +155,18 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold leading-snug">{currentTrack.title}</p>
                 <p className="truncate text-xs text-[var(--arc-text-muted)]">
-                  {isBuffering ? 'Memuat stream YouTube...' : currentTrack.channelTitle}
+                  {isBuffering ? t.player.loading : currentTrack.channelTitle}
                 </p>
               </div>
             </div>
 
-            {/* Playback Controls + Inline Progress Bar (Image 2 style on desktop) */}
             <div className="flex items-center gap-2 lg:flex-1 lg:gap-5 min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={prev}
-                  aria-label="Lagu sebelumnya"
-                  className="m3-state-layer flex h-11 w-11 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] active:scale-90"
+                  aria-label={t.player.prevTrack}
+                  className="m3-state-layer flex h-11 w-11 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] active:scale-[0.95]"
                 >
                   <SkipBack className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -174,10 +174,10 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 <button
                   type="button"
                   onClick={togglePlayPause}
-                  aria-label={isPlaying ? 'Jeda lagu' : 'Putar lagu'}
+                  aria-label={isPlaying ? t.player.pause : t.player.play}
                   aria-pressed={isPlaying}
                   data-playing={isPlaying ? 'true' : 'false'}
-                  className="m3-play-morph flex h-12 w-12 items-center justify-center shadow-md active:scale-95"
+                  className="m3-play-morph flex h-12 w-12 items-center justify-center shadow-sm active:scale-[0.97]"
                   style={{
                     backgroundColor: 'var(--md-sys-color-primary)',
                     color: 'var(--md-sys-color-on-primary)',
@@ -193,8 +193,8 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 <button
                   type="button"
                   onClick={next}
-                  aria-label="Lagu berikutnya"
-                  className="m3-state-layer flex h-11 w-11 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] active:scale-90"
+                  aria-label={t.player.nextTrack}
+                  className="m3-state-layer flex h-11 w-11 items-center justify-center rounded-full text-[var(--md-sys-color-on-surface)] active:scale-[0.95]"
                 >
                   <SkipForward className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -210,7 +210,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   max={maxSeek}
                   value={clampedSeek}
                   onChange={(event) => seekTo(Number(event.target.value))}
-                  aria-label="Geser posisi lagu"
+                  aria-label={t.player.seekLabel}
                   className="arc-range flex-1 cursor-pointer"
                   style={{ '--range-progress': `${seekPercent}%` } as CSSProperties}
                 />
@@ -220,12 +220,11 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
               </div>
             </div>
 
-            {/* Right Controls: Shuffle, Repeat, Volume & Mobile Queue Trigger */}
             <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={toggleShuffle}
-                aria-label="Acak antrean"
+                aria-label={t.player.shuffleLabel}
                 aria-pressed={shuffle}
                 className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
                   shuffle
@@ -239,7 +238,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
               <button
                 type="button"
                 onClick={cycleRepeat}
-                aria-label={`Mode ulangi: ${repeat}`}
+                aria-label={t.player.repeatLabel(repeat)}
                 className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
                   repeat !== 'off'
                     ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-primary)]'
@@ -256,7 +255,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
               <button
                 type="button"
                 onClick={toggleMute}
-                aria-label={isMuted ? 'Bunyikan suara' : 'Bisukan suara'}
+                aria-label={isMuted ? t.player.unmuteLabel : t.player.muteLabel}
                 className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
               >
                 {isMuted || volume === 0 ? (
@@ -272,7 +271,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 max={100}
                 value={volumePercent}
                 onChange={(event) => setVolume(Number(event.target.value))}
-                aria-label="Atur volume"
+                aria-label={t.player.volumeLabel}
                 className="hidden md:block w-24 arc-range cursor-pointer"
                 style={{ '--range-progress': `${volumePercent}%` } as CSSProperties}
               />
@@ -281,7 +280,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 <button
                   type="button"
                   onClick={onOpenSheet}
-                  aria-label="Buka panel antrean dan video"
+                  aria-label={t.player.openQueuePanel}
                   className="xl:hidden m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-card-elevated)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
                 >
                   <ListMusic className="h-4 w-4" aria-hidden="true" />

@@ -1,0 +1,792 @@
+export type LanguageCode = 'en' | 'id';
+
+export interface Messages {
+  nav: {
+    mainLabel: string;
+    home: string;
+    categories: string;
+    artists: string;
+    library: string;
+    playlists: string;
+    openPlaylists: string;
+    collapsePlaylists: string;
+    allLibrary: string;
+    noPlaylistsYet: string;
+    settings: string;
+    mobileNav: string;
+  };
+  header: {
+    searchPlaceholder: string;
+    searchLabel: string;
+    clearSearch: string;
+    languageLabel: string;
+    englishShort: string;
+    indonesianShort: string;
+    englishName: string;
+    indonesianName: string;
+    settingsButtonLabel: string;
+    mobileSettingsLabel: string;
+  };
+  search: {
+    instantHint: string;
+    urlVideoReady: string;
+    urlPlaylistReady: string;
+    loadUrlAction: string;
+    searching: string;
+    noMatches: string;
+    tryAnotherKeyword: string;
+    resultsHeader: string;
+    minCharsError: string;
+    genericError: string;
+    rateLimitError: string;
+    closePreview: string;
+    previewLabel: string;
+  };
+  home: {
+    regionGroupLabel: string;
+    regionGlobal: string;
+    regionIndonesia: string;
+    headingGlobal: string;
+    headingIndonesia: string;
+    categoriesHeading: string;
+    categoryAll: string;
+    filterGroupLabel: string;
+    chartHeadingGlobal: string;
+    chartHeadingIndonesia: string;
+    loadingTracks: string;
+    loadErrorTitle: string;
+    reloadButton: string;
+    emptyCategory: string;
+    viewAllTracks: string;
+    recentlyPlayedHeading: string;
+    recentlyPlayedSubtitle: string;
+  };
+  categories: {
+    title: string;
+    subtitle: string;
+    allTracks: string;
+    trackCount: (count: number) => string;
+    playCategory: string;
+    emptyTitle: string;
+  };
+  artists: {
+    title: string;
+    subtitle: string;
+    allArtists: string;
+    searchArtistPlaceholder: string;
+    songCount: (count: number) => string;
+    playArtist: string;
+    backToAllArtists: string;
+    emptyTitle: string;
+    tracksByArtist: string;
+  };
+  spotlight: {
+    viewTrack: (title: string) => string;
+    playTrack: (title: string) => string;
+    pauseTrack: (title: string) => string;
+    previous: string;
+    next: string;
+  };
+  track: {
+    play: (title: string) => string;
+    pause: (title: string) => string;
+    like: (title: string) => string;
+    unlike: (title: string) => string;
+    addToQueue: (title: string) => string;
+    saveToPlaylist: (title: string) => string;
+  };
+  player: {
+    nothingPlayingTitle: string;
+    nothingPlayingBody: string;
+    panelAria: string;
+    nowPlayingPanelAria: string;
+    nowPlayingTitle: string;
+    closeNowPlaying: string;
+    expandNowPlaying: string;
+    adaptiveCoverActive: string;
+    lockedThemeActive: string;
+    selectTrackPrompt: string;
+    loading: string;
+    controlsRegion: string;
+    prevTrack: string;
+    nextTrack: string;
+    play: string;
+    pause: string;
+    seekLabel: string;
+    shuffleLabel: string;
+    repeatLabel: (mode: 'off' | 'all' | 'one') => string;
+    muteLabel: string;
+    unmuteLabel: string;
+    volumeLabel: string;
+    openQueuePanel: string;
+    dismissNotice: string;
+    openOnYoutube: string;
+    addedToQueueNotice: (title: string) => string;
+    playNextNotice: (title: string) => string;
+    embedBlockedNext: (title: string) => string;
+    embedBlockedOnly: (title: string) => string;
+    playFailedCode: (title: string, code: number) => string;
+    youtubeApiFailed: string;
+  };
+  queue: {
+    empty: string;
+    heading: (count: number) => string;
+    clearAll: string;
+    listAria: string;
+    playFromQueue: (title: string) => string;
+    removeFromQueue: (title: string) => string;
+    mobileButton: (count: number) => string;
+  };
+  library: {
+    title: string;
+    subtitle: string;
+    tabListAria: string;
+    tabs: {
+      playlists: (count: number) => string;
+      liked: (count: number) => string;
+      recent: (count: number) => string;
+      backup: string;
+    };
+    newPlaylistPlaceholder: string;
+    newPlaylistLabel: string;
+    createPlaylist: string;
+    emptyPlaylists: string;
+    emptyPlaylistsHint: string;
+    songsCount: (count: number) => string;
+    openPlaylist: string;
+    playPlaylist: (name: string) => string;
+    emptyLiked: string;
+    emptyLikedHint: string;
+    emptyRecent: string;
+    emptyRecentHint: string;
+    backupExportTitle: string;
+    backupExportHint: string;
+    backupDownload: string;
+    backupImportTitle: string;
+    backupImportHint: string;
+    backupChooseFile: string;
+    backupDownloadedMsg: string;
+    backupRestoredMsg: string;
+    backupReadError: string;
+  };
+  playlistDetail: {
+    notFoundTitle: string;
+    notFoundBody: string;
+    backToLibrary: string;
+    newNameLabel: string;
+    save: string;
+    playAll: string;
+    shareAria: string;
+    share: string;
+    renameAria: string;
+    rename: string;
+    deleteAria: string;
+    delete: string;
+    confirmDelete: string;
+    emptyTitle: string;
+    emptyHint: string;
+    browseHome: string;
+    removeTrackAria: (title: string, playlistName: string) => string;
+  };
+  playlistModal: {
+    title: string;
+    closeAria: string;
+    empty: string;
+    newPlaylistLabel: string;
+    newPlaylistPlaceholder: string;
+    create: string;
+  };
+  shareModal: {
+    title: string;
+    closeAria: string;
+    info: string;
+    tooLongWarning: (length: number) => string;
+    linkLabel: string;
+    copy: string;
+    copied: string;
+  };
+  sharePage: {
+    invalidTitle: string;
+    backHome: string;
+    subtitle: (count: number) => string;
+    playPlaylist: string;
+    saveToLibrary: string;
+    savedOpenPlaylist: string;
+    trackListAria: string;
+  };
+  settingsModal: {
+    title: string;
+    subtitle: string;
+    closeAria: string;
+    displayMode: string;
+    lightMode: string;
+    darkMode: string;
+    colorSource: string;
+    dynamicTitle: string;
+    dynamicHint: string;
+    presetTitle: string;
+    presetHint: string;
+    paletteLabel: string;
+    customColor: string;
+    customColorAria: string;
+    hexLabel: string;
+    paletteCharacter: string;
+    variants: {
+      tonal: { label: string; hint: string };
+      expressive: { label: string; hint: string };
+      vibrant: { label: string; hint: string };
+    };
+    previewTitle: string;
+    previewAccent: string;
+    previewCard: string;
+    previewSecondary: string;
+    previewHighlight: string;
+    presetTaglines: Record<string, string>;
+  };
+  shelves: Record<string, { title: string; subtitle: string }>;
+}
+
+const EN_MESSAGES: Messages = {
+  nav: {
+    mainLabel: 'Main navigation',
+    home: 'Home',
+    categories: 'Categories',
+    artists: 'Artists',
+    library: 'Library',
+    playlists: 'Playlists',
+    openPlaylists: 'Show playlists',
+    collapsePlaylists: 'Hide playlists',
+    allLibrary: 'Library & Saved',
+    noPlaylistsYet: 'No playlists yet',
+    settings: 'Settings',
+    mobileNav: 'Mobile navigation',
+  },
+  header: {
+    searchPlaceholder: 'Search songs, artists, or paste a YouTube link...',
+    searchLabel: 'Search songs, artists, or paste a YouTube URL',
+    clearSearch: 'Clear search query',
+    languageLabel: 'Website language',
+    englishShort: 'EN',
+    indonesianShort: 'ID',
+    englishName: 'English',
+    indonesianName: 'Indonesian',
+    settingsButtonLabel: 'Open settings',
+    mobileSettingsLabel: 'Settings',
+  },
+  search: {
+    instantHint: 'Results update automatically as you type',
+    urlVideoReady: 'YouTube video link ready to load',
+    urlPlaylistReady: 'YouTube playlist link ready to load',
+    loadUrlAction: 'Load Link',
+    searching: 'Searching music...',
+    noMatches: 'No matching tracks found.',
+    tryAnotherKeyword: 'Try another artist or song title, or paste a YouTube URL.',
+    resultsHeader: 'Instant Results',
+    minCharsError: 'Type at least 2 characters or paste a YouTube URL.',
+    genericError: 'Could not search music right now.',
+    rateLimitError: 'Too many searches in a moment. Wait briefly or paste a YouTube link.',
+    closePreview: 'Close search results',
+    previewLabel: 'Instant search results',
+  },
+  home: {
+    regionGroupLabel: 'Select chart region',
+    regionGlobal: 'Global',
+    regionIndonesia: 'Indonesia',
+    headingGlobal: 'Global Popular Music',
+    headingIndonesia: 'Indonesia Popular Music',
+    categoriesHeading: 'Categories',
+    categoryAll: 'All',
+    filterGroupLabel: 'Filter music by category',
+    chartHeadingGlobal: 'Global Charts',
+    chartHeadingIndonesia: 'Indonesia Charts',
+    loadingTracks: 'Loading tracks',
+    loadErrorTitle: 'Could not load music',
+    reloadButton: 'Reload',
+    emptyCategory: 'No tracks available in this category yet.',
+    viewAllTracks: 'View All Tracks',
+    recentlyPlayedHeading: 'Recently Played',
+    recentlyPlayedSubtitle: 'Listening history on this device',
+  },
+  categories: {
+    title: 'Music Categories',
+    subtitle: 'Pick a category to filter tracks or start a continuous listening queue.',
+    allTracks: 'All',
+    trackCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
+    playCategory: 'Play Category',
+    emptyTitle: 'No tracks matched this category.',
+  },
+  artists: {
+    title: 'Artists',
+    subtitle: 'Browse performers across trending charts and your local listening collection.',
+    allArtists: 'All Artists',
+    searchArtistPlaceholder: 'Filter artists by name...',
+    songCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
+    playArtist: 'Play Artist',
+    backToAllArtists: 'All Artists',
+    emptyTitle: 'No artists found.',
+    tracksByArtist: 'Available Tracks',
+  },
+  spotlight: {
+    viewTrack: (title) => `Select highlight ${title}`,
+    playTrack: (title) => `Play highlight ${title}`,
+    pauseTrack: (title) => `Pause highlight ${title}`,
+    previous: 'Previous highlight',
+    next: 'Next highlight',
+  },
+  track: {
+    play: (title) => `Play ${title}`,
+    pause: (title) => `Pause ${title}`,
+    like: (title) => `Like ${title}`,
+    unlike: (title) => `Unlike ${title}`,
+    addToQueue: (title) => `Add ${title} to queue`,
+    saveToPlaylist: (title) => `Save ${title} to playlist`,
+  },
+  player: {
+    nothingPlayingTitle: 'Nothing Playing',
+    nothingPlayingBody: 'Pick a song or search from the top bar to start listening.',
+    panelAria: 'Now Playing panel',
+    nowPlayingPanelAria: 'Now Playing and Queue',
+    nowPlayingTitle: 'Now Playing',
+    closeNowPlaying: 'Close now playing panel',
+    expandNowPlaying: 'Expand now playing panel',
+    adaptiveCoverActive: 'Colors follow cover',
+    lockedThemeActive: 'Custom theme color',
+    selectTrackPrompt: 'Choose a song to play through the official YouTube player.',
+    loading: 'Loading...',
+    controlsRegion: 'Music player controls',
+    prevTrack: 'Previous track',
+    nextTrack: 'Next track',
+    play: 'Play track',
+    pause: 'Pause track',
+    seekLabel: 'Seek track position',
+    shuffleLabel: 'Shuffle queue',
+    repeatLabel: (mode) => `Repeat mode: ${mode}`,
+    muteLabel: 'Mute audio',
+    unmuteLabel: 'Unmute audio',
+    volumeLabel: 'Adjust volume',
+    openQueuePanel: 'Open queue and video panel',
+    dismissNotice: 'Dismiss notice',
+    openOnYoutube: 'Open on YouTube',
+    addedToQueueNotice: (title) => `"${title}" added to queue.`,
+    playNextNotice: (title) => `"${title}" will play next.`,
+    embedBlockedNext: (title) => `"${title}" cannot be embedded. Skipping to the next track.`,
+    embedBlockedOnly: (title) => `"${title}" cannot be embedded. Open directly on YouTube.`,
+    playFailedCode: (title, code) => `Could not play "${title}" (code ${code}).`,
+    youtubeApiFailed: 'Could not load the YouTube Player API.',
+  },
+  queue: {
+    empty: 'Your queue is empty. Play a song or add tracks to build Up Next.',
+    heading: (count) => `Up Next (${count})`,
+    clearAll: 'Clear',
+    listAria: 'Up next queue list',
+    playFromQueue: (title) => `Play ${title} from queue`,
+    removeFromQueue: (title) => `Remove ${title} from queue`,
+    mobileButton: (count) => `Queue (${count})`,
+  },
+  library: {
+    title: 'My Library',
+    subtitle: 'Playlists, liked tracks, and listening history saved on this device without an account.',
+    tabListAria: 'Library sections',
+    tabs: {
+      playlists: (count) => `Playlists (${count})`,
+      liked: (count) => `Liked (${count})`,
+      recent: (count) => `History (${count})`,
+      backup: 'Backup',
+    },
+    newPlaylistPlaceholder: 'New playlist name...',
+    newPlaylistLabel: 'New playlist name',
+    createPlaylist: 'Create Playlist',
+    emptyPlaylists: 'No playlists created yet.',
+    emptyPlaylistsHint: 'Create a playlist above or save songs from Home and Search.',
+    songsCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
+    openPlaylist: 'Open Playlist',
+    playPlaylist: (name) => `Play all songs in ${name}`,
+    emptyLiked: 'No liked songs yet.',
+    emptyLikedHint: 'Click the heart icon on any song to keep it here.',
+    emptyRecent: 'No listening history yet.',
+    emptyRecentHint: 'Songs you play will show up here automatically.',
+    backupExportTitle: 'Download Backup',
+    backupExportHint: 'Save all playlists and liked songs into one JSON file to keep or move devices.',
+    backupDownload: 'Download Backup',
+    backupImportTitle: 'Restore from JSON File',
+    backupImportHint: 'Merge playlists and liked songs from an existing backup file.',
+    backupChooseFile: 'Restore JSON File',
+    backupDownloadedMsg: 'Backup JSON file downloaded.',
+    backupRestoredMsg: 'Library restored from backup file.',
+    backupReadError: 'Failed to read backup file.',
+  },
+  playlistDetail: {
+    notFoundTitle: 'Playlist not found',
+    notFoundBody: 'This playlist may have been deleted.',
+    backToLibrary: 'Back to Library',
+    newNameLabel: 'New playlist name',
+    save: 'Save',
+    playAll: 'Play All',
+    shareAria: 'Share playlist link',
+    share: 'Share',
+    renameAria: 'Rename playlist',
+    rename: 'Rename',
+    deleteAria: 'Delete playlist',
+    delete: 'Delete',
+    confirmDelete: 'Confirm Delete',
+    emptyTitle: 'This playlist is empty.',
+    emptyHint: 'Add songs from Home or instant search using the + button.',
+    browseHome: 'Browse Music',
+    removeTrackAria: (title, playlistName) => `Remove ${title} from ${playlistName}`,
+  },
+  playlistModal: {
+    title: 'Save to Playlist',
+    closeAria: 'Close playlist dialog',
+    empty: 'No playlists yet. Create your first playlist below.',
+    newPlaylistLabel: 'Or create a new playlist',
+    newPlaylistPlaceholder: 'Example: Night Drive',
+    create: 'Create',
+  },
+  shareModal: {
+    title: 'Share Playlist',
+    closeAria: 'Close share dialog',
+    info: 'Anyone opening this link can stream the playlist immediately or save it locally without an account.',
+    tooLongWarning: (length) =>
+      `Link exceeds 4000 characters (${length}) and may be truncated in chat apps. Use JSON backup in Library for very large playlists.`,
+    linkLabel: 'Compressed Playlist Link',
+    copy: 'Copy',
+    copied: 'Copied',
+  },
+  sharePage: {
+    invalidTitle: 'Invalid Playlist Link',
+    backHome: 'Back to Home',
+    subtitle: (count) => `Shared playlist with ${count} ${count === 1 ? 'track' : 'tracks'}. Play now or save to your library.`,
+    playPlaylist: 'Play Playlist',
+    saveToLibrary: 'Save to My Library',
+    savedOpenPlaylist: 'Saved, Open Playlist',
+    trackListAria: 'Shared tracks',
+  },
+  settingsModal: {
+    title: 'Settings',
+    subtitle: 'Adjust screen brightness mode, cover colors, and accent palette.',
+    closeAria: 'Close settings dialog',
+    displayMode: 'Appearance Mode',
+    lightMode: 'Light Mode',
+    darkMode: 'Dark Mode',
+    colorSource: 'Color Source',
+    dynamicTitle: 'Follow Cover Art',
+    dynamicHint: 'Accent shifts with song artwork',
+    presetTitle: 'Selected Color',
+    presetHint: 'Lock one custom palette',
+    paletteLabel: 'Color Palette',
+    customColor: 'Custom Color',
+    customColorAria: 'Pick custom color',
+    hexLabel: 'Color Hex Code',
+    paletteCharacter: 'Palette Character',
+    variants: {
+      tonal: { label: 'Tonal', hint: 'Balanced & calm' },
+      expressive: { label: 'Expressive', hint: 'Dynamic contrast' },
+      vibrant: { label: 'Vibrant', hint: 'Richer accents' },
+    },
+    previewTitle: 'Active Color Preview',
+    previewAccent: 'Accent',
+    previewCard: 'Card',
+    previewSecondary: 'Secondary',
+    previewHighlight: 'Highlight',
+    presetTaglines: {
+      'emerald-pulse': 'Modern & balanced',
+      'cyan-wave': 'Crisp & clear',
+      'violet-groove': 'Late night & warm',
+      'coral-pulse': 'Warm & energetic',
+      'sage-chill': 'Calm & focused',
+      'amber-vinyl': 'Warm analog glow',
+      'rose-echo': 'Expressive pop',
+    },
+  },
+  shelves: {
+    'electronic-ncs': {
+      title: 'Electronic & Synth',
+      subtitle: 'High-energy electronic tracks to keep you moving',
+    },
+    'global-hits': {
+      title: 'Global Hits & Classics',
+      subtitle: 'Popular songs across eras ready for instant playback',
+    },
+    'focus-chill': {
+      title: 'Focus & Late Night',
+      subtitle: 'Instrumental beats and synthwave for deep work or winding down',
+    },
+  },
+};
+
+const ID_MESSAGES: Messages = {
+  nav: {
+    mainLabel: 'Navigasi utama',
+    home: 'Home',
+    categories: 'Kategori',
+    artists: 'Artis',
+    library: 'Library',
+    playlists: 'Playlist',
+    openPlaylists: 'Tampilkan daftar playlist',
+    collapsePlaylists: 'Sembunyikan daftar playlist',
+    allLibrary: 'Semua Koleksi',
+    noPlaylistsYet: 'Belum ada playlist',
+    settings: 'Pengaturan',
+    mobileNav: 'Navigasi bawah mobile',
+  },
+  header: {
+    searchPlaceholder: 'Cari lagu, artis, atau tempel tautan YouTube...',
+    searchLabel: 'Cari lagu, artis, atau tempel URL YouTube',
+    clearSearch: 'Hapus teks pencarian',
+    languageLabel: 'Bahasa tampilan',
+    englishShort: 'EN',
+    indonesianShort: 'ID',
+    englishName: 'English',
+    indonesianName: 'Indonesia',
+    settingsButtonLabel: 'Buka pengaturan',
+    mobileSettingsLabel: 'Pengaturan',
+  },
+  search: {
+    instantHint: 'Hasil pencarian muncul langsung saat kamu mengetik',
+    urlVideoReady: 'Tautan video YouTube siap dimuat',
+    urlPlaylistReady: 'Tautan playlist YouTube siap dimuat',
+    loadUrlAction: 'Muat Tautan',
+    searching: 'Mencari musik...',
+    noMatches: 'Tidak ada lagu yang cocok.',
+    tryAnotherKeyword: 'Coba kata kunci lain atau tempel tautan video YouTube langsung.',
+    resultsHeader: 'Pratinjau Hasil',
+    minCharsError: 'Ketik minimal 2 karakter atau tempel URL YouTube.',
+    genericError: 'Gagal memproses pencarian lagu.',
+    rateLimitError: 'Terlalu banyak pencarian beruntun. Tunggu sebentar atau tempel link YouTube.',
+    closePreview: 'Tutup pratinjau pencarian',
+    previewLabel: 'Pratinjau hasil pencarian langsung',
+  },
+  home: {
+    regionGroupLabel: 'Pilih wilayah chart',
+    regionGlobal: 'Global',
+    regionIndonesia: 'Indonesia',
+    headingGlobal: 'Musik Populer Dunia',
+    headingIndonesia: 'Musik Populer Indonesia',
+    categoriesHeading: 'Kategori',
+    categoryAll: 'Semua',
+    filterGroupLabel: 'Filter kategori musik',
+    chartHeadingGlobal: 'Tangga Lagu Dunia',
+    chartHeadingIndonesia: 'Tangga Lagu Indonesia',
+    loadingTracks: 'Memuat daftar lagu',
+    loadErrorTitle: 'Gagal memuat musik',
+    reloadButton: 'Muat Ulang',
+    emptyCategory: 'Belum ada lagu untuk kategori ini.',
+    viewAllTracks: 'Lihat Semua Lagu',
+    recentlyPlayedHeading: 'Diputar Terakhir',
+    recentlyPlayedSubtitle: 'Riwayat putar di perangkat ini',
+  },
+  categories: {
+    title: 'Kategori Musik',
+    subtitle: 'Pilih kategori untuk menyaring musik dan langsung memutar daftarnya.',
+    allTracks: 'Semua',
+    trackCount: (count) => `${count} lagu`,
+    playCategory: 'Putar Kategori',
+    emptyTitle: 'Belum ada lagu pada kategori ini.',
+  },
+  artists: {
+    title: 'Daftar Artis',
+    subtitle: 'Jelajahi musisi dari tangga lagu aktif dan koleksi perangkatmu.',
+    allArtists: 'Semua Artis',
+    searchArtistPlaceholder: 'Cari nama artis...',
+    songCount: (count) => `${count} lagu`,
+    playArtist: 'Putar Lagu Artis',
+    backToAllArtists: 'Semua Artis',
+    emptyTitle: 'Artis tidak ditemukan.',
+    tracksByArtist: 'Daftar Lagu',
+  },
+  spotlight: {
+    viewTrack: (title) => `Lihat sorotan ${title}`,
+    playTrack: (title) => `Putar sorotan ${title}`,
+    pauseTrack: (title) => `Jeda sorotan ${title}`,
+    previous: 'Sorotan sebelumnya',
+    next: 'Sorotan berikutnya',
+  },
+  track: {
+    play: (title) => `Putar ${title}`,
+    pause: (title) => `Jeda ${title}`,
+    like: (title) => `Sukai ${title}`,
+    unlike: (title) => `Hapus suka ${title}`,
+    addToQueue: (title) => `Tambah ${title} ke antrean`,
+    saveToPlaylist: (title) => `Simpan ${title} ke playlist`,
+  },
+  player: {
+    nothingPlayingTitle: 'Belum Ada Lagu Diputar',
+    nothingPlayingBody: 'Pilih lagu atau cari langsung di kolom atas untuk mulai mendengarkan.',
+    panelAria: 'Panel Sedang Diputar',
+    nowPlayingPanelAria: 'Sedang Diputar dan Antrean',
+    nowPlayingTitle: 'Sedang Diputar',
+    closeNowPlaying: 'Tutup panel sedang diputar',
+    expandNowPlaying: 'Perluas panel sedang diputar',
+    adaptiveCoverActive: 'Warna mengikuti sampul',
+    lockedThemeActive: 'Warna tema terkunci',
+    selectTrackPrompt: 'Pilih lagu untuk memutar lewat player resmi YouTube.',
+    loading: 'Memuat...',
+    controlsRegion: 'Kontrol pemutar musik',
+    prevTrack: 'Lagu sebelumnya',
+    nextTrack: 'Lagu berikutnya',
+    play: 'Putar lagu',
+    pause: 'Jeda lagu',
+    seekLabel: 'Geser posisi lagu',
+    shuffleLabel: 'Acak antrean',
+    repeatLabel: (mode) => `Mode ulangi: ${mode}`,
+    muteLabel: 'Bisukan suara',
+    unmuteLabel: 'Bunyikan suara',
+    volumeLabel: 'Atur volume',
+    openQueuePanel: 'Buka panel antrean dan video',
+    dismissNotice: 'Tutup notifikasi pemutar',
+    openOnYoutube: 'Buka di YouTube',
+    addedToQueueNotice: (title) => `"${title}" ditambahkan ke antrean.`,
+    playNextNotice: (title) => `"${title}" akan diputar berikutnya.`,
+    embedBlockedNext: (title) => `"${title}" tidak mengizinkan pemutaran embed. Melompat ke lagu berikutnya.`,
+    embedBlockedOnly: (title) => `"${title}" tidak mengizinkan pemutaran embed. Buka langsung di YouTube.`,
+    playFailedCode: (title, code) => `Gagal memutar "${title}" (kode ${code}).`,
+    youtubeApiFailed: 'Gagal memuat YouTube Player API.',
+  },
+  queue: {
+    empty: 'Antrean masih kosong. Putar lagu atau tambahkan ke antrean untuk menyusun daftar putar.',
+    heading: (count) => `Antrean Putar (${count})`,
+    clearAll: 'Kosongkan',
+    listAria: 'Daftar antrean musik',
+    playFromQueue: (title) => `Putar ${title} dari antrean`,
+    removeFromQueue: (title) => `Hapus ${title} dari antrean`,
+    mobileButton: (count) => `Antrean (${count})`,
+  },
+  library: {
+    title: 'Koleksi Saya',
+    subtitle: 'Playlist, lagu disukai, dan riwayat putar tersimpan di perangkat ini tanpa perlu akun.',
+    tabListAria: 'Bagian Koleksi',
+    tabs: {
+      playlists: (count) => `Playlist (${count})`,
+      liked: (count) => `Disukai (${count})`,
+      recent: (count) => `Baru Diputar (${count})`,
+      backup: 'Cadangan',
+    },
+    newPlaylistPlaceholder: 'Nama playlist baru...',
+    newPlaylistLabel: 'Nama playlist baru',
+    createPlaylist: 'Buat Playlist',
+    emptyPlaylists: 'Belum ada playlist buatanmu.',
+    emptyPlaylistsHint: 'Buat playlist di atas atau simpan lagu dari Home dan pencarian.',
+    songsCount: (count) => `${count} lagu`,
+    openPlaylist: 'Buka Playlist',
+    playPlaylist: (name) => `Putar semua lagu di ${name}`,
+    emptyLiked: 'Belum ada lagu yang disukai.',
+    emptyLikedHint: 'Tekan tombol hati pada lagu mana pun untuk menyimpannya di sini.',
+    emptyRecent: 'Belum ada riwayat putar.',
+    emptyRecentHint: 'Lagu yang kamu putar akan muncul di sini otomatis.',
+    backupExportTitle: 'Unduh Cadangan',
+    backupExportHint: 'Simpan seluruh playlist dan daftar lagu disukai ke satu file JSON.',
+    backupDownload: 'Unduh Cadangan',
+    backupImportTitle: 'Pulihkan dari File JSON',
+    backupImportHint: 'Gabungkan isi playlist dan lagu disukai dari file cadangan sebelumnya.',
+    backupChooseFile: 'Pulihkan File JSON',
+    backupDownloadedMsg: 'File backup JSON berhasil diunduh.',
+    backupRestoredMsg: 'Koleksi berhasil dipulihkan dari file cadangan.',
+    backupReadError: 'Gagal membaca file backup.',
+  },
+  playlistDetail: {
+    notFoundTitle: 'Playlist tidak ditemukan',
+    notFoundBody: 'Playlist ini mungkin sudah dihapus.',
+    backToLibrary: 'Kembali ke Koleksi',
+    newNameLabel: 'Nama playlist baru',
+    save: 'Simpan',
+    playAll: 'Putar Semua',
+    shareAria: 'Bagikan tautan playlist',
+    share: 'Bagikan',
+    renameAria: 'Ubah nama playlist',
+    rename: 'Ubah Nama',
+    deleteAria: 'Hapus playlist',
+    delete: 'Hapus',
+    confirmDelete: 'Konfirmasi Hapus',
+    emptyTitle: 'Playlist ini masih kosong.',
+    emptyHint: 'Tambahkan lagu dari halaman Home atau pencarian lewat tombol tambah (+).',
+    browseHome: 'Jelajahi Musik',
+    removeTrackAria: (title, playlistName) => `Keluarkan ${title} dari ${playlistName}`,
+  },
+  playlistModal: {
+    title: 'Simpan ke Playlist',
+    closeAria: 'Tutup dialog playlist',
+    empty: 'Belum ada playlist lokal. Buat playlist pertama kamu di bawah.',
+    newPlaylistLabel: 'Atau buat playlist baru',
+    newPlaylistPlaceholder: 'Contoh: Lagu Favorit',
+    create: 'Buat',
+  },
+  shareModal: {
+    title: 'Bagikan Playlist',
+    closeAria: 'Tutup dialog bagikan',
+    info: 'Siapa pun yang membuka tautan ini bisa langsung memutar semua lagu atau menyimpannya ke koleksi browser mereka tanpa login.',
+    tooLongWarning: (length) =>
+      `Panjang URL melebihi 4000 karakter (${length} karakter) dan bisa terpotong di beberapa aplikasi chat. Gunakan Cadangan JSON di halaman Koleksi untuk playlist sangat besar.`,
+    linkLabel: 'Tautan Playlist Terkompresi',
+    copy: 'Salin',
+    copied: 'Tersalin',
+  },
+  sharePage: {
+    invalidTitle: 'Tautan Playlist Tidak Valid',
+    backHome: 'Kembali ke Home',
+    subtitle: (count) => `Playlist dibagikan dengan ${count} lagu. Putar langsung atau simpan ke koleksimu.`,
+    playPlaylist: 'Putar Playlist',
+    saveToLibrary: 'Simpan ke Library Saya',
+    savedOpenPlaylist: 'Tersimpan, Buka Playlist',
+    trackListAria: 'Daftar lagu dibagikan',
+  },
+  settingsModal: {
+    title: 'Pengaturan',
+    subtitle: 'Atur mode layar dan warna aksen sesuai kenyamananmu.',
+    closeAria: 'Tutup pengaturan',
+    displayMode: 'Mode Layar',
+    lightMode: 'Light Mode',
+    darkMode: 'Dark Mode',
+    colorSource: 'Sumber Warna',
+    dynamicTitle: 'Ikuti Sampul Lagu',
+    dynamicHint: 'Aksen adaptif lagu aktif',
+    presetTitle: 'Warna Pilihan',
+    presetHint: 'Kunci palet tetap',
+    paletteLabel: 'Palet Warna',
+    customColor: 'Warna Kustom',
+    customColorAria: 'Pilih warna kustom',
+    hexLabel: 'Kode Hex Warna',
+    paletteCharacter: 'Karakter Palet',
+    variants: {
+      tonal: { label: 'Tonal', hint: 'Seimbang & natural' },
+      expressive: { label: 'Expressive', hint: 'Kontras dinamis' },
+      vibrant: { label: 'Vibrant', hint: 'Aksen lebih cerah' },
+    },
+    previewTitle: 'Pratinjau Warna Aktif',
+    previewAccent: 'Aksen',
+    previewCard: 'Kartu',
+    previewSecondary: 'Sekunder',
+    previewHighlight: 'Sorotan',
+    presetTaglines: {
+      'emerald-pulse': 'Modern & seimbang',
+      'cyan-wave': 'Segar & jernih',
+      'violet-groove': 'Malam & ritmis',
+      'coral-pulse': 'Hangat & bertenaga',
+      'sage-chill': 'Tenang & fokus',
+      'amber-vinyl': 'Analog & akustik',
+      'rose-echo': 'Ekspresif & pop',
+    },
+  },
+  shelves: {
+    'electronic-ncs': {
+      title: 'Elektronik & Synth',
+      subtitle: 'Trek elektronik bertenaga untuk menemani aktivitas',
+    },
+    'global-hits': {
+      title: 'Hits Dunia & Klasik',
+      subtitle: 'Lagu populer lintas era yang siap diputar langsung',
+    },
+    'focus-chill': {
+      title: 'Fokus & Larut Malam',
+      subtitle: 'Alunan instrumental dan synthwave untuk kerja atau santai',
+    },
+  },
+};
+
+export const MESSAGES: Record<LanguageCode, Messages> = {
+  en: EN_MESSAGES,
+  id: ID_MESSAGES,
+};
+
+export function getMessages(lang: LanguageCode): Messages {
+  return MESSAGES[lang] ?? EN_MESSAGES;
+}

@@ -6,7 +6,13 @@ import {
   normalizeSearchQuery,
   parseIsoDurationToSec,
 } from '@/lib/youtube/parsers';
-import { CURATED_GLOBAL_TRACKS, CURATED_SHELVES, type CuratedShelf } from '@/lib/youtube/seeds';
+import { CURATED_GLOBAL_TRACKS, CURATED_SHELVES, RELATED_MOOD_POOL, type CuratedShelf } from '@/lib/youtube/seeds';
+import {
+  buildRecommendedQueueTracks,
+  filterAndRankSearchTracks,
+  inferTrackProfile,
+  isSameUnderlyingSong,
+} from '@/lib/music/recommendations';
 
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 const DISCOVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -406,11 +412,10 @@ export async function searchYouTubeTracks(
 
   const apiKey = getServerApiKey();
   if (!apiKey) {
-    const terms = normalized.split(' ');
-    const matched = CURATED_GLOBAL_TRACKS.filter((track) => {
-      const haystack = `${track.title} ${track.channelTitle} ${track.category ?? ''}`.toLowerCase();
-      return terms.every((term) => haystack.includes(term));
-    });
+    const fallbackPool = RELATED_MOOD_POOL.filter((item, idx, arr) =>
+      arr.findIndex((other) => other.id === item.id) === idx,
+    );
+    const matched = filterAndRankSearchTracks(trimmed, fallbackPool, 16);
     return {
       ok: true,
       data: {
@@ -473,13 +478,70 @@ export async function searchYouTubeTracks(
     .map(mapRawVideoToTrack)
     .filter((t): t is Track => t !== null);
 
+  const rawTracks = enriched.length > 0 ? enriched : fallbackMapped;
+  const rankedTracks = filterAndRankSearchTracks(trimmed, rawTracks, 16);
+  const dedupedFallback = rawTracks.filter(
+    (item, idx, arr) => !arr.slice(0, idx).some((prev) => isSameUnderlyingSong(prev, item)),
+  );
+
   const payload: SearchPayload = {
     query: trimmed,
-    tracks: enriched.length > 0 ? enriched : fallbackMapped,
+    tracks: rankedTracks.length > 0 ? rankedTracks : dedupedFallback,
     apiKeyConfigured: true,
     mode: 'search',
   };
   setCachedValue(cacheKey, payload, SEARCH_CACHE_TTL_MS);
 
   return { ok: true, data: payload, cached: false, source: 'youtube-api' };
+}
+
+/** Generate deduplicated mood/genre-matched Up Next tracks for a played track. */
+export async function getRecommendedTracksForTrack(anchorTrack: Track): Promise<Track[]> {
+  const profile = inferTrackProfile(anchorTrack);
+  const candidates: Track[] = [...RELATED_MOOD_POOL];
+
+  for (const region of ['US', 'ID'] as const) {
+    const discoverCached = getCachedValue<DiscoverPayload>(`discover:${region}`);
+    if (discoverCached?.tracks?.length) {
+      candidates.push(...discoverCached.tracks);
+    }
+  }
+
+  const moodCacheKey = `rec-feed:${profile.mood}`;
+  let moodApiTracks = getCachedValue<Track[]>(moodCacheKey);
+
+  const apiKey = getServerApiKey();
+  if (!moodApiTracks && apiKey) {
+    const params = new URLSearchParams({
+      part: 'snippet',
+      type: 'video',
+      videoCategoryId: '10',
+      maxResults: '18',
+      q: profile.searchQuery,
+      key: apiKey,
+    });
+    const res = await fetchJsonSafe<{ items?: RawYouTubeVideoItem[] }>(
+      `${YOUTUBE_API_BASE}/search?${params.toString()}`,
+    );
+    if (res.data?.items) {
+      const ids = res.data.items
+        .map(extractItemVideoId)
+        .filter((id): id is string => id !== null);
+      const enriched = await enrichVideoDurations(ids, apiKey);
+      const mapped = res.data.items
+        .map(mapRawVideoToTrack)
+        .filter((t): t is Track => t !== null);
+      moodApiTracks = (enriched.length > 0 ? enriched : mapped).map((track) => ({
+        ...track,
+        category: track.category ?? profile.mood,
+      }));
+      setCachedValue(moodCacheKey, moodApiTracks, DISCOVER_CACHE_TTL_MS);
+    }
+  }
+
+  if (moodApiTracks?.length) {
+    candidates.push(...moodApiTracks);
+  }
+
+  return buildRecommendedQueueTracks(anchorTrack, candidates, 14);
 }

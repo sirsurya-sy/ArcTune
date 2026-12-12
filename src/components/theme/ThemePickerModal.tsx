@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Disc3, Moon, Palette, Sun, X } from 'lucide-react';
+import { Check, Disc3, Moon, Settings, Sun, X } from 'lucide-react';
 import {
   THEME_PRESETS,
   normalizeHexColor,
@@ -9,25 +9,16 @@ import {
   type ThemeVariant,
 } from '@/lib/theme/m3Theme';
 import { useTheme } from '@/context/ThemeContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
 
 interface ThemePickerModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const VARIANT_OPTIONS: readonly { id: ThemeVariant; label: string; hint: string }[] = [
-  { id: 'tonal', label: 'Tonal', hint: 'Seimbang & natural' },
-  { id: 'expressive', label: 'Expressive', hint: 'Kontras dinamis' },
-  { id: 'vibrant', label: 'Vibrant', hint: 'Aksen lebih cerah' },
-];
-
-const SOURCE_OPTIONS: readonly { id: ColorSourceMode; label: string; hint: string }[] = [
-  { id: 'dynamic', label: 'Ikuti Sampul Lagu', hint: 'Aksen adaptif lagu aktif' },
-  { id: 'preset', label: 'Warna Pilihan', hint: 'Kunci palet tetap' },
-];
-
-/** Theme preferences dialog for switching dark/light mode, cover-reactive accent, and color presets. */
+/** Settings dialog for appearance mode, adaptive cover color matching, and palette customization. */
 export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
+  const { t } = useOptionalLanguage();
   const {
     settings,
     effectiveSeedColor,
@@ -56,6 +47,17 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const variantOptions: readonly { id: ThemeVariant; label: string; hint: string }[] = [
+    { id: 'tonal', label: t.settingsModal.variants.tonal.label, hint: t.settingsModal.variants.tonal.hint },
+    { id: 'expressive', label: t.settingsModal.variants.expressive.label, hint: t.settingsModal.variants.expressive.hint },
+    { id: 'vibrant', label: t.settingsModal.variants.vibrant.label, hint: t.settingsModal.variants.vibrant.hint },
+  ];
+
+  const sourceOptions: readonly { id: ColorSourceMode; label: string; hint: string }[] = [
+    { id: 'dynamic', label: t.settingsModal.dynamicTitle, hint: t.settingsModal.dynamicHint },
+    { id: 'preset', label: t.settingsModal.presetTitle, hint: t.settingsModal.presetHint },
+  ];
 
   const handleHexSubmit = (value: string) => {
     setEditingHex(value);
@@ -92,14 +94,14 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                 color: tokens.onPrimaryContainer,
               }}
             >
-              <Palette className="h-5 w-5" aria-hidden="true" />
+              <Settings className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
               <h2 id={headingId} className="text-lg font-bold tracking-tight">
-                Tema &amp; Warna
+                {t.settingsModal.title}
               </h2>
               <p className="text-xs" style={{ color: tokens.onSurfaceVariant }}>
-                Atur mode layar dan warna aksen sesuai kenyamananmu.
+                {t.settingsModal.subtitle}
               </p>
             </div>
           </div>
@@ -107,7 +109,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Tutup pengaturan tema"
+            aria-label={t.settingsModal.closeAria}
             className="flex h-11 w-11 items-center justify-center rounded-full transition-transform duration-150 active:scale-95"
             style={{
               backgroundColor: tokens.surfaceContainerHighest,
@@ -120,7 +122,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
 
         <section className="mt-6 space-y-2.5">
           <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
-            Mode Layar
+            {t.settingsModal.displayMode}
           </span>
           <div
             className="grid grid-cols-2 gap-2 rounded-full p-1"
@@ -128,23 +130,9 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           >
             <button
               type="button"
-              aria-pressed={settings.mode === 'dark'}
-              onClick={() => setMode('dark')}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.97]"
-              style={
-                settings.mode === 'dark'
-                  ? { backgroundColor: tokens.primary, color: tokens.onPrimary }
-                  : { color: tokens.onSurfaceVariant }
-              }
-            >
-              <Moon className="h-4 w-4" aria-hidden="true" />
-              Dark Mode
-            </button>
-            <button
-              type="button"
               aria-pressed={settings.mode === 'light'}
               onClick={() => setMode('light')}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.97]"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.98]"
               style={
                 settings.mode === 'light'
                   ? { backgroundColor: tokens.primary, color: tokens.onPrimary }
@@ -152,17 +140,31 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               }
             >
               <Sun className="h-4 w-4" aria-hidden="true" />
-              Light Mode
+              {t.settingsModal.lightMode}
+            </button>
+            <button
+              type="button"
+              aria-pressed={settings.mode === 'dark'}
+              onClick={() => setMode('dark')}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.98]"
+              style={
+                settings.mode === 'dark'
+                  ? { backgroundColor: tokens.primary, color: tokens.onPrimary }
+                  : { color: tokens.onSurfaceVariant }
+              }
+            >
+              <Moon className="h-4 w-4" aria-hidden="true" />
+              {t.settingsModal.darkMode}
             </button>
           </div>
         </section>
 
         <section className="mt-5 space-y-2.5">
           <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
-            Sumber Warna
+            {t.settingsModal.colorSource}
           </span>
           <div className="grid grid-cols-2 gap-2.5">
-            {SOURCE_OPTIONS.map((option) => {
+            {sourceOptions.map((option) => {
               const active =
                 option.id === 'dynamic'
                   ? settings.colorSource === 'dynamic'
@@ -202,7 +204,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
         <section className="mt-5 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
-              Palet Warna
+              {t.settingsModal.paletteLabel}
             </span>
             <span className="font-mono text-xs" style={{ color: tokens.primary }}>
               {effectiveSeedColor}
@@ -222,7 +224,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                     setEditingHex(null);
                     selectPreset(preset.id);
                   }}
-                  className="flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] border"
+                  className="flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97] border"
                   style={
                     isSelected
                       ? {
@@ -249,7 +251,9 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold">{preset.name}</span>
-                    <span className="block truncate text-[11px] opacity-75">{preset.tagline}</span>
+                    <span className="block truncate text-[11px] opacity-75">
+                      {t.settingsModal.presetTaglines[preset.id] ?? preset.tagline}
+                    </span>
                   </span>
                 </button>
               );
@@ -264,7 +268,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             }}
           >
             <label htmlFor="arctune-color-picker" className="text-xs font-medium">
-              Warna Kustom
+              {t.settingsModal.customColor}
             </label>
             <input
               id="arctune-color-picker"
@@ -272,10 +276,10 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
               value={normalizeHexColor(hexValue, effectiveSeedColor)}
               onChange={(event) => handleHexSubmit(event.target.value)}
               className="h-10 w-12 cursor-pointer rounded-xl border-0 bg-transparent p-0"
-              aria-label="Pilih warna kustom"
+              aria-label={t.settingsModal.customColorAria}
             />
             <label htmlFor="arctune-hex-input" className="sr-only">
-              Kode Hex Warna
+              {t.settingsModal.hexLabel}
             </label>
             <input
               id="arctune-hex-input"
@@ -297,10 +301,10 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
 
         <section className="mt-5 space-y-2.5">
           <span className="text-xs font-semibold" style={{ color: tokens.onSurfaceVariant }}>
-            Karakter Palet
+            {t.settingsModal.paletteCharacter}
           </span>
           <div className="grid grid-cols-3 gap-2">
-            {VARIANT_OPTIONS.map((item) => {
+            {variantOptions.map((item) => {
               const active = settings.variant === item.id;
               return (
                 <button
@@ -308,7 +312,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setVariant(item.id)}
-                  className="rounded-2xl px-3 py-2.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97] border"
+                  className="rounded-2xl px-3 py-2.5 text-left transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] border"
                   style={
                     active
                       ? {
@@ -339,29 +343,29 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
           }}
         >
           <span className="block text-[11px] font-medium mb-2" style={{ color: tokens.onSurfaceVariant }}>
-            Pratinjau Warna Aktif
+            {t.settingsModal.previewTitle}
           </span>
           <div className="grid grid-cols-4 gap-2 text-[11px] font-semibold text-center">
             <div className="rounded-xl py-2 px-1" style={{ backgroundColor: tokens.primary, color: tokens.onPrimary }}>
-              Aksen
+              {t.settingsModal.previewAccent}
             </div>
             <div
               className="rounded-xl py-2 px-1"
               style={{ backgroundColor: tokens.primaryContainer, color: tokens.onPrimaryContainer }}
             >
-              Kartu
+              {t.settingsModal.previewCard}
             </div>
             <div
               className="rounded-xl py-2 px-1"
               style={{ backgroundColor: tokens.secondaryContainer, color: tokens.onSecondaryContainer }}
             >
-              Sekunder
+              {t.settingsModal.previewSecondary}
             </div>
             <div
               className="rounded-xl py-2 px-1"
               style={{ backgroundColor: tokens.tertiaryContainer, color: tokens.onTertiaryContainer }}
             >
-              Sorotan
+              {t.settingsModal.previewHighlight}
             </div>
           </div>
         </div>

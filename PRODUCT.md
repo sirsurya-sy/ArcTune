@@ -20,22 +20,22 @@ A zero-account, zero-ad-overlay YouTube music client built on Next.js App Router
 
 ## Operating Context
 
-- Accessed on desktop monitors, laptops, tablets, and mobile phones across `main` pages: Home (`/`), Search (`/search`), Library (`/library`), Playlist Detail (`/playlist/[id]`), and Shared Playlist (`/share`).
-- All playlist data, liked tracks, play history, and theme settings persist locally in `localStorage` with JSON export/import backup.
+- Accessed on desktop monitors, laptops, tablets, and mobile phones across `main` pages: Home (`/`), Categories (`/categories`), Artists (`/artists`), Library (`/library`), Playlist Detail (`/playlist/[id]`), and Shared Playlist (`/share`), with an always-accessible top `GlobalSearchBar` for instant preview without leaving the current page.
+- All playlist data, liked tracks, play history, language preference (`en` / `id`), and theme settings (`light` default) persist locally in `localStorage` with JSON export/import backup.
 - Runs on Vercel Hobby free tier with server-cached `/api/youtube/*` endpoints (`YOUTUBE_API_KEY` optional with curated Global catalog + oEmbed fallback).
 
 ## Capabilities and Constraints
 
-- Existing routes (`/` Home, `/search` Cari, `/library` Library, `/playlist/[id]`, `/share`) and their destinations must remain unchanged.
-- Home region chart toggle (`Global` US / `Indonesia` ID), category filter chips, curated shelves, and `Diputar Terakhir` must remain functional without invented tracks or metrics.
-- Persistent `YouTubeFrame` (`>=200x200px` when active) and interactive `QueuePanel` must remain mounted across route navigation inside `AppProviders` / `AppShell`.
-- Player controls (`Play/Pause`, `Previous`, `Next`, `Shuffle`, `Repeat`, `Seek`, `Volume/Mute`, mobile Now Playing sheet trigger, keyboard shortcuts `Space`, `ArrowLeft`, `ArrowRight`, `M`, `Shift+N`, `Shift+P`) must retain existing behavior, ARIA attributes, and `.m3-play-morph` circle/rounded-square state transitions.
-- Theme picker modal (`ThemePickerModal`, labeled `Tema Tampilan` / `Tema & Warna`) must remain interactive across adaptive track colors (`Ikuti sampul lagu`), presets, custom hex, tonal variants, and `Dark Mode` / `Light Mode` switching (with automatic theme-matched `ARC Tune` logo assets).
+- Sidebar navigation comprises `Home` (`/`), `Categories` (`/categories`), `Artists` (`/artists`), expandable `Playlists` (`Library & Saved` -> `/library` plus user playlists `/playlist/[id]`), and `Settings` at the bottom (no authentication or `Logout`).
+- Home region chart toggle (`Global` US / `Indonesia` ID), category filter chips (filtering grid tracks while keeping the top `TrackSpotlight` banner fixed), curated shelves, and `Recently Played` / `Diputar Terakhir` must remain functional without invented tracks or metrics.
+- Persistent `YouTubeFrame` (`>=200x200px` when active) and interactive `QueuePanel` must remain mounted across route navigation inside `AppProviders` / `AppShell`, auto-advancing cleanly at track end (`repeat: 'off' | 'all'`) unless `repeat: 'one'` is active, and populating deduplicated mood/genre-matched Up Next tracks when playing search results.
+- Player controls (`Play/Pause`, `Previous`, `Next`, `Shuffle`, `Repeat`, `Seek`, `Volume/Mute`, mobile Now Playing sheet trigger, keyboard shortcuts `Space`, `ArrowLeft`, `ArrowRight`, `M`, `Shift+N`, `Shift+P`) must retain existing behavior, ARIA attributes, and `.m3-play-morph` circle/rounded-square state transitions, clearing `Loading...` / `Memuat...` immediately once playable.
+- Settings modal (`ThemePickerModal`, opened via bottom-left `Settings` / `Pengaturan`) must remain interactive across adaptive track colors (`Follow Cover Art` / `Ikuti Sampul Lagu`), presets, custom hex, tonal variants, and `Light Mode` (default) / `Dark Mode` switching (with automatic theme-matched `ARC Tune` logo assets).
 
 ## Brand Commitments
 
-- **Name & Identity**: ARC Tune (`ARC Tune | Musik Bebas Iklan`), retaining natural Indonesian UI copy (`Musik Populer Dunia`, `Musik Populer Indonesia`, `Cari`, `Library`, `Koleksi Saya`, `Belum Ada Lagu Diputar`, etc.) and official dark/light `ARC Tune` PNG wordmark assets.
-- **Color Direction**: Charcoal and near-black dark shell with refined green primary accent by default, adapting harmoniously through Material You tokens (`#0e0f13`–`#181a20` charcoal layers + emerald/green default seed) while keeping `Light M3`, presets, and cover-art adaptation functional.
+- **Name & Identity**: ARC Tune (`ARC Tune | Ad-Free Music Streaming`), defaulting to English UI copy (`en`) with an interactive `EN` / `ID` top-bar switcher for Indonesian (`id`), plus official dark/light `ARC Tune` PNG wordmark assets.
+- **Color Direction**: Clean Light M3 surface hierarchy by default (`#f5fbf6` stage with `#eff5f0` sidebar and `#006c49` emerald primary accent) and deep Charcoal Dark M3 (`#0e1015` / `#14161c` with `#5ddba6` emerald mint accent), adapting harmoniously to playing cover artwork via Material You tokens while maintaining full accessibility contrast.
 
 ## Evidence on Hand
 
