@@ -61,8 +61,8 @@ export function TrackCard({
             type="button"
             onClick={() => onPlay(track)}
             aria-label={isActive && isPlaying ? `Jeda ${track.title}` : `Putar ${track.title}`}
-            className={`m3-spring absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center shadow-lg active:scale-90 ${
-              isActive && isPlaying ? 'rounded-2xl' : 'rounded-full'
+            className={`m3-spring absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center shadow-lg active:scale-95 ${
+              isActive && isPlaying ? 'rounded-2xl' : 'rounded-[22px]'
             }`}
             style={{
               backgroundColor: 'var(--md-sys-color-primary)',

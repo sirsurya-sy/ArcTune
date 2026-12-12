@@ -82,9 +82,33 @@
 
 .m3-spring {
   transition:
-    transform 320ms var(--md-sys-motion-spring),
-    border-radius 320ms var(--md-sys-motion-spring),
+    transform 260ms var(--md-sys-motion-spring),
+    border-radius 220ms var(--md-sys-motion-emphasized),
     background-color 280ms var(--md-sys-motion-emphasized);
+}
+
+.m3-play-morph {
+  appearance: none;
+  transition:
+    border-radius 220ms var(--md-sys-motion-emphasized),
+    transform 160ms var(--md-sys-motion-emphasized),
+    background-color 220ms var(--md-sys-motion-emphasized);
+}
+
+.m3-play-morph[data-playing='false'],
+.m3-play-morph[data-playing='false']:hover,
+.m3-play-morph[data-playing='false']:focus,
+.m3-play-morph[data-playing='false']:focus-visible,
+.m3-play-morph[data-playing='false']:active {
+  border-radius: 24px;
+}
+
+.m3-play-morph[data-playing='true'],
+.m3-play-morph[data-playing='true']:hover,
+.m3-play-morph[data-playing='true']:focus,
+.m3-play-morph[data-playing='true']:focus-visible,
+.m3-play-morph[data-playing='true']:active {
+  border-radius: 16px;
 }
 
 .m3-state-layer {

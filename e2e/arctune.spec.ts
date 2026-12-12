@@ -177,4 +177,132 @@ test.describe('ArcTune V1 real-browser verification', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Perluas panel sedang diputar' })).toBeVisible();
   });
+
+  test('Play/Pause button smoothly morphs between circle (24px) and rounded-square (16px) without ever collapsing to 0px', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      let events: {
+        onReady?: (e: { target: unknown }) => void;
+        onStateChange?: (e: { data: number; target: unknown }) => void;
+      } = {};
+      let state = -1;
+      const instance = {
+        loadVideoById: () => {
+          state = 1;
+          setTimeout(() => events.onStateChange?.({ data: 1, target: instance }), 10);
+        },
+        cueVideoById: () => {},
+        playVideo: () => {
+          state = 1;
+          setTimeout(() => events.onStateChange?.({ data: 1, target: instance }), 20);
+        },
+        pauseVideo: () => {
+          state = 2;
+          setTimeout(() => events.onStateChange?.({ data: 2, target: instance }), 20);
+        },
+        stopVideo: () => {},
+        seekTo: () => {},
+        setVolume: () => {},
+        mute: () => {},
+        unMute: () => {},
+        isMuted: () => false,
+        getCurrentTime: () => 18,
+        getDuration: () => 240,
+        getPlayerState: () => state,
+        destroy: () => {},
+      };
+      (window as unknown as { YT: unknown }).YT = {
+        Player: function (_el: HTMLElement, opts: { events?: typeof events }) {
+          events = opts.events ?? {};
+          setTimeout(() => events.onReady?.({ target: instance }), 20);
+          return instance;
+        },
+        PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 },
+      };
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /^Putar /i }).first().click();
+
+    const controls = page.getByRole('region', { name: 'Kontrol pemutar musik' });
+    const pauseBtn = controls.getByRole('button', { name: 'Jeda lagu' });
+    await expect(pauseBtn).toBeVisible();
+
+    // Sample border-radius across animation frames while toggling Pause -> Play -> Pause
+    const result = await controls.evaluate(async (container) => {
+      const findToggle = () =>
+        container.querySelector<HTMLButtonElement>(
+          'button[aria-label="Jeda lagu"], button[aria-label="Putar lagu"]',
+        )!;
+      const samples: number[] = [];
+      const collectFrames = () =>
+        new Promise<void>((resolve) => {
+          const start = performance.now();
+          const step = () => {
+            const btn = findToggle();
+            samples.push(Number.parseFloat(getComputedStyle(btn).borderTopLeftRadius));
+            if (performance.now() - start < 400) {
+              requestAnimationFrame(step);
+            } else {
+              resolve();
+            }
+          };
+          requestAnimationFrame(step);
+        });
+
+      await collectFrames();
+      const settledPlayingRadius = Number.parseFloat(
+        getComputedStyle(findToggle()).borderTopLeftRadius,
+      );
+
+      findToggle().click();
+      await collectFrames();
+      const labelAfterPause = findToggle().getAttribute('aria-label');
+      const settledPausedRadius = Number.parseFloat(
+        getComputedStyle(findToggle()).borderTopLeftRadius,
+      );
+
+      findToggle().click();
+      await collectFrames();
+      const labelAfterResume = findToggle().getAttribute('aria-label');
+
+      return {
+        minRadius: Math.min(...samples),
+        samplesSample: samples.slice(0, 12),
+        settledPlayingRadius,
+        settledPausedRadius,
+        labelAfterPause,
+        labelAfterResume,
+      };
+    });
+
+    expect(result.labelAfterPause).toBe('Putar lagu');
+    expect(result.labelAfterResume).toBe('Jeda lagu');
+    expect(result.settledPlayingRadius).toBe(16);
+    expect(result.settledPausedRadius).toBe(24);
+    expect(result.minRadius).toBeGreaterThanOrEqual(15);
+
+    // Verify :active (mouse held down) and :focus never reset border-radius to 0px
+    const toggleBtn = controls.locator(
+      'button[aria-label="Jeda lagu"], button[aria-label="Putar lagu"]',
+    );
+    const box = await toggleBtn.boundingBox();
+    expect(box).not.toBeNull();
+    await toggleBtn.focus();
+    const focusedRadius = await toggleBtn.evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).borderTopLeftRadius),
+    );
+    expect(focusedRadius).toBeGreaterThanOrEqual(16);
+
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await page.mouse.down();
+    const activeRadius = await toggleBtn.evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).borderTopLeftRadius),
+    );
+    await page.mouse.up();
+    expect(activeRadius).toBeGreaterThanOrEqual(16);
+  });
 });

@@ -178,9 +178,9 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   type="button"
                   onClick={togglePlayPause}
                   aria-label={isPlaying ? 'Jeda lagu' : 'Putar lagu'}
-                  className={`m3-spring flex h-12 w-12 items-center justify-center shadow-md active:scale-90 ${
-                    isPlaying ? 'rounded-[16px]' : 'rounded-full'
-                  }`}
+                  aria-pressed={isPlaying}
+                  data-playing={isPlaying ? 'true' : 'false'}
+                  className="m3-play-morph flex h-12 w-12 items-center justify-center shadow-md active:scale-95"
                   style={{
                     backgroundColor: 'var(--md-sys-color-primary)',
                     color: 'var(--md-sys-color-on-primary)',

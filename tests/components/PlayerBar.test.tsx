@@ -151,12 +151,26 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     fireEvent.keyDown(testInput, { key: ' ', code: 'Space' });
     expect(pauseVideoMock).not.toHaveBeenCalled();
 
-    // Simulate YT playing state -> press Space outside input -> calls pauseVideo
+    // Simulate YT playing state -> verify Play/Pause button morph state & responsive click toggle
     act(() => {
       capturedEvents.onStateChange?.({ data: 1, target: mockPlayerInstance });
     });
+    const pauseButton = screen.getByRole('button', { name: 'Jeda lagu' });
+    expect(pauseButton).toHaveAttribute('data-playing', 'true');
+    expect(pauseButton).toHaveAttribute('aria-pressed', 'true');
+    expect(pauseButton.className).toContain('m3-play-morph');
+    expect(pauseButton.className).not.toContain('rounded-full');
+
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space' });
     expect(pauseVideoMock).toHaveBeenCalledTimes(1);
+
+    // Clicking Play/Pause immediately updates state & data-playing without waiting for YT callback
+    const resumeButton = screen.getByRole('button', { name: 'Putar lagu' });
+    expect(resumeButton).toHaveAttribute('data-playing', 'false');
+    expect(resumeButton).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(resumeButton);
+    expect(playVideoMock).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Jeda lagu' })).toHaveAttribute('data-playing', 'true');
 
     // Simulate embed blocked error 150 -> skips to next track & shows warning notice
     act(() => {

@@ -108,6 +108,8 @@ export function PlayerProvider({
   const isPlayerReadyRef = useRef(false);
   const loadedVideoIdRef = useRef<string | null>(null);
   const resumeSeekRef = useRef<number>(0);
+  const desiredPlayingRef = useRef<boolean>(false);
+  const lastToggleIntentRef = useRef<{ playing: boolean; at: number } | null>(null);
   const queueStateRef = useRef(queueState);
   const onTrackStartedRef = useRef(onTrackStarted);
   const currentTimeRef = useRef(currentTimeSec);
@@ -213,12 +215,22 @@ export function PlayerProvider({
                 event.target.seekTo(resumeSeekRef.current, true);
                 resumeSeekRef.current = 0;
               }
-              event.target.playVideo();
+              if (desiredPlayingRef.current) {
+                event.target.playVideo();
+              } else {
+                setIsPlaying(false);
+                setIsBuffering(false);
+              }
             },
             onStateChange: (event) => {
               if (disposed) return;
               const state = event.data;
+              const intent = lastToggleIntentRef.current;
+              const withinToggleGrace = intent !== null && Date.now() - intent.at < 350;
+
               if (state === YT.PlayerState.PLAYING) {
+                if (withinToggleGrace && !intent.playing) return;
+                desiredPlayingRef.current = true;
                 setIsPlaying(true);
                 setIsBuffering(false);
                 const active = getCurrentTrack(queueStateRef.current);
@@ -226,21 +238,27 @@ export function PlayerProvider({
                 const realDuration = Math.floor(event.target?.getDuration?.() ?? 0);
                 if (realDuration > 0) setMeasuredDurationSec(realDuration);
               } else if (state === YT.PlayerState.PAUSED) {
+                if (withinToggleGrace && intent.playing) return;
+                desiredPlayingRef.current = false;
                 setIsPlaying(false);
                 setIsBuffering(false);
               } else if (state === YT.PlayerState.BUFFERING) {
                 setIsBuffering(true);
               } else if (state === YT.PlayerState.ENDED) {
+                desiredPlayingRef.current = false;
                 setIsPlaying(false);
                 setIsBuffering(false);
                 const activeState = queueStateRef.current;
                 if (activeState.repeat === 'one') {
+                  desiredPlayingRef.current = true;
+                  setIsPlaying(true);
                   event.target.seekTo(0, true);
                   event.target.playVideo();
                   return;
                 }
                 const advanced = advanceNextTrack(activeState, { manual: false });
                 if (!advanced.reachedEnd) {
+                  desiredPlayingRef.current = true;
                   setQueueState(advanced.state);
                 }
               }
@@ -359,6 +377,9 @@ export function PlayerProvider({
     setCurrentTimeSec(0);
     setMeasuredDurationSec(track.durationSec);
     setIsBuffering(true);
+    desiredPlayingRef.current = true;
+    lastToggleIntentRef.current = { playing: true, at: Date.now() };
+    setIsPlaying(true);
     onTrackStartedRef.current?.(track);
     setQueueState((prev) => playTrackInQueue(prev, track, contextList));
     if (ytPlayerRef.current && isPlayerReadyRef.current && loadedVideoIdRef.current === track.id) {
@@ -371,30 +392,50 @@ export function PlayerProvider({
     setCurrentTimeSec(0);
     setMeasuredDurationSec(0);
     setIsBuffering(true);
+    desiredPlayingRef.current = true;
+    lastToggleIntentRef.current = { playing: true, at: Date.now() };
+    setIsPlaying(true);
     setQueueState((prev) => selectQueueIndex(prev, index));
   }, []);
 
   const togglePlayPause = useCallback(() => {
+    const nextPlaying = !isPlaying;
+    desiredPlayingRef.current = nextPlaying;
+    lastToggleIntentRef.current = { playing: nextPlaying, at: Date.now() };
+    setIsPlaying(nextPlaying);
+    if (!nextPlaying) setIsBuffering(false);
+
     const player = ytPlayerRef.current;
     if (!player || !isPlayerReadyRef.current) return;
-    if (isPlaying) {
-      player.pauseVideo();
-    } else {
+    if (nextPlaying) {
       player.playVideo();
+    } else {
+      player.pauseVideo();
     }
   }, [isPlaying]);
 
   const next = useCallback(() => {
     setCurrentTimeSec(0);
     setMeasuredDurationSec(0);
+    desiredPlayingRef.current = true;
+    lastToggleIntentRef.current = { playing: true, at: Date.now() };
     setQueueState((prev) => {
       const result = advanceNextTrack(prev, { manual: true });
+      if (result.reachedEnd) {
+        desiredPlayingRef.current = false;
+        setIsPlaying(false);
+      } else {
+        setIsPlaying(true);
+      }
       return result.state;
     });
   }, []);
 
   const prev = useCallback(() => {
     const result = rewindPrevTrack(queueStateRef.current, currentTimeRef.current);
+    desiredPlayingRef.current = true;
+    lastToggleIntentRef.current = { playing: true, at: Date.now() };
+    setIsPlaying(true);
     if (result.restartCurrent) {
       setCurrentTimeSec(0);
       ytPlayerRef.current?.seekTo(0, true);
@@ -468,6 +509,8 @@ export function PlayerProvider({
   }, []);
 
   const clearQueue = useCallback(() => {
+    desiredPlayingRef.current = false;
+    lastToggleIntentRef.current = { playing: false, at: Date.now() };
     setIsPlaying(false);
     setCurrentTimeSec(0);
     setMeasuredDurationSec(0);
@@ -499,8 +542,18 @@ export function PlayerProvider({
           },
         ],
       });
-      navigator.mediaSession.setActionHandler('play', () => ytPlayerRef.current?.playVideo());
-      navigator.mediaSession.setActionHandler('pause', () => ytPlayerRef.current?.pauseVideo());
+      navigator.mediaSession.setActionHandler('play', () => {
+        desiredPlayingRef.current = true;
+        lastToggleIntentRef.current = { playing: true, at: Date.now() };
+        setIsPlaying(true);
+        ytPlayerRef.current?.playVideo();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        desiredPlayingRef.current = false;
+        lastToggleIntentRef.current = { playing: false, at: Date.now() };
+        setIsPlaying(false);
+        ytPlayerRef.current?.pauseVideo();
+      });
       navigator.mediaSession.setActionHandler('previoustrack', prev);
       navigator.mediaSession.setActionHandler('nexttrack', next);
     } catch {

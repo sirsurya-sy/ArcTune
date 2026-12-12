@@ -111,8 +111,8 @@ export function TrackRow({
             type="button"
             onClick={() => onPlay(track)}
             aria-label={isActive && isPlaying ? `Jeda ${track.title}` : `Putar ${track.title}`}
-            className={`m3-spring flex h-11 w-11 items-center justify-center active:scale-90 ${
-              isActive && isPlaying ? 'rounded-2xl' : 'rounded-full'
+            className={`m3-spring flex h-11 w-11 items-center justify-center active:scale-95 ${
+              isActive && isPlaying ? 'rounded-2xl' : 'rounded-[22px]'
             }`}
             style={{
               backgroundColor: 'var(--md-sys-color-primary)',
