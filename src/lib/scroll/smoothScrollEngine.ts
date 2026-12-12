@@ -19,15 +19,6 @@ export interface BoundaryDecelerationOptions {
   viewportHeight: number;
 }
 
-export interface LenisEdgeLerpOptions {
-  baseLerp?: number;
-  minEdgeLerp?: number;
-  target: number;
-  deltaPx: number;
-  maxScroll: number;
-  viewportHeight: number;
-}
-
 export interface SmoothScrollStepOptions {
   current: number;
   target: number;
@@ -41,10 +32,6 @@ export interface SmoothScrollStepResult {
   next: number;
   settled: boolean;
 }
-
-export const LENIS_WHEEL_BASE_LERP = 0.095;
-export const LENIS_TOUCHPAD_BASE_LERP = 0.135;
-export const LENIS_MIN_EDGE_LERP = 0.058;
 
 const LINE_HEIGHT_PX = 36;
 const MAX_SINGLE_DELTA_PX = 480;
@@ -61,8 +48,8 @@ function clamp(value: number, min: number, max: number): number {
 export function computeBoundaryCushionPx(viewportHeight: number, maxScroll: number): number {
   if (!Number.isFinite(maxScroll) || maxScroll <= 0) return 0;
   const safeViewport = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 640;
-  const preferred = clamp(safeViewport * 0.24, 72, 200);
-  return Math.min(preferred, maxScroll * 0.3);
+  const preferred = clamp(safeViewport * 0.22, 64, 176);
+  return Math.min(preferred, maxScroll * 0.28);
 }
 
 /** Converts mouse-wheel pixel, line, or page deltas into clamped pixel scroll increments. */
@@ -104,37 +91,6 @@ export function classifyWheelInput({
   }
 
   return 'wheel';
-}
-
-/**
- * Computes Lenis `lerp` damping dynamically: keeps smooth coasting inertia across the page
- * and progressively lowers `lerp` when gliding toward top (`0`) or bottom (`maxScroll`) edges.
- */
-export function computeLenisEdgeLerp({
-  baseLerp = LENIS_WHEEL_BASE_LERP,
-  minEdgeLerp = LENIS_MIN_EDGE_LERP,
-  target,
-  deltaPx,
-  maxScroll,
-  viewportHeight,
-}: LenisEdgeLerpOptions): number {
-  const safeMax = Math.max(0, Number.isFinite(maxScroll) ? maxScroll : 0);
-  if (safeMax <= 0 || !Number.isFinite(deltaPx) || Math.abs(deltaPx) < 0.001) {
-    return baseLerp;
-  }
-
-  const clampedTarget = clamp(Number.isFinite(target) ? target : 0, 0, safeMax);
-  const cushion = computeBoundaryCushionPx(viewportHeight, safeMax);
-  if (cushion <= 0) return baseLerp;
-
-  const remaining = deltaPx > 0 ? safeMax - clampedTarget : clampedTarget;
-  if (remaining >= cushion) {
-    return baseLerp;
-  }
-
-  const ratio = clamp(remaining / cushion, 0, 1);
-  const softened = minEdgeLerp + (baseLerp - minEdgeLerp) * Math.pow(ratio, 0.85);
-  return clamp(softened, minEdgeLerp, baseLerp);
 }
 
 /**

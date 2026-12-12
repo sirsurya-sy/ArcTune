@@ -210,7 +210,6 @@ export function TrackSpotlight({
                 height={270}
                 draggable={false}
                 loading={isCenter ? 'eager' : 'lazy'}
-                decoding="async"
                 fetchPriority={isCenter ? 'high' : 'auto'}
                 className="h-full w-full object-cover scale-[1.36] pointer-events-none"
               />

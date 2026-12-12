@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LENIS_MIN_EDGE_LERP,
-  LENIS_TOUCHPAD_BASE_LERP,
-  LENIS_WHEEL_BASE_LERP,
   applyBoundaryDeceleration,
   classifyWheelInput,
   computeBoundaryCushionPx,
-  computeLenisEdgeLerp,
   normalizeWheelDelta,
   stepSmoothScrollFrame,
 } from '@/lib/scroll/smoothScrollEngine';
@@ -115,54 +111,6 @@ describe('smoothScrollEngine', () => {
 
   it('caps boundary cushion on short containers so middle scroll never stagnates', () => {
     const cushion = computeBoundaryCushionPx(900, 120);
-    expect(cushion).toBeCloseTo(36, 1);
-  });
-
-  it('lowers Lenis lerp smoothly inside boundary cushion and keeps base lerp in middle or away from edge', () => {
-    const maxScroll = 2400;
-    const viewportHeight = 800;
-
-    expect(
-      computeLenisEdgeLerp({
-        target: 1100,
-        deltaPx: 120,
-        maxScroll,
-        viewportHeight,
-      }),
-    ).toBe(LENIS_WHEEL_BASE_LERP);
-
-    const outerEdgeLerp = computeLenisEdgeLerp({
-      target: 2260,
-      deltaPx: 120,
-      maxScroll,
-      viewportHeight,
-    });
-    const innerEdgeLerp = computeLenisEdgeLerp({
-      target: 2350,
-      deltaPx: 120,
-      maxScroll,
-      viewportHeight,
-    });
-    expect(outerEdgeLerp).toBeLessThan(LENIS_WHEEL_BASE_LERP);
-    expect(innerEdgeLerp).toBeLessThan(outerEdgeLerp);
-    expect(innerEdgeLerp).toBeGreaterThanOrEqual(LENIS_MIN_EDGE_LERP);
-
-    expect(
-      computeLenisEdgeLerp({
-        baseLerp: LENIS_TOUCHPAD_BASE_LERP,
-        target: 2400,
-        deltaPx: -40,
-        maxScroll,
-        viewportHeight,
-      }),
-    ).toBe(LENIS_TOUCHPAD_BASE_LERP);
-
-    const topEdgeLerp = computeLenisEdgeLerp({
-      target: 45,
-      deltaPx: -80,
-      maxScroll,
-      viewportHeight,
-    });
-    expect(topEdgeLerp).toBeLessThan(LENIS_WHEEL_BASE_LERP);
+    expect(cushion).toBeCloseTo(33.6, 1);
   });
 });

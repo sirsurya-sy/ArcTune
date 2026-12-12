@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { AppProviders } from '@/components/layout/AppProviders';
-import 'lenis/dist/lenis.css';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({

@@ -199,7 +199,7 @@ export default function HomePage() {
               <TrackCard
                 key={track.id}
                 track={track}
-                priority={idx < 10}
+                priority={idx === 0}
                 isActive={player?.currentTrack?.id === track.id}
                 isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
                 isLiked={library?.isLiked(track.id) ?? false}

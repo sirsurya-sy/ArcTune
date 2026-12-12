@@ -277,11 +277,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div
             ref={wrapperScrollRef}
-            className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar arc-scroll-surface pb-44 lg:pb-0"
+            className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar pb-44 lg:pb-0"
           >
             <main
               ref={mainScrollRef}
-              className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar arc-scroll-surface lg:pb-8"
+              className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8"
             >
               <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
