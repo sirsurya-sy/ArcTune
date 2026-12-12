@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   ChevronDown,
   ChevronUp,
+  Heart,
   Home,
   LayoutGrid,
   ListMusic,
@@ -272,10 +273,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8"
             >
               <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <GlobalSearchBar />
+                <div className="flex items-center gap-2.5 max-w-xl mx-auto w-full lg:max-w-none lg:grid lg:grid-cols-[minmax(8.5rem,1fr)_minmax(0,36rem)_minmax(8.5rem,1fr)] lg:items-center lg:gap-3">
+                  <Link
+                    href="/liked"
+                    aria-label={t.header.likedSongsAria}
+                    title={t.header.likedSongsAria}
+                    aria-current={pathname === '/liked' ? 'page' : undefined}
+                    className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors lg:justify-self-end ${
+                      pathname === '/liked'
+                        ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
+                        : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                    }`}
+                  >
+                    <Heart
+                      className={`h-4 w-4 ${pathname === '/liked' ? 'fill-current' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </Link>
 
-                  <div className="hidden lg:flex items-center gap-2 shrink-0">
+                  <GlobalSearchBar className="relative flex-1 min-w-0 lg:w-full" />
+
+                  <div className="hidden lg:flex items-center justify-self-end gap-2 shrink-0">
                     <div
                       role="group"
                       aria-label={t.header.languageLabel}

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Check, ImagePlus, Pencil, Play, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Download, ImagePlus, Pencil, Play, Share2, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
@@ -11,6 +11,7 @@ import { TrackRow } from '@/components/music/TrackRow';
 import { PlaylistShareSheet } from '@/components/music/PlaylistShareSheet';
 import { PlaylistCover } from '@/components/music/PlaylistCover';
 import { PlaylistCoverModal } from '@/components/music/PlaylistCoverModal';
+import { BackupModal } from '@/components/music/BackupModal';
 
 export default function PlaylistDetailPage() {
   const { t } = useOptionalLanguage();
@@ -35,6 +36,7 @@ export default function PlaylistDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isCoverOpen, setIsCoverOpen] = useState(false);
+  const [isBackupOpen, setIsBackupOpen] = useState(false);
 
   if (!playlist) {
     return (
@@ -75,7 +77,7 @@ export default function PlaylistDetailPage() {
         {t.playlistDetail.backToLibrary}
       </Link>
 
-      <section className="rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition space-y-4">
+      <section className="@container rounded-[24px] p-6 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] m3-surface-transition space-y-4">
         {isRenaming ? (
           <form onSubmit={handleRenameSubmit} className="flex flex-wrap items-center gap-2">
             <label htmlFor="rename-playlist-input" className="sr-only">
@@ -98,7 +100,7 @@ export default function PlaylistDetailPage() {
             </button>
           </form>
         ) : (
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex flex-col @[840px]:flex-row @[840px]:items-center justify-between gap-5">
             <div className="flex items-center gap-4 min-w-0">
               <PlaylistCover
                 coverUrl={playlist.coverUrl}
@@ -158,26 +160,37 @@ export default function PlaylistDetailPage() {
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.playlistDetail.rename}
               </button>
+              <div className="inline-flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsBackupOpen(true)}
+                  aria-label={t.playlistDetail.backupAria}
+                  className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.playlistDetail.backup}
+                </button>
 
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  aria-label={t.playlistDetail.deleteAria}
-                  className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t.playlistDetail.delete}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleDeletePlaylist}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]"
-                >
-                  {t.playlistDetail.confirmDelete}
-                </button>
-              )}
+                {!confirmDelete ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    aria-label={t.playlistDetail.deleteAria}
+                    className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.playlistDetail.delete}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleDeletePlaylist}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]"
+                  >
+                    {t.playlistDetail.confirmDelete}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -238,6 +251,8 @@ export default function PlaylistDetailPage() {
         onSave={(nextCoverUrl) => updatePlaylistCover(playlist.id, nextCoverUrl)}
         onClose={() => setIsCoverOpen(false)}
       />
+
+      <BackupModal isOpen={isBackupOpen} onClose={() => setIsBackupOpen(false)} />
     </div>
   );
 }

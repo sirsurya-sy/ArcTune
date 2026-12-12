@@ -30,6 +30,21 @@ test.describe('ArcTune real-browser verification', () => {
     ).toBeVisible();
     await expect(page.getByText(/Putar langsung tangga lagu YouTube/i)).toHaveCount(0);
 
+    // Search bar is centered inside <main> with icon-only Liked Songs heart button immediately to its left
+    const mainBox = await page.locator('main').boundingBox();
+    const searchFormBox = await page.locator('form[role="search"]').boundingBox();
+    const likedNavBtn = page.getByRole('link', { name: 'Liked songs' });
+    await expect(likedNavBtn).toBeVisible();
+    expect((await likedNavBtn.textContent())?.trim()).toBe('');
+    const likedNavBox = await likedNavBtn.boundingBox();
+    expect(mainBox).not.toBeNull();
+    expect(searchFormBox).not.toBeNull();
+    expect(likedNavBox).not.toBeNull();
+    expect(likedNavBox!.x + likedNavBox!.width).toBeLessThanOrEqual(searchFormBox!.x);
+    const mainCenterX = mainBox!.x + mainBox!.width / 2;
+    const searchCenterX = searchFormBox!.x + searchFormBox!.width / 2;
+    expect(Math.abs(searchCenterX - mainCenterX)).toBeLessThan(6);
+
     const firstBannerTitle = await page
       .locator('[data-spotlight-active="true"] img')
       .getAttribute('alt');
@@ -179,7 +194,27 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(
       page.getByText(/Playlists, liked tracks, and listening history saved on this device without an account\./i),
     ).toHaveCount(0);
-    await expect(page.getByRole('tab', { name: /History/i })).toHaveCount(0);
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.getByPlaceholder('New playlist name...')).toHaveCount(0);
+
+    // Separate + Create Playlist button sits at bottom-right of <main> and opens modal
+    const libMainBox = await page.locator('main').boundingBox();
+    const createFab = page.getByRole('button', { name: 'Create Playlist' });
+    await expect(createFab).toBeVisible();
+    const createFabBox = await createFab.boundingBox();
+    expect(libMainBox).not.toBeNull();
+    expect(createFabBox).not.toBeNull();
+    expect(createFabBox!.x).toBeGreaterThan(libMainBox!.x + libMainBox!.width * 0.7);
+    expect(createFabBox!.y).toBeGreaterThan(libMainBox!.y + libMainBox!.height * 0.55);
+
+    await createFab.click();
+    const createDialog = page.getByRole('dialog', { name: 'Create Playlist' });
+    await expect(createDialog).toBeVisible();
+    await createDialog.getByLabel('New playlist name').fill('Modal Created Mix');
+    await createDialog.locator('button[type="submit"]').click();
+    await expect(page.getByRole('heading', { name: 'Modal Created Mix' })).toBeVisible();
+
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
 
@@ -221,10 +256,32 @@ test.describe('ArcTune real-browser verification', () => {
     await page.reload();
     await expect(roadtripCard.locator('[data-cover-state="custom"] img')).toBeVisible();
 
-    // Open playlist, verify custom cover in detail header, test reset -> placeholder, and generate compressed share URL
-    await page.getByRole('link', { name: 'Open Playlist' }).first().click();
+    // Open playlist, verify custom cover in detail header, test reset -> placeholder, verify Backup left of Delete, and generate compressed share URL
+    await roadtripCard.getByRole('link', { name: 'Open Playlist' }).click();
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
     await expect(page.locator('main [data-cover-state="custom"] img').first()).toBeVisible();
+
+    const backupBtn = page.getByRole('button', { name: /Backup and restore library/i });
+    const deleteBtn = page.getByRole('button', { name: 'Delete playlist' });
+    await expect(backupBtn).toBeVisible();
+    const backupBox = await backupBtn.boundingBox();
+    const deleteBox = await deleteBtn.boundingBox();
+    expect(backupBox).not.toBeNull();
+    expect(deleteBox).not.toBeNull();
+    expect(backupBox!.x + backupBox!.width).toBeLessThanOrEqual(deleteBox!.x);
+
+    await backupBtn.click();
+    await expect(page.getByRole('dialog', { name: 'Backup & Restore' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download Backup' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Backup & Restore' })).toHaveCount(0);
+
+    // Heart button left of search bar opens Liked Songs page showing previously liked track
+    await page.getByRole('link', { name: 'Liked songs' }).click();
+    await expect(page).toHaveURL(/\/liked/);
+    await expect(page.getByRole('heading', { name: 'Liked Songs' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Change cover for Roadtrip E2E' }).click();
     await page.getByRole('button', { name: 'Use ArcTune Default' }).click();

@@ -23,7 +23,7 @@ interface SearchResponse {
 }
 
 /** Header search bar providing accurate live instant preview results as the user types without leaving the current page. */
-export function GlobalSearchBar() {
+export function GlobalSearchBar({ className }: { className?: string }) {
   const { t } = useOptionalLanguage();
   const { allPoolTracks } = useCatalog();
   const player = useOptionalPlayer();
@@ -195,7 +195,7 @@ export function GlobalSearchBar() {
   const showDropdown = isOpen && trimmed.length >= 2;
 
   return (
-    <div ref={containerRef} className="relative flex-1 min-w-0 max-w-xl">
+    <div ref={containerRef} className={className ?? 'relative flex-1 min-w-0 max-w-xl'}>
       <form
         onSubmit={handleSubmit}
         role="search"

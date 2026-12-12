@@ -28,6 +28,11 @@ export interface Messages {
     mobileSettingsLabel: string;
     hideRightPanel: string;
     showRightPanel: string;
+    likedSongsAria: string;
+  };
+  likedPage: {
+    title: string;
+    listAria: string;
   };
   search: {
     instantHint: string;
@@ -184,6 +189,8 @@ export interface Messages {
     changeCoverAria: (name: string) => string;
     renameAria: string;
     rename: string;
+    backupAria: string;
+    backup: string;
     deleteAria: string;
     delete: string;
     confirmDelete: string;
@@ -200,6 +207,15 @@ export interface Messages {
     newPlaylistPlaceholder: string;
     chooseCoverAria: string;
     create: string;
+  };
+  createPlaylistModal: {
+    title: string;
+    closeAria: string;
+    cancel: string;
+  };
+  backupModal: {
+    title: string;
+    closeAria: string;
   };
   playlistCoverModal: {
     title: string;
@@ -300,6 +316,11 @@ const EN_MESSAGES: Messages = {
     mobileSettingsLabel: 'Settings',
     hideRightPanel: 'Hide Now Playing panel',
     showRightPanel: 'Show Now Playing panel',
+    likedSongsAria: 'Liked songs',
+  },
+  likedPage: {
+    title: 'Liked Songs',
+    listAria: 'Liked tracks',
   },
   search: {
     instantHint: 'Results update automatically as you type',
@@ -423,7 +444,7 @@ const EN_MESSAGES: Messages = {
     newPlaylistCoverButton: 'Choose cover image',
     createPlaylist: 'Create Playlist',
     emptyPlaylists: 'No playlists created yet.',
-    emptyPlaylistsHint: 'Create a playlist above or save songs from Home and Search.',
+    emptyPlaylistsHint: 'Tap the + button at the bottom right or save songs from Home and Search.',
     songsCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
     openPlaylist: 'Open Playlist',
     playPlaylist: (name) => `Play all songs in ${name}`,
@@ -456,6 +477,8 @@ const EN_MESSAGES: Messages = {
     changeCoverAria: (name) => `Change cover for ${name}`,
     renameAria: 'Rename playlist',
     rename: 'Rename',
+    backupAria: 'Backup and restore library',
+    backup: 'Backup',
     deleteAria: 'Delete playlist',
     delete: 'Delete',
     confirmDelete: 'Confirm Delete',
@@ -472,6 +495,15 @@ const EN_MESSAGES: Messages = {
     newPlaylistPlaceholder: 'Example: Night Drive',
     chooseCoverAria: 'Choose cover for new playlist',
     create: 'Create',
+  },
+  createPlaylistModal: {
+    title: 'Create Playlist',
+    closeAria: 'Close create playlist dialog',
+    cancel: 'Cancel',
+  },
+  backupModal: {
+    title: 'Backup & Restore',
+    closeAria: 'Close backup dialog',
   },
   playlistCoverModal: {
     title: 'Playlist Cover',
@@ -595,6 +627,11 @@ const ID_MESSAGES: Messages = {
     mobileSettingsLabel: 'Pengaturan',
     hideRightPanel: 'Sembunyikan panel Now Playing',
     showRightPanel: 'Tampilkan panel Now Playing',
+    likedSongsAria: 'Lagu disukai',
+  },
+  likedPage: {
+    title: 'Lagu Disukai',
+    listAria: 'Daftar lagu disukai',
   },
   search: {
     instantHint: 'Hasil pencarian muncul langsung saat kamu mengetik',
@@ -718,7 +755,7 @@ const ID_MESSAGES: Messages = {
     newPlaylistCoverButton: 'Pilih gambar cover',
     createPlaylist: 'Buat Playlist',
     emptyPlaylists: 'Belum ada playlist buatanmu.',
-    emptyPlaylistsHint: 'Buat playlist di atas atau simpan lagu dari Home dan pencarian.',
+    emptyPlaylistsHint: 'Tekan tombol + di kanan bawah atau simpan lagu dari Home dan pencarian.',
     songsCount: (count) => `${count} lagu`,
     openPlaylist: 'Buka Playlist',
     playPlaylist: (name) => `Putar semua lagu di ${name}`,
@@ -751,6 +788,8 @@ const ID_MESSAGES: Messages = {
     changeCoverAria: (name) => `Ubah cover untuk ${name}`,
     renameAria: 'Ubah nama playlist',
     rename: 'Ubah Nama',
+    backupAria: 'Cadangan dan pulihkan koleksi',
+    backup: 'Cadangan',
     deleteAria: 'Hapus playlist',
     delete: 'Hapus',
     confirmDelete: 'Konfirmasi Hapus',
@@ -767,6 +806,15 @@ const ID_MESSAGES: Messages = {
     newPlaylistPlaceholder: 'Contoh: Lagu Favorit',
     chooseCoverAria: 'Pilih cover untuk playlist baru',
     create: 'Buat',
+  },
+  createPlaylistModal: {
+    title: 'Buat Playlist',
+    closeAria: 'Tutup dialog buat playlist',
+    cancel: 'Batal',
+  },
+  backupModal: {
+    title: 'Cadangan & Pulihkan',
+    closeAria: 'Tutup dialog cadangan',
   },
   playlistCoverModal: {
     title: 'Cover Playlist',

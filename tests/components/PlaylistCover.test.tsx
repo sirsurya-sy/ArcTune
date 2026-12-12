@@ -8,8 +8,10 @@ import { LibraryProvider } from '@/context/LibraryContext';
 import { PlaylistCover } from '@/components/music/PlaylistCover';
 import { CURATED_GLOBAL_TRACKS, CURATED_SHELVES } from '@/lib/youtube/seeds';
 import LibraryPage from '@/app/library/page';
+import LikedSongsPage from '@/app/liked/page';
 import ArtistsPage from '@/app/artists/page';
 import CategoriesPage from '@/app/categories/page';
+import { BackupModal } from '@/components/music/BackupModal';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/library',
@@ -172,17 +174,27 @@ describe('PlaylistCover and updated page headers', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('allows creating a playlist with placeholder cover, updating cover via URL, and resetting to placeholder', () => {
+  it('allows creating a playlist via bottom-right create modal, updating cover via URL, and resetting to placeholder', () => {
     render(
       <TestProviders>
         <LibraryPage />
       </TestProviders>,
     );
 
+    // Inline create bar and library tab bar must be removed
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('New playlist name')).not.toBeInTheDocument();
+
+    // Open Create Playlist modal from the separate + button
+    fireEvent.click(screen.getByRole('button', { name: 'Create Playlist' }));
+    const modal = screen.getByRole('dialog', { name: 'Create Playlist' });
+    expect(modal).toBeInTheDocument();
+
     fireEvent.change(screen.getByLabelText('New playlist name'), {
       target: { value: 'English' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Playlist' }));
+    const submitCreate = modal.querySelector('button[type="submit"]')!;
+    fireEvent.click(submitCreate);
 
     expect(screen.getByRole('heading', { name: 'English' })).toBeInTheDocument();
     const card = screen.getByRole('heading', { name: 'English' }).closest('article')!;
@@ -203,7 +215,8 @@ describe('PlaylistCover and updated page headers', () => {
 
     expect(card.querySelector('[data-cover-state="placeholder"]')).toBeInTheDocument();
 
-    // Creating a new playlist with a cover chosen beforehand
+    // Creating a new playlist via + modal with a cover chosen beforehand
+    fireEvent.click(screen.getByRole('button', { name: 'Create Playlist' }));
     fireEvent.click(screen.getByRole('button', { name: 'Choose cover image' }));
     fireEvent.change(screen.getByLabelText('Image URL'), {
       target: { value: 'https://example.com/preselected.jpg' },
@@ -212,10 +225,31 @@ describe('PlaylistCover and updated page headers', () => {
     fireEvent.change(screen.getByLabelText('New playlist name'), {
       target: { value: 'Custom New Mix' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Playlist' }));
+    const modal2 = screen.getByRole('dialog', { name: 'Create Playlist' });
+    fireEvent.click(modal2.querySelector('button[type="submit"]')!);
 
     const newCard = screen.getByRole('heading', { name: 'Custom New Mix' }).closest('article')!;
     expect(newCard.querySelector('[data-cover-state="custom"]')).toBeInTheDocument();
     expect(newCard.querySelector('img[src="https://example.com/preselected.jpg"]')).toBeInTheDocument();
+  });
+
+  it('renders dedicated LikedSongsPage and BackupModal cleanly', () => {
+    const { unmount } = render(
+      <TestProviders>
+        <LikedSongsPage />
+      </TestProviders>,
+    );
+    expect(screen.getByRole('heading', { name: 'Liked Songs' })).toBeInTheDocument();
+    expect(screen.getByText('No liked songs yet.')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <TestProviders>
+        <BackupModal isOpen onClose={() => {}} />
+      </TestProviders>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Backup & Restore' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Backup' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Restore JSON File')).toBeInTheDocument();
   });
 });
