@@ -112,7 +112,7 @@ export function TrackSpotlight({
     >
       <div
         className="arc-spotlight-stage isolate relative flex items-center justify-center w-full overflow-hidden"
-        style={{ height: 'calc(var(--spot-h) + 8px)' }}
+        style={{ height: 'calc(var(--spot-active-h) + 8px)' }}
       >
         {featured.map((track, idx) => {
           const delta = circularDelta(idx, safeIndex, len);
@@ -129,12 +129,17 @@ export function TrackSpotlight({
           const cardActive = activeTrackId === track.id;
           const cardPlaying = Boolean(cardActive && isPlaying);
 
-          // Proportional coverflow scaling and offsets tied to full stage container width.
-          const scale = isCenter
-            ? '1'
+          // Active center card uses wider ~1.4:1 landscape bounds; flanking cards stay compact (~0.71x width) and morph smoothly on slide change.
+          const cardWidth = isCenter
+            ? 'var(--spot-active-w)'
             : isNear
-              ? 'var(--spot-scale-near)'
-              : 'var(--spot-scale-far)';
+              ? 'var(--spot-near-w)'
+              : 'var(--spot-far-w)';
+          const cardHeight = isCenter
+            ? 'var(--spot-active-h)'
+            : isNear
+              ? 'var(--spot-near-h)'
+              : 'var(--spot-far-h)';
           const baseOffsetCss = isCenter
             ? '0px'
             : isNear
@@ -164,15 +169,15 @@ export function TrackSpotlight({
               data-spotlight-active={isCenter ? 'true' : 'false'}
               data-dragging={isNear && isDragging && dragX !== 0 ? 'true' : undefined}
               style={{
-                width: 'var(--spot-w)',
-                height: 'var(--spot-h)',
-                transform: `translate3d(${translateXCss}, 0, 0) scale(${scale})`,
+                width: cardWidth,
+                height: cardHeight,
+                transform: `translate3d(${translateXCss}, 0, 0)`,
                 zIndex,
                 opacity: 1,
                 transition:
                   isDragging || isWrappingRear
                     ? 'none'
-                    : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease',
+                    : 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1), width 480ms cubic-bezier(0.22, 1, 0.36, 1), height 480ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 480ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease',
               }}
               className={`arc-spotlight-card group ${visibilityClasses} absolute overflow-hidden ${radiusClass} border ${
                 isCenter

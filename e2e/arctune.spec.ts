@@ -36,7 +36,14 @@ test.describe('ArcTune real-browser verification', () => {
     expect(firstBannerTitle).toBeTruthy();
 
     // Side spotlight cards must remain opaque (opacity === 1) without bleeding into light backdrop,
-    // and clicking Next slide smoothly moves the deck to the next track
+    // active center banner keeps ~1.4:1 landscape proportions (~1.3-1.5x wider than flanking cards),
+    // and clicking Next slide smoothly widens the incoming banner
+    const activeBeforeBox = await page.locator('.arc-spotlight-card[data-spotlight-active="true"]').boundingBox();
+    const sideBeforeBox = await page.locator('.arc-spotlight-card[data-spotlight-active="false"]').first().boundingBox();
+    expect(activeBeforeBox).not.toBeNull();
+    expect(sideBeforeBox).not.toBeNull();
+    expect(activeBeforeBox!.width / activeBeforeBox!.height).toBeGreaterThanOrEqual(1.35);
+    expect(activeBeforeBox!.width / sideBeforeBox!.width).toBeGreaterThanOrEqual(1.3);
     const sideCardOpacity = await page
       .locator('.arc-spotlight-card[data-spotlight-active="false"]')
       .first()
@@ -48,6 +55,11 @@ test.describe('ArcTune real-browser verification', () => {
       .locator('[data-spotlight-active="true"] img')
       .getAttribute('alt');
     expect(secondBannerTitle).not.toBe(firstBannerTitle);
+    await expect(async () => {
+      const nextActiveBox = await page.locator('.arc-spotlight-card[data-spotlight-active="true"]').boundingBox();
+      expect(nextActiveBox).not.toBeNull();
+      expect(nextActiveBox!.width / nextActiveBox!.height).toBeGreaterThanOrEqual(1.35);
+    }).toPass({ timeout: 2000 });
     await page.getByRole('button', { name: 'Previous highlight' }).click();
 
     // Long manual horizontal drag must advance one slide cleanly without shifting cards outside stage bounds

@@ -373,11 +373,13 @@
 }
 
 .arc-spotlight-stage {
-  --spot-w: clamp(224px, 68cqw, 276px);
-  --spot-h: clamp(224px, 66cqw, 268px);
-  --spot-scale-near: 0.8;
-  --spot-scale-far: 0.66;
-  --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+  --spot-active-w: clamp(248px, 76cqw, 320px);
+  --spot-active-h: clamp(180px, 54cqw, 224px);
+  --spot-near-w: calc(var(--spot-active-w) * 0.72);
+  --spot-near-h: calc(var(--spot-active-h) * 0.84);
+  --spot-far-w: var(--spot-near-w);
+  --spot-far-h: var(--spot-near-h);
+  --spot-x-near: calc(50cqw - (var(--spot-near-w) * 0.5));
   --spot-x-far: var(--spot-x-near);
 }
 
@@ -395,9 +397,13 @@
 
 @container (min-width: 440px) {
   .arc-spotlight-stage {
-    --spot-w: clamp(220px, 46cqw, 268px);
-    --spot-h: clamp(220px, 44cqw, 260px);
-    --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+    --spot-active-w: clamp(260px, 52cqw, 336px);
+    --spot-active-h: clamp(186px, 37cqw, 238px);
+    --spot-near-w: calc(var(--spot-active-w) * 0.72);
+    --spot-near-h: calc(var(--spot-active-h) * 0.84);
+    --spot-far-w: var(--spot-near-w);
+    --spot-far-h: var(--spot-near-h);
+    --spot-x-near: calc(50cqw - (var(--spot-near-w) * 0.5));
     --spot-x-far: var(--spot-x-near);
   }
 
@@ -408,12 +414,14 @@
 
 @container (min-width: 600px) {
   .arc-spotlight-stage {
-    --spot-w: clamp(224px, 31cqw, 404px);
-    --spot-h: clamp(224px, 28cqw, 328px);
-    --spot-scale-near: 0.81;
-    --spot-scale-far: 0.67;
-    --spot-x-far: calc(50cqw - (var(--spot-w) * var(--spot-scale-far) * 0.5));
-    --spot-x-near: calc(var(--spot-x-far) * 0.5);
+    --spot-active-w: clamp(268px, 41cqw, 488px);
+    --spot-active-h: clamp(192px, 28.5cqw, 338px);
+    --spot-near-w: calc(var(--spot-active-w) * 0.71);
+    --spot-near-h: calc(var(--spot-active-h) * 0.84);
+    --spot-far-w: calc(var(--spot-active-w) * 0.62);
+    --spot-far-h: calc(var(--spot-active-h) * 0.71);
+    --spot-x-far: calc(50cqw - (var(--spot-far-w) * 0.5));
+    --spot-x-near: calc(var(--spot-x-far) * 0.54);
   }
 
   .arc-spot-far {
@@ -491,11 +499,13 @@
 }
 
 .arc-spotlight-stage {
-  --spot-w: clamp(224px, 68cqw, 276px);
-  --spot-h: clamp(224px, 66cqw, 268px);
-  --spot-scale-near: 0.8;
-  --spot-scale-far: 0.66;
-  --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+  --spot-active-w: clamp(248px, 76cqw, 320px);
+  --spot-active-h: clamp(180px, 54cqw, 224px);
+  --spot-near-w: calc(var(--spot-active-w) * 0.72);
+  --spot-near-h: calc(var(--spot-active-h) * 0.84);
+  --spot-far-w: var(--spot-near-w);
+  --spot-far-h: var(--spot-near-h);
+  --spot-x-near: calc(50cqw - (var(--spot-near-w) * 0.5));
   --spot-x-far: var(--spot-x-near);
 }
 
@@ -513,9 +523,13 @@
 
 @container (min-width: 440px) {
   .arc-spotlight-stage {
-    --spot-w: clamp(220px, 46cqw, 268px);
-    --spot-h: clamp(220px, 44cqw, 260px);
-    --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+    --spot-active-w: clamp(260px, 52cqw, 336px);
+    --spot-active-h: clamp(186px, 37cqw, 238px);
+    --spot-near-w: calc(var(--spot-active-w) * 0.72);
+    --spot-near-h: calc(var(--spot-active-h) * 0.84);
+    --spot-far-w: var(--spot-near-w);
+    --spot-far-h: var(--spot-near-h);
+    --spot-x-near: calc(50cqw - (var(--spot-near-w) * 0.5));
     --spot-x-far: var(--spot-x-near);
   }
 
@@ -526,12 +540,14 @@
 
 @container (min-width: 600px) {
   .arc-spotlight-stage {
-    --spot-w: clamp(224px, 31cqw, 404px);
-    --spot-h: clamp(224px, 28cqw, 328px);
-    --spot-scale-near: 0.81;
-    --spot-scale-far: 0.67;
-    --spot-x-far: calc(50cqw - (var(--spot-w) * var(--spot-scale-far) * 0.5));
-    --spot-x-near: calc(var(--spot-x-far) * 0.5);
+    --spot-active-w: clamp(268px, 41cqw, 488px);
+    --spot-active-h: clamp(192px, 28.5cqw, 338px);
+    --spot-near-w: calc(var(--spot-active-w) * 0.71);
+    --spot-near-h: calc(var(--spot-active-h) * 0.84);
+    --spot-far-w: calc(var(--spot-active-w) * 0.62);
+    --spot-far-h: calc(var(--spot-active-h) * 0.71);
+    --spot-x-far: calc(50cqw - (var(--spot-far-w) * 0.5));
+    --spot-x-near: calc(var(--spot-x-far) * 0.54);
   }
 
   .arc-spot-far {
