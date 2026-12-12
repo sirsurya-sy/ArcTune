@@ -80,9 +80,6 @@ export function TrackSpotlight({
       } else {
         stepPrev();
       }
-      window.setTimeout(() => {
-        dragMovedRef.current = false;
-      }, 60);
       return;
     }
 
@@ -91,7 +88,8 @@ export function TrackSpotlight({
   };
 
   const finishDrag = () => {
-    if (dragStartXRef.current === null) return;
+    const hadActiveDrag = dragStartXRef.current !== null || dragMovedRef.current;
+    if (!hadActiveDrag) return;
     dragStartXRef.current = null;
     setIsDragging(false);
     setDragX(0);
@@ -103,7 +101,7 @@ export function TrackSpotlight({
 
   return (
     <div
-      className="relative flex items-center justify-center py-2 overflow-hidden select-none touch-pan-y"
+      className="arc-spotlight-container relative w-full py-2 overflow-hidden select-none touch-pan-y"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrag}
@@ -113,8 +111,8 @@ export function TrackSpotlight({
       }}
     >
       <div
-        className="relative flex items-center justify-center w-full max-w-4xl h-[240px] sm:h-[276px] overflow-hidden"
-        style={{ containerType: 'inline-size' }}
+        className="arc-spotlight-stage isolate relative flex items-center justify-center w-full overflow-hidden"
+        style={{ height: 'calc(var(--spot-h) + 8px)' }}
       >
         {featured.map((track, idx) => {
           const delta = circularDelta(idx, safeIndex, len);
@@ -131,13 +129,17 @@ export function TrackSpotlight({
           const cardActive = activeTrackId === track.id;
           const cardPlaying = Boolean(cardActive && isPlaying);
 
-          // Exact original cover proportions (276x268, ~214, ~176) and container-width spread with smooth swipe drag.
-          const scale = isCenter ? 1 : isNear ? 0.798 : 0.656;
+          // Proportional coverflow scaling and offsets tied to full stage container width.
+          const scale = isCenter
+            ? '1'
+            : isNear
+              ? 'var(--spot-scale-near)'
+              : 'var(--spot-scale-far)';
           const baseOffsetCss = isCenter
             ? '0px'
             : isNear
-              ? `calc(${delta} * clamp(148px, 23cqw, 200px))`
-              : `calc(${delta > 0 ? 1 : -1} * clamp(228px, 35cqw, 314px))`;
+              ? `calc(${delta} * var(--spot-x-near))`
+              : `calc(${delta > 0 ? 1 : -1} * var(--spot-x-far))`;
           const dragFactor = isCenter ? 1 : isNear ? 0.5 : 0;
           const dragPx = dragX * dragFactor;
           const translateXCss =
@@ -147,10 +149,8 @@ export function TrackSpotlight({
           const visibilityClasses = isCenter
             ? 'flex'
             : isNear
-              ? isDragging && dragX !== 0
-                ? 'flex'
-                : 'hidden sm:flex'
-              : 'hidden md:flex';
+              ? 'arc-spot-near'
+              : 'arc-spot-far';
 
           const radiusClass = isCenter
             ? 'rounded-[26px]'
@@ -162,7 +162,10 @@ export function TrackSpotlight({
             <div
               key={track.id}
               data-spotlight-active={isCenter ? 'true' : 'false'}
+              data-dragging={isNear && isDragging && dragX !== 0 ? 'true' : undefined}
               style={{
+                width: 'var(--spot-w)',
+                height: 'var(--spot-h)',
                 transform: `translate3d(${translateXCss}, 0, 0) scale(${scale})`,
                 zIndex,
                 opacity: 1,
@@ -171,7 +174,7 @@ export function TrackSpotlight({
                     ? 'none'
                     : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease',
               }}
-              className={`arc-spotlight-card group ${visibilityClasses} absolute h-[236px] w-[236px] sm:h-[268px] sm:w-[276px] overflow-hidden ${radiusClass} border ${
+              className={`arc-spotlight-card group ${visibilityClasses} absolute overflow-hidden ${radiusClass} border ${
                 isCenter
                   ? 'border-[var(--arc-border-strong)] cursor-grab active:cursor-grabbing'
                   : 'border-[var(--arc-border-subtle)] cursor-pointer hover:border-[var(--arc-border-strong)]'
@@ -272,7 +275,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepPrev}
               aria-label={t.spotlight.previous}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-0 sm:left-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-1 sm:left-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -281,7 +284,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepNext}
               aria-label={t.spotlight.next}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-0 sm:right-2 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
+              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-1 sm:right-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>

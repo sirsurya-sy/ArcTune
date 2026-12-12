@@ -260,16 +260,15 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
 
     const toggleBtn = screen.getByTestId('desktop-right-panel-toggle');
     const panel = document.getElementById('arctune-right-panel');
-    expect(panel).toHaveAttribute('data-panel-state', 'expanded');
-    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
-    expect(toggleBtn).toHaveAttribute('title', 'Hide Now Playing panel');
-
-    // Collapse panel while music plays
-    fireEvent.click(toggleBtn);
     expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
     expect(toggleBtn).toHaveAttribute('title', 'Show Now Playing panel');
-    expect(localStorage.getItem('arctune:v1:right-panel')).toBe('collapsed');
+
+    // Expand panel while music plays
+    fireEvent.click(toggleBtn);
+    expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(toggleBtn).toHaveAttribute('title', 'Hide Now Playing panel');
 
     // Playback, track info, and YT.Player instance stay untouched
     expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
@@ -277,15 +276,15 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
     expect(destroySpy).not.toHaveBeenCalled();
     expect(playerConstructCount).toBe(1);
 
-    // Route change keeps collapsed panel and music running
+    // Route change keeps open panel within the same session and music running
     fireEvent.click(screen.getByRole('button', { name: 'Pindah ke Library' }));
     expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
-    expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
-
-    // Re-expand panel cleanly
-    fireEvent.click(toggleBtn);
     expect(panel).toHaveAttribute('data-panel-state', 'expanded');
-    expect(localStorage.getItem('arctune:v1:right-panel')).toBe('open');
+
+    // Collapse panel cleanly again without tearing down player
+    fireEvent.click(toggleBtn);
+    expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
     expect(destroySpy).not.toHaveBeenCalled();
     expect(playerConstructCount).toBe(1);
   });

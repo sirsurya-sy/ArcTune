@@ -148,7 +148,7 @@ export default function HomePage() {
             role="status"
             aria-busy="true"
             aria-label={t.home.loadingTracks}
-            className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"
+            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4"
           >
             {Array.from({ length: 8 }).map((_, idx) => (
               <div
@@ -194,7 +194,7 @@ export default function HomePage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4" data-testid="charts-grid">
             {visibleTracks.map((track, idx) => (
               <TrackCard
                 key={track.id}
@@ -228,7 +228,7 @@ export default function HomePage() {
                       {localizedShelf?.subtitle ?? shelf.subtitle}
                     </p>
                   </div>
-                  <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
                     {shelf.tracks.map((track) => (
                       <TrackCard
                         key={`${shelf.id}-${track.id}`}
@@ -259,7 +259,7 @@ export default function HomePage() {
                 {t.home.recentlyPlayedSubtitle}
               </p>
             </div>
-            <div className="grid grid-cols-1 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
               {library.recentlyPlayed.slice(0, 4).map((track) => (
                 <TrackCard
                   key={`recent-${track.id}`}

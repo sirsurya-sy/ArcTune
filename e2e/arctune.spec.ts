@@ -124,9 +124,10 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByRole('button', { name: /Light Mode/i }).click();
     await page.keyboard.press('Escape');
 
-    // Play first track and verify YouTube container bounding box >= 200x200px
+    // Play first track, open Now Playing sidebar, and verify YouTube container bounding box >= 200x200px
     const firstPlayBtn = page.getByRole('button', { name: /^Play /i }).first();
     await firstPlayBtn.click();
+    await page.getByTestId('desktop-right-panel-toggle').click();
     const playerContainer = page.getByTestId('youtube-player-frame-container');
     await expect(playerContainer).toBeVisible();
     const box = await playerContainer.boundingBox();
@@ -201,6 +202,7 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(preview.getByText(/Cartoon, Jéja - On & On/i)).toBeVisible({ timeout: 10000 });
 
     await preview.getByRole('button', { name: /^Play Cartoon/i }).first().click();
+    await page.getByTestId('desktop-right-panel-toggle').click();
     const playerContainer = page.getByTestId('youtube-player-frame-container');
     await expect(playerContainer).toBeVisible();
 
@@ -320,6 +322,7 @@ test.describe('ArcTune real-browser verification', () => {
     await page.goto('/');
 
     await page.getByRole('button', { name: /^Play /i }).first().click();
+    await page.getByTestId('desktop-right-panel-toggle').click();
 
     const controls = page.getByRole('region', { name: 'Music player controls' });
     const pauseBtn = controls.getByRole('button', { name: 'Pause track' });
@@ -446,40 +449,81 @@ test.describe('ArcTune real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    const playBtn = page.getByRole('button', { name: /^Play /i }).first();
-    await playBtn.click();
-
     const mainEl = page.locator('main');
     const panel = page.locator('#arctune-right-panel');
     const toggle = page.getByTestId('desktop-right-panel-toggle');
+    const spotlightStage = page.locator('.arc-spotlight-stage');
+    const chartsGrid = page.getByTestId('charts-grid');
 
+    // Fresh page load starts collapsed by default
+    await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    await expect(toggle).toHaveAttribute('title', 'Show Now Playing panel');
+    const initialPanelBox = await panel.boundingBox();
+    expect(initialPanelBox?.width ?? 999).toBeLessThan(2);
+
+    // Spotlight left & right bounds align with Charts grid below when collapsed
+    await expect(chartsGrid).toBeVisible();
+    const spotCollapsedBox = await spotlightStage.boundingBox();
+    const gridCollapsedBox = await chartsGrid.boundingBox();
+    expect(spotCollapsedBox).not.toBeNull();
+    expect(gridCollapsedBox).not.toBeNull();
+    expect(Math.abs(spotCollapsedBox!.x - gridCollapsedBox!.x)).toBeLessThan(3);
+    expect(
+      Math.abs(
+        spotCollapsedBox!.x +
+          spotCollapsedBox!.width -
+          (gridCollapsedBox!.x + gridCollapsedBox!.width),
+      ),
+    ).toBeLessThan(3);
+
+    const playBtn = page.getByRole('button', { name: /^Play /i }).first();
+    await playBtn.click();
+    await expect(page.getByRole('button', { name: 'Pause track' })).toBeVisible();
+
+    const mainBoxCollapsed = await mainEl.boundingBox();
+
+    // Open right sidebar while music plays
+    await toggle.click();
     await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
     await expect(toggle).toHaveAttribute('title', 'Hide Now Playing panel');
+    await expect(async () => {
+      const box = await panel.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThan(300);
+    }).toPass({ timeout: 2000 });
 
-    const mainBoxBefore = await mainEl.boundingBox();
-    const panelBoxBefore = await panel.boundingBox();
     const initialQueueCount = await page.getByLabel('Up next queue list').locator('li').count();
-    expect(panelBoxBefore!.width).toBeGreaterThan(280);
     expect(initialQueueCount).toBeGreaterThan(1);
+    const mainBoxExpanded = await mainEl.boundingBox();
+    expect(mainBoxCollapsed!.width).toBeGreaterThan(mainBoxExpanded!.width + 250);
+
+    // Banner re-aligns cleanly with shrunk grid when right panel opens
+    const spotExpandedBox = await spotlightStage.boundingBox();
+    const gridExpandedBox = await chartsGrid.boundingBox();
+    expect(Math.abs(spotExpandedBox!.x - gridExpandedBox!.x)).toBeLessThan(3);
+    expect(
+      Math.abs(
+        spotExpandedBox!.x +
+          spotExpandedBox!.width -
+          (gridExpandedBox!.x + gridExpandedBox!.width),
+      ),
+    ).toBeLessThan(3);
 
     await page.evaluate(() => {
       (window as unknown as { __arcTuneHostBeforeHide?: Element | null }).__arcTuneHostBeforeHide =
         document.querySelector('[data-testid="youtube-player-frame-container"]');
     });
 
-    // Hide right sidebar while playing
+    // Navigate while expanded stays open in current session, then hide cleanly without interrupting player
+    await page.getByRole('link', { name: 'Categories' }).first().click();
+    await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+
     await toggle.click();
     await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
-    await expect(toggle).toHaveAttribute('title', 'Show Now Playing panel');
     await expect(async () => {
       const box = await panel.boundingBox();
       expect(box?.width ?? 999).toBeLessThan(2);
     }).toPass({ timeout: 2000 });
 
-    const mainBoxAfterHide = await mainEl.boundingBox();
-    expect(mainBoxAfterHide!.width).toBeGreaterThan(mainBoxBefore!.width + 250);
-
-    // No horizontal overflow and playback/host node stay intact
     const overflowHidden = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
@@ -496,19 +540,11 @@ test.describe('ArcTune real-browser verification', () => {
     );
     expect(sameHostAfterHide).toBe(true);
 
-    // Navigate & reload: hidden preference persists cleanly
-    await page.getByRole('link', { name: 'Categories' }).first().click();
-    await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    // Re-open panel, then reload: reload MUST ALWAYS start collapsed again
+    await toggle.click();
+    await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
     await page.reload();
     await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
     await expect(toggle).toHaveAttribute('title', 'Show Now Playing panel');
-
-    // Show right panel again and verify width & queue return cleanly
-    await toggle.click();
-    await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
-    await expect(async () => {
-      const restoredBox = await panel.boundingBox();
-      expect(restoredBox?.width ?? 0).toBeGreaterThan(300);
-    }).toPass({ timeout: 2000 });
   });
 });

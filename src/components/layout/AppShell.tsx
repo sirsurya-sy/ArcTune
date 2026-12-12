@@ -18,7 +18,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
-import { useRightPanelPreference, useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
+import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
 import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
 import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
@@ -42,13 +42,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
-  const { isOpen: isRightPanelOpen, toggle: toggleRightPanel } = useRightPanelPreference();
   const isDesktopViewport = useIsDesktopViewport();
   const desktopToolbarPanelOpen = isDesktopViewport ? isRightPanelOpen : isSheetOpen;
   const handleDesktopToolbarPanelToggle = () => {
     if (isDesktopViewport) {
-      toggleRightPanel();
+      setIsRightPanelOpen((prev) => !prev);
     } else {
       setIsSheetOpen((prev) => !prev);
     }
@@ -274,7 +274,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar pb-44 lg:pb-0">
             <main className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8">
-              <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
+              <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <GlobalSearchBar />
 

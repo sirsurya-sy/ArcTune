@@ -145,7 +145,7 @@ export default function ArtistsPage() {
           <p className="text-sm font-semibold">{t.artists.emptyTitle}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3.5 sm:gap-4">
           {filteredArtists.map((artist) => (
             <button
               key={artist.key}

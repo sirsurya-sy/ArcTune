@@ -368,6 +368,59 @@
   }
 }
 
+.arc-spotlight-container {
+  container-type: inline-size;
+}
+
+.arc-spotlight-stage {
+  --spot-w: clamp(224px, 68cqw, 276px);
+  --spot-h: clamp(224px, 66cqw, 268px);
+  --spot-scale-near: 0.8;
+  --spot-scale-far: 0.66;
+  --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+  --spot-x-far: var(--spot-x-near);
+}
+
+.arc-spot-near {
+  display: none;
+}
+
+.arc-spot-near[data-dragging='true'] {
+  display: flex;
+}
+
+.arc-spot-far {
+  display: none;
+}
+
+@container (min-width: 440px) {
+  .arc-spotlight-stage {
+    --spot-w: clamp(220px, 46cqw, 268px);
+    --spot-h: clamp(220px, 44cqw, 260px);
+    --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+    --spot-x-far: var(--spot-x-near);
+  }
+
+  .arc-spot-near {
+    display: flex;
+  }
+}
+
+@container (min-width: 600px) {
+  .arc-spotlight-stage {
+    --spot-w: clamp(224px, 31cqw, 404px);
+    --spot-h: clamp(224px, 28cqw, 328px);
+    --spot-scale-near: 0.81;
+    --spot-scale-far: 0.67;
+    --spot-x-far: calc(50cqw - (var(--spot-w) * var(--spot-scale-far) * 0.5));
+    --spot-x-near: calc(var(--spot-x-far) * 0.5);
+  }
+
+  .arc-spot-far {
+    display: flex;
+  }
+}
+
 .arc-reveal {
   opacity: 0.15;
   transform: translate3d(0, 16px, 0) scale(0.985);
@@ -433,7 +486,60 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arc-reveal {
+  .arc-spotlight-container {
+  container-type: inline-size;
+}
+
+.arc-spotlight-stage {
+  --spot-w: clamp(224px, 68cqw, 276px);
+  --spot-h: clamp(224px, 66cqw, 268px);
+  --spot-scale-near: 0.8;
+  --spot-scale-far: 0.66;
+  --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+  --spot-x-far: var(--spot-x-near);
+}
+
+.arc-spot-near {
+  display: none;
+}
+
+.arc-spot-near[data-dragging='true'] {
+  display: flex;
+}
+
+.arc-spot-far {
+  display: none;
+}
+
+@container (min-width: 440px) {
+  .arc-spotlight-stage {
+    --spot-w: clamp(220px, 46cqw, 268px);
+    --spot-h: clamp(220px, 44cqw, 260px);
+    --spot-x-near: calc(50cqw - (var(--spot-w) * var(--spot-scale-near) * 0.5));
+    --spot-x-far: var(--spot-x-near);
+  }
+
+  .arc-spot-near {
+    display: flex;
+  }
+}
+
+@container (min-width: 600px) {
+  .arc-spotlight-stage {
+    --spot-w: clamp(224px, 31cqw, 404px);
+    --spot-h: clamp(224px, 28cqw, 328px);
+    --spot-scale-near: 0.81;
+    --spot-scale-far: 0.67;
+    --spot-x-far: calc(50cqw - (var(--spot-w) * var(--spot-scale-far) * 0.5));
+    --spot-x-near: calc(var(--spot-x-far) * 0.5);
+  }
+
+  .arc-spot-far {
+    display: flex;
+  }
+}
+
+.arc-reveal {
     transform: none;
     transition-delay: 0ms;
     transition: opacity 160ms ease;
