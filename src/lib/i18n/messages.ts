@@ -39,10 +39,19 @@ export interface Messages {
     urlVideoReady: string;
     urlPlaylistReady: string;
     loadUrlAction: string;
+    searchAction: string;
+    searchActionAria: string;
     searching: string;
+    resolvingTrack: string;
     noMatches: string;
     tryAnotherKeyword: string;
     resultsHeader: string;
+    localMatchesHeader: string;
+    suggestionsHeader: string;
+    cachedResultsHeader: string;
+    pressEnterHint: string;
+    openYoutubeSearch: string;
+    quotaFallbackBanner: string;
     minCharsError: string;
     genericError: string;
     rateLimitError: string;
@@ -327,10 +336,20 @@ const EN_MESSAGES: Messages = {
     urlVideoReady: 'YouTube video link ready to load',
     urlPlaylistReady: 'YouTube playlist link ready to load',
     loadUrlAction: 'Load Link',
+    searchAction: 'Search',
+    searchActionAria: 'Search on YouTube',
     searching: 'Searching music...',
-    noMatches: 'No matching tracks found.',
-    tryAnotherKeyword: 'Try another artist or song title, or paste a YouTube URL.',
-    resultsHeader: 'Instant Results',
+    resolvingTrack: 'Finding playable video...',
+    noMatches: 'No matching tracks found locally yet.',
+    tryAnotherKeyword: 'Press Enter or click Search for YouTube, or paste a YouTube URL.',
+    resultsHeader: 'YouTube Results',
+    localMatchesHeader: 'Ready to Play',
+    suggestionsHeader: 'Free Suggestions',
+    cachedResultsHeader: 'Saved Results',
+    pressEnterHint: 'Press Enter for YouTube search',
+    openYoutubeSearch: 'Find on YouTube',
+    quotaFallbackBanner:
+      'YouTube API daily quota is full. Showing local tracks & free suggestions — paste a YouTube URL above to play any song.',
     minCharsError: 'Type at least 2 characters or paste a YouTube URL.',
     genericError: 'Could not search music right now.',
     rateLimitError: 'Too many searches in a moment. Wait briefly or paste a YouTube link.',
@@ -638,10 +657,20 @@ const ID_MESSAGES: Messages = {
     urlVideoReady: 'Tautan video YouTube siap dimuat',
     urlPlaylistReady: 'Tautan playlist YouTube siap dimuat',
     loadUrlAction: 'Muat Tautan',
+    searchAction: 'Cari',
+    searchActionAria: 'Cari di YouTube',
     searching: 'Mencari musik...',
-    noMatches: 'Tidak ada lagu yang cocok.',
-    tryAnotherKeyword: 'Coba kata kunci lain atau tempel tautan video YouTube langsung.',
-    resultsHeader: 'Pratinjau Hasil',
+    resolvingTrack: 'Mencari video untuk diputar...',
+    noMatches: 'Belum ada lagu yang cocok di koleksi lokal.',
+    tryAnotherKeyword: 'Tekan Enter atau klik Cari untuk mencari di YouTube, atau tempel tautan YouTube.',
+    resultsHeader: 'Hasil YouTube',
+    localMatchesHeader: 'Siap Diputar',
+    suggestionsHeader: 'Saran Lagu Gratis',
+    cachedResultsHeader: 'Hasil Tersimpan',
+    pressEnterHint: 'Tekan Enter untuk cari di YouTube',
+    openYoutubeSearch: 'Cari di YouTube',
+    quotaFallbackBanner:
+      'Kuota harian YouTube API penuh. Menampilkan lagu lokal & saran gratis — tempel tautan YouTube di atas untuk memutar langsung.',
     minCharsError: 'Ketik minimal 2 karakter atau tempel URL YouTube.',
     genericError: 'Gagal memproses pencarian lagu.',
     rateLimitError: 'Terlalu banyak pencarian beruntun. Tunggu sebentar atau tempel link YouTube.',

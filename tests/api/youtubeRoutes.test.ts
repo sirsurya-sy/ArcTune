@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getDiscover } from '@/app/api/youtube/discover/route';
 import { GET as getResolve } from '@/app/api/youtube/resolve/route';
 import { GET as getSearch } from '@/app/api/youtube/search/route';
+import { GET as getSuggest } from '@/app/api/music/suggest/route';
 import { clearYouTubeServerCache } from '@/lib/youtube/apiClient';
+import { clearItunesSuggestCache } from '@/lib/music/itunesSuggest';
 
 describe('YouTube Gateway API Routes', () => {
   const originalEnv = process.env.YOUTUBE_API_KEY;
 
   beforeEach(() => {
     clearYouTubeServerCache();
+    clearItunesSuggestCache();
     delete process.env.YOUTUBE_API_KEY;
   });
 
@@ -160,11 +163,13 @@ describe('YouTube Gateway API Routes', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('returns 429 YOUTUBE_QUOTA_EXCEEDED when search.list hits YouTube quota limit', async () => {
+  it('returns 429 YOUTUBE_QUOTA_EXCEEDED when search.list hits YouTube quota limit and no local fallback matches', async () => {
     process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 403 }));
 
-    const res = await getSearch(new NextRequest('http://localhost/api/youtube/search?q=coldplay'));
+    const res = await getSearch(
+      new NextRequest('http://localhost/api/youtube/search?q=obscureraretrack999'),
+    );
     const body = (await res.json()) as { ok: boolean; error: { code: string } };
 
     expect(res.status).toBe(429);
@@ -180,5 +185,65 @@ describe('YouTube Gateway API Routes', () => {
       new NextRequest('http://localhost/api/youtube/resolve?url=https://evil.example/video'),
     );
     expect(badResolve.status).toBe(400);
+  });
+
+  it('serves zero-YouTube-quota music suggestions on /api/music/suggest and degrades cleanly on upstream failure', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              trackId: 101,
+              trackName: 'Anything You Want',
+              artistName: 'Reality Club',
+              artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/x/100x100bb.jpg',
+              trackTimeMillis: 251000,
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const res1 = await getSuggest(
+      new NextRequest('http://localhost/api/music/suggest?q=Reality%20Club'),
+    );
+    const body1 = (await res1.json()) as {
+      ok: boolean;
+      suggestions: Array<{ title: string; thumbnailUrl: string; durationSec: number }>;
+    };
+    expect(res1.status).toBe(200);
+    expect(body1.ok).toBe(true);
+    expect(body1.suggestions[0]).toMatchObject({
+      title: 'Reality Club - Anything You Want',
+      thumbnailUrl: 'https://is1-ssl.mzstatic.com/image/thumb/x/300x300bb.jpg',
+      durationSec: 251,
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Cached normalized query should not refetch iTunes
+    const res2 = await getSuggest(
+      new NextRequest('http://localhost/api/music/suggest?q=%20reality%20club%20'),
+    );
+    expect(res2.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to local curated/discover tracks when YouTube quota is exceeded and matches exist locally', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 403 }));
+
+    const res = await getSearch(new NextRequest('http://localhost/api/youtube/search?q=chill'));
+    const body = (await res.json()) as {
+      ok: boolean;
+      source: string;
+      data: { tracks: unknown[]; quotaLimited?: boolean };
+    };
+
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.source).toBe('curated-fallback');
+    expect(body.data.quotaLimited).toBe(true);
+    expect(body.data.tracks.length).toBeGreaterThan(0);
   });
 });

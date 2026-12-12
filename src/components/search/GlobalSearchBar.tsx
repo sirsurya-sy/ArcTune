@@ -1,11 +1,25 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link2, Loader2, Search, X } from 'lucide-react';
+import { ExternalLink, Link2, Loader2, Play, Search, Sparkles, X } from 'lucide-react';
 import type { Track } from '@/types/music';
-import { extractYouTubePlaylistId, extractYouTubeVideoId } from '@/lib/youtube/parsers';
-import { buildRecommendedQueueTracks, filterAndRankSearchTracks } from '@/lib/music/recommendations';
+import type { TrackSuggestion } from '@/lib/music/itunesSuggest';
+import {
+  extractYouTubePlaylistId,
+  extractYouTubeVideoId,
+  formatDuration,
+} from '@/lib/youtube/parsers';
+import {
+  buildRecommendedQueueTracks,
+  filterAndRankSearchTracks,
+  isSameUnderlyingSong,
+} from '@/lib/music/recommendations';
 import { RELATED_MOOD_POOL } from '@/lib/youtube/seeds';
+import {
+  getAllCachedSearchTracks,
+  getCachedSearchTracks,
+  saveCachedSearchTracks,
+} from '@/lib/search/searchCache';
 import { TrackRow } from '@/components/music/TrackRow';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
@@ -19,10 +33,11 @@ interface SearchResponse {
     query: string;
     tracks: Track[];
     mode: 'search' | 'url-video' | 'url-playlist';
+    quotaLimited?: boolean;
   };
 }
 
-/** Header search bar providing accurate live instant preview results as the user types without leaving the current page. */
+/** Header search bar using local pool + browser cache + free iTunes suggestions while typing, calling YouTube Search only on explicit submit or URL paste. */
 export function GlobalSearchBar({ className }: { className?: string }) {
   const { t } = useOptionalLanguage();
   const { allPoolTracks } = useCatalog();
@@ -31,15 +46,24 @@ export function GlobalSearchBar({ className }: { className?: string }) {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const reqIdRef = useRef(0);
+  const youtubeAbortRef = useRef<AbortController | null>(null);
+  const suggestAbortRef = useRef<AbortController | null>(null);
+  const youtubeReqIdRef = useRef(0);
+  const suggestReqIdRef = useRef(0);
 
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [resolvingKey, setResolvingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [quotaBanner, setQuotaBanner] = useState<string | null>(null);
+  const [externalQuery, setExternalQuery] = useState<string | null>(null);
   const [remoteTracks, setRemoteTracks] = useState<Track[]>([]);
   const [resolvedQuery, setResolvedQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<TrackSuggestion[]>([]);
+  const [suggestionsQuery, setSuggestionsQuery] = useState('');
+  const [cacheRev, setCacheRev] = useState(0);
 
   const trimmed = query.trim();
 
@@ -56,84 +80,188 @@ export function GlobalSearchBar({ className }: { className?: string }) {
     return null;
   }, [trimmed]);
 
+  const localPlayablePool = useMemo(() => {
+    void cacheRev;
+    const byId = new Map<string, Track>();
+    const sources: Track[] = [
+      ...allPoolTracks,
+      ...(library?.likedTracks ?? []),
+      ...(library?.recentlyPlayed ?? []),
+      ...(library?.playlists.flatMap((pl) => pl.tracks) ?? []),
+      ...getAllCachedSearchTracks(),
+    ];
+    for (const track of sources) {
+      if (!byId.has(track.id)) {
+        byId.set(track.id, track);
+      }
+    }
+    return Array.from(byId.values());
+  }, [allPoolTracks, library, cacheRev]);
+
+  const cachedQueryTracks = useMemo(() => {
+    void cacheRev;
+    if (trimmed.length < 2 || urlKind) return null;
+    return getCachedSearchTracks(trimmed);
+  }, [trimmed, urlKind, cacheRev]);
+
   const localInstantMatches = useMemo(() => {
     if (trimmed.length < 2 || urlKind) return [];
-    return filterAndRankSearchTracks(trimmed, allPoolTracks, 8);
-  }, [trimmed, urlKind, allPoolTracks]);
+    return filterAndRankSearchTracks(trimmed, localPlayablePool, 8);
+  }, [trimmed, urlKind, localPlayablePool]);
 
-  const previewTracks = useMemo(() => {
+  const activeTracks = useMemo(() => {
     if (trimmed.length < 2) return [];
     if (resolvedQuery === trimmed && remoteTracks.length > 0) {
       return remoteTracks;
     }
-    if (resolvedQuery === trimmed && remoteTracks.length === 0 && !loading) {
-      return [];
+    if (cachedQueryTracks && cachedQueryTracks.length > 0) {
+      return cachedQueryTracks;
     }
     return localInstantMatches;
-  }, [trimmed, resolvedQuery, remoteTracks, loading, localInstantMatches]);
+  }, [trimmed, resolvedQuery, remoteTracks, cachedQueryTracks, localInstantMatches]);
 
-  const fetchSearch = useCallback(async (keyword: string) => {
-    const clean = keyword.trim();
-    if (clean.length < 2) {
-      abortRef.current?.abort();
-      setRemoteTracks([]);
-      setResolvedQuery('');
-      setError(null);
-      setLoading(false);
-      return;
-    }
+  const filteredSuggestions = useMemo(() => {
+    if (trimmed.length < 2 || urlKind) return [];
+    if (suggestionsQuery !== trimmed || suggestions.length === 0) return [];
+    return suggestions.filter((item) => {
+      const candidate: Track = {
+        id: 'suggest0000',
+        title: item.title,
+        channelTitle: item.artist,
+        thumbnailUrl: item.thumbnailUrl,
+        durationSec: item.durationSec,
+      };
+      return !activeTracks.some((track) => isSameUnderlyingSong(track, candidate));
+    });
+  }, [trimmed, urlKind, suggestionsQuery, suggestions, activeTracks]);
 
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const currentReqId = ++reqIdRef.current;
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/youtube/search?q=${encodeURIComponent(clean)}`, {
-        signal: controller.signal,
-      });
-      const json = (await response.json()) as
-        | SearchResponse
-        | { ok: false; error?: { code?: string; message?: string } };
-
-      if (currentReqId !== reqIdRef.current) return;
-
-      if (!response.ok || !json.ok) {
-        const message = !json.ok && json.error?.message ? json.error.message : t.search.genericError;
-        throw new Error(message);
-      }
-
-      setRemoteTracks(json.data.tracks);
-      setResolvedQuery(clean);
-    } catch (err) {
-      if (currentReqId !== reqIdRef.current) return;
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setRemoteTracks([]);
-      setResolvedQuery(clean);
-      setError(err instanceof Error ? err.message : t.search.genericError);
-    } finally {
-      if (currentReqId === reqIdRef.current) {
+  const fetchYouTubeSearch = useCallback(
+    async (keyword: string): Promise<{ tracks: Track[]; quotaExceeded: boolean; failed: boolean }> => {
+      const clean = keyword.trim();
+      if (clean.length < 2) {
+        youtubeAbortRef.current?.abort();
+        setRemoteTracks([]);
+        setResolvedQuery('');
+        setError(null);
+        setQuotaBanner(null);
+        setExternalQuery(null);
         setLoading(false);
+        return { tracks: [], quotaExceeded: false, failed: false };
       }
-    }
-  }, [t.search.genericError]);
 
+      youtubeAbortRef.current?.abort();
+      const controller = new AbortController();
+      youtubeAbortRef.current = controller;
+      const currentReqId = ++youtubeReqIdRef.current;
+
+      setLoading(true);
+      setError(null);
+      setQuotaBanner(null);
+      setExternalQuery(null);
+
+      try {
+        const response = await fetch(`/api/youtube/search?q=${encodeURIComponent(clean)}`, {
+          signal: controller.signal,
+        });
+        const json = (await response.json()) as
+          | SearchResponse
+          | { ok: false; error?: { code?: string; message?: string } };
+
+        if (currentReqId !== youtubeReqIdRef.current) {
+          return { tracks: [], quotaExceeded: false, failed: false };
+        }
+
+        if (!response.ok || !json.ok) {
+          const code = !json.ok ? json.error?.code : undefined;
+          const message = !json.ok && json.error?.message ? json.error.message : t.search.genericError;
+          if (response.status === 429 || code === 'YOUTUBE_QUOTA_EXCEEDED') {
+            setRemoteTracks([]);
+            setResolvedQuery(clean);
+            setQuotaBanner(message);
+            setExternalQuery(clean);
+            return { tracks: [], quotaExceeded: true, failed: true };
+          }
+          throw new Error(message);
+        }
+
+        setRemoteTracks(json.data.tracks);
+        setResolvedQuery(clean);
+        if (json.data.quotaLimited) {
+          setQuotaBanner(t.search.quotaFallbackBanner);
+          setExternalQuery(clean);
+        } else if (json.data.mode === 'search' && json.data.tracks.length > 0) {
+          saveCachedSearchTracks(clean, json.data.tracks);
+          setCacheRev((rev) => rev + 1);
+        }
+        return { tracks: json.data.tracks, quotaExceeded: Boolean(json.data.quotaLimited), failed: false };
+      } catch (err) {
+        if (currentReqId !== youtubeReqIdRef.current) {
+          return { tracks: [], quotaExceeded: false, failed: false };
+        }
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return { tracks: [], quotaExceeded: false, failed: false };
+        }
+        setRemoteTracks([]);
+        setResolvedQuery(clean);
+        setError(err instanceof Error ? err.message : t.search.genericError);
+        return { tracks: [], quotaExceeded: false, failed: true };
+      } finally {
+        if (currentReqId === youtubeReqIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [t.search.genericError, t.search.quotaFallbackBanner],
+  );
+
+  // Auto-resolve pasted YouTube URLs (0 quota units via oEmbed for single videos).
   useEffect(() => {
-    if (trimmed.length < 2) {
-      abortRef.current?.abort();
+    if (!urlKind || trimmed.length < 2) return;
+    const timer = window.setTimeout(() => {
+      void fetchYouTubeSearch(trimmed);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [urlKind, trimmed, fetchYouTubeSearch]);
+
+  // Fetch zero-quota free iTunes suggestions while typing text queries.
+  useEffect(() => {
+    if (urlKind || trimmed.length < 2 || (cachedQueryTracks && cachedQueryTracks.length > 0)) {
+      suggestAbortRef.current?.abort();
       return;
     }
 
-    const delay = urlKind ? 180 : 300;
-    const timer = window.setTimeout(() => {
-      void fetchSearch(trimmed);
-    }, delay);
+    const controller = new AbortController();
+    suggestAbortRef.current = controller;
+    const reqId = ++suggestReqIdRef.current;
 
-    return () => window.clearTimeout(timer);
-  }, [trimmed, urlKind, fetchSearch]);
+    const timer = window.setTimeout(async () => {
+      setSuggestLoading(true);
+      try {
+        const res = await fetch(`/api/music/suggest?q=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok || reqId !== suggestReqIdRef.current) return;
+        const json = (await res.json()) as { ok?: boolean; suggestions?: TrackSuggestion[] };
+        if (reqId !== suggestReqIdRef.current) return;
+        setSuggestions(Array.isArray(json.suggestions) ? json.suggestions : []);
+        setSuggestionsQuery(trimmed);
+      } catch {
+        if (reqId === suggestReqIdRef.current) {
+          setSuggestions([]);
+          setSuggestionsQuery(trimmed);
+        }
+      } finally {
+        if (reqId === suggestReqIdRef.current) {
+          setSuggestLoading(false);
+        }
+      }
+    }, 280);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmed, urlKind, cachedQueryTracks]);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -162,8 +290,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
       return;
     }
 
-    // Seed Up Next immediately with non-duplicate mood/genre matches, then enrich asynchronously from API.
-    const candidatePool = [...allPoolTracks, ...RELATED_MOOD_POOL, ...remoteTracks];
+    const candidatePool = [...localPlayablePool, ...RELATED_MOOD_POOL, ...remoteTracks];
     const localRecs = buildRecommendedQueueTracks(track, candidatePool, 12);
     player.playTrack(track, [track, ...localRecs]);
     setIsOpen(false);
@@ -186,13 +313,69 @@ export function GlobalSearchBar({ className }: { className?: string }) {
     }
   };
 
+  const handleSelectSuggestion = async (suggestion: TrackSuggestion) => {
+    const candidateTrack: Track = {
+      id: 'suggest0000',
+      title: suggestion.title,
+      channelTitle: suggestion.artist,
+      thumbnailUrl: suggestion.thumbnailUrl,
+      durationSec: suggestion.durationSec,
+    };
+
+    const existingMatch = localPlayablePool.find((track) =>
+      isSameUnderlyingSong(track, candidateTrack),
+    );
+    if (existingMatch) {
+      await handlePlayFromSearch(existingMatch);
+      return;
+    }
+
+    const resolveQuery = `${suggestion.artist} ${suggestion.trackName}`;
+    const cachedForSuggestion = getCachedSearchTracks(resolveQuery);
+    if (cachedForSuggestion && cachedForSuggestion.length > 0) {
+      await handlePlayFromSearch(cachedForSuggestion[0]);
+      return;
+    }
+
+    setResolvingKey(suggestion.key);
+    try {
+      const result = await fetchYouTubeSearch(resolveQuery);
+      if (result.tracks.length > 0) {
+        saveCachedSearchTracks(resolveQuery, result.tracks);
+        if (trimmed.length >= 2) {
+          saveCachedSearchTracks(trimmed, result.tracks);
+        }
+        setCacheRev((rev) => rev + 1);
+        await handlePlayFromSearch(result.tracks[0]);
+      }
+    } finally {
+      setResolvingKey(null);
+    }
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsOpen(true);
-    void fetchSearch(trimmed);
+    if (trimmed.length < 2) return;
+
+    if (!urlKind && cachedQueryTracks && cachedQueryTracks.length > 0) {
+      setRemoteTracks(cachedQueryTracks);
+      setResolvedQuery(trimmed);
+      setError(null);
+      setQuotaBanner(null);
+      return;
+    }
+
+    void fetchYouTubeSearch(trimmed);
   };
 
+  const isSuggestLoading =
+    suggestLoading && !urlKind && trimmed.length >= 2 && !(cachedQueryTracks && cachedQueryTracks.length > 0);
   const showDropdown = isOpen && trimmed.length >= 2;
+  const hasPlayableOrSuggested = activeTracks.length > 0 || filteredSuggestions.length > 0;
+  const externalSearchHref = externalQuery
+    ? `https://www.youtube.com/results?search_query=${encodeURIComponent(externalQuery)}`
+    : null;
 
   return (
     <div ref={containerRef} className={className ?? 'relative flex-1 min-w-0 max-w-xl'}>
@@ -215,13 +398,20 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           }}
           onChange={(event) => {
             const val = event.target.value;
+            const nextTrimmed = val.trim();
             setQuery(val);
-            if (val.trim().length < 2) {
-              abortRef.current?.abort();
+            setError(null);
+            setQuotaBanner(null);
+            setExternalQuery(null);
+            if (nextTrimmed.length < 2) {
+              youtubeAbortRef.current?.abort();
+              suggestAbortRef.current?.abort();
               setRemoteTracks([]);
               setResolvedQuery('');
-              setError(null);
+              setSuggestions([]);
+              setSuggestionsQuery('');
               setLoading(false);
+              setSuggestLoading(false);
               setIsOpen(false);
             } else {
               setIsOpen(true);
@@ -230,27 +420,43 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           placeholder={t.header.searchPlaceholder}
           aria-label={t.header.searchLabel}
           className={`min-h-11 w-full rounded-full pl-11 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] focus:border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)] transition-colors duration-150 ${
-            urlKind ? 'pr-36' : query ? 'pr-12' : 'pr-4'
+            urlKind ? 'pr-36' : trimmed.length >= 2 ? 'pr-28' : query ? 'pr-12' : 'pr-4'
           }`}
         />
 
         <div className="absolute right-2 flex items-center gap-1">
-          {urlKind && (
+          {urlKind ? (
             <button
               type="submit"
               className="hidden sm:inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
             >
               {t.search.loadUrlAction}
             </button>
+          ) : (
+            trimmed.length >= 2 && (
+              <button
+                type="submit"
+                aria-label={t.search.searchActionAria}
+                className="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+              >
+                {t.search.searchAction}
+              </button>
+            )
           )}
           {query && (
             <button
               type="button"
               onClick={() => {
+                youtubeAbortRef.current?.abort();
+                suggestAbortRef.current?.abort();
                 setQuery('');
                 setRemoteTracks([]);
                 setResolvedQuery('');
+                setSuggestions([]);
+                setSuggestionsQuery('');
                 setError(null);
+                setQuotaBanner(null);
+                setExternalQuery(null);
                 setIsOpen(false);
                 inputRef.current?.focus();
               }}
@@ -279,10 +485,18 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                   ? t.search.urlVideoReady
                   : loading
                     ? t.search.searching
-                    : t.search.resultsHeader}
+                    : resolvedQuery === trimmed
+                      ? t.search.resultsHeader
+                      : cachedQueryTracks
+                        ? t.search.cachedResultsHeader
+                        : activeTracks.length > 0
+                          ? t.search.localMatchesHeader
+                          : t.search.pressEnterHint}
             </span>
             <div className="flex items-center gap-2">
-              {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--arc-accent-text)]" aria-hidden="true" />}
+              {(loading || isSuggestLoading || resolvingKey !== null) && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--arc-accent-text)]" aria-hidden="true" />
+              )}
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
@@ -295,14 +509,34 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           </div>
 
           <div className="max-h-[400px] overflow-y-auto overscroll-contain arc-scrollbar p-2.5 space-y-2">
-            {error ? (
+            {quotaBanner && (
+              <div
+                role="alert"
+                className="rounded-2xl p-3 text-center text-xs bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] space-y-1.5"
+              >
+                <p className="font-medium">{quotaBanner}</p>
+                {externalSearchHref && (
+                  <a
+                    href={externalSearchHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-1 font-bold underline"
+                  >
+                    <span>{t.search.openYoutubeSearch}</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {error && !hasPlayableOrSuggested ? (
               <div
                 role="alert"
                 className="rounded-2xl p-4 text-center text-xs bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
               >
                 {error}
               </div>
-            ) : loading && previewTracks.length === 0 ? (
+            ) : (loading || isSuggestLoading) && !hasPlayableOrSuggested ? (
               <div className="space-y-2 p-1" role="status" aria-busy="true">
                 {Array.from({ length: 3 }).map((_, idx) => (
                   <div
@@ -311,25 +545,79 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                   />
                 ))}
               </div>
-            ) : previewTracks.length === 0 ? (
+            ) : !hasPlayableOrSuggested && !quotaBanner ? (
               <div role="status" className="py-6 px-4 text-center space-y-1">
                 <p className="text-xs font-semibold">{t.search.noMatches}</p>
                 <p className="text-[11px] text-[var(--arc-text-muted)]">{t.search.tryAnotherKeyword}</p>
               </div>
             ) : (
-              previewTracks.map((track) => (
-                <TrackRow
-                  key={track.id}
-                  track={track}
-                  isActive={player?.currentTrack?.id === track.id}
-                  isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                  isLiked={library?.isLiked(track.id) ?? false}
-                  onPlay={player ? (item) => void handlePlayFromSearch(item) : undefined}
-                  onAddToQueue={player ? player.addToQueue : undefined}
-                  onToggleLike={library ? library.toggleLike : undefined}
-                  onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
-                />
-              ))
+              <>
+                {activeTracks.map((track) => (
+                  <TrackRow
+                    key={track.id}
+                    track={track}
+                    isActive={player?.currentTrack?.id === track.id}
+                    isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
+                    isLiked={library?.isLiked(track.id) ?? false}
+                    onPlay={player ? (item) => void handlePlayFromSearch(item) : undefined}
+                    onAddToQueue={player ? player.addToQueue : undefined}
+                    onToggleLike={library ? library.toggleLike : undefined}
+                    onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
+                  />
+                ))}
+
+                {filteredSuggestions.length > 0 && (
+                  <div className="pt-1 space-y-1.5">
+                    <p className="px-2 pt-1 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--arc-text-muted)]">
+                      <Sparkles className="h-3 w-3 text-[var(--arc-accent-text)]" aria-hidden="true" />
+                      <span>{t.search.suggestionsHeader}</span>
+                    </p>
+                    {filteredSuggestions.map((item) => {
+                      const busy = resolvingKey === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => void handleSelectSuggestion(item)}
+                          disabled={resolvingKey !== null}
+                          className="m3-spring w-full flex items-center gap-3 rounded-[18px] p-2.5 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)] disabled:opacity-70"
+                        >
+                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)]">
+                            {item.thumbnailUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={item.thumbnailUrl}
+                                alt={item.title}
+                                width={96}
+                                height={96}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-full w-full items-center justify-center text-xs text-[var(--arc-text-muted)]">
+                                ♪
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">{item.trackName}</p>
+                            <p className="truncate text-xs text-[var(--arc-text-secondary)]">
+                              {item.artist}
+                              {item.durationSec > 0 ? ` · ${formatDuration(item.durationSec)}` : ''}
+                            </p>
+                          </div>
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]">
+                            {busy ? (
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Play className="h-4 w-4 fill-current translate-x-0.5" aria-hidden="true" />
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

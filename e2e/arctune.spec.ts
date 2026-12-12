@@ -346,8 +346,21 @@ test.describe('ArcTune real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
+    const youtubeSearchRequests: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('/api/youtube/search')) {
+        youtubeSearchRequests.push(req.url());
+      }
+    });
+
     const searchBox = page.getByRole('searchbox', { name: /Search songs, artists/i });
     await searchBox.click();
+    await searchBox.fill('chill');
+    await expect(page.locator('#instant-search-preview')).toBeVisible();
+    await page.waitForTimeout(450);
+    // Typing text queries must NOT trigger YouTube Search API (saves 100 quota units per keystroke)
+    expect(youtubeSearchRequests).toHaveLength(0);
+
     await searchBox.fill('https://youtu.be/K4DyBUG242c');
     await expect(page.getByText(/YouTube video link ready to load/i)).toBeVisible();
 

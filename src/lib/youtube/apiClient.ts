@@ -10,14 +10,13 @@ import { CURATED_GLOBAL_TRACKS, CURATED_SHELVES, RELATED_MOOD_POOL, type Curated
 import {
   buildRecommendedQueueTracks,
   filterAndRankSearchTracks,
-  inferTrackProfile,
   isSameUnderlyingSong,
 } from '@/lib/music/recommendations';
 
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 const DISCOVER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-const SEARCH_CACHE_TTL_MS = 60 * 60 * 1000;
-const RESOLVE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const SEARCH_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const RESOLVE_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_SEARCHES = 25;
 
@@ -46,11 +45,36 @@ function getCachedValue<T>(key: string): T | null {
 }
 
 function setCachedValue<T>(key: string, value: T, ttlMs: number): void {
-  if (memoryCache.size > 400) {
+  if (memoryCache.size > 1000) {
     const firstKey = memoryCache.keys().next().value;
     if (firstKey) memoryCache.delete(firstKey);
   }
   memoryCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+
+function collectKnownLocalPool(): Track[] {
+  const byId = new Map<string, Track>();
+  for (const track of [...CURATED_GLOBAL_TRACKS, ...RELATED_MOOD_POOL]) {
+    byId.set(track.id, track);
+  }
+  for (const region of ['US', 'ID'] as const) {
+    const discoverCached = getCachedValue<DiscoverPayload>(`discover:${region}`);
+    if (discoverCached?.tracks?.length) {
+      for (const track of discoverCached.tracks) {
+        if (!byId.has(track.id)) byId.set(track.id, track);
+      }
+    }
+  }
+  for (const [key, entry] of memoryCache.entries()) {
+    if (!key.startsWith('search:') || Date.now() > entry.expiresAt) continue;
+    const payload = entry.value as SearchPayload | undefined;
+    if (payload?.tracks?.length) {
+      for (const track of payload.tracks) {
+        if (!byId.has(track.id)) byId.set(track.id, track);
+      }
+    }
+  }
+  return Array.from(byId.values());
 }
 
 /** Simple sliding-window per-IP rate limit to protect daily search quota. */
@@ -251,6 +275,7 @@ export interface SearchPayload {
   tracks: Track[];
   apiKeyConfigured: boolean;
   mode: 'search' | 'url-video' | 'url-playlist';
+  quotaLimited?: boolean;
 }
 
 /** Resolve a YouTube video or public playlist URL via 1-unit API or 0-unit oEmbed fallback. */
@@ -452,6 +477,22 @@ export async function searchYouTubeTracks(
   );
 
   if (searchRes.status === 403 || searchRes.status === 429) {
+    const fallbackMatches = filterAndRankSearchTracks(trimmed, collectKnownLocalPool(), 16);
+    if (fallbackMatches.length > 0) {
+      return {
+        ok: true,
+        data: {
+          query: trimmed,
+          tracks: fallbackMatches,
+          apiKeyConfigured: true,
+          mode: 'search',
+          quotaLimited: true,
+        },
+        cached: false,
+        source: 'curated-fallback',
+      };
+    }
+
     return {
       ok: false,
       status: 429,
@@ -495,53 +536,8 @@ export async function searchYouTubeTracks(
   return { ok: true, data: payload, cached: false, source: 'youtube-api' };
 }
 
-/** Generate deduplicated mood/genre-matched Up Next tracks for a played track. */
+/** Generate deduplicated mood/genre-matched Up Next tracks without consuming YouTube search quota. */
 export async function getRecommendedTracksForTrack(anchorTrack: Track): Promise<Track[]> {
-  const profile = inferTrackProfile(anchorTrack);
-  const candidates: Track[] = [...RELATED_MOOD_POOL];
-
-  for (const region of ['US', 'ID'] as const) {
-    const discoverCached = getCachedValue<DiscoverPayload>(`discover:${region}`);
-    if (discoverCached?.tracks?.length) {
-      candidates.push(...discoverCached.tracks);
-    }
-  }
-
-  const moodCacheKey = `rec-feed:${profile.mood}`;
-  let moodApiTracks = getCachedValue<Track[]>(moodCacheKey);
-
-  const apiKey = getServerApiKey();
-  if (!moodApiTracks && apiKey) {
-    const params = new URLSearchParams({
-      part: 'snippet',
-      type: 'video',
-      videoCategoryId: '10',
-      maxResults: '18',
-      q: profile.searchQuery,
-      key: apiKey,
-    });
-    const res = await fetchJsonSafe<{ items?: RawYouTubeVideoItem[] }>(
-      `${YOUTUBE_API_BASE}/search?${params.toString()}`,
-    );
-    if (res.data?.items) {
-      const ids = res.data.items
-        .map(extractItemVideoId)
-        .filter((id): id is string => id !== null);
-      const enriched = await enrichVideoDurations(ids, apiKey);
-      const mapped = res.data.items
-        .map(mapRawVideoToTrack)
-        .filter((t): t is Track => t !== null);
-      moodApiTracks = (enriched.length > 0 ? enriched : mapped).map((track) => ({
-        ...track,
-        category: track.category ?? profile.mood,
-      }));
-      setCachedValue(moodCacheKey, moodApiTracks, DISCOVER_CACHE_TTL_MS);
-    }
-  }
-
-  if (moodApiTracks?.length) {
-    candidates.push(...moodApiTracks);
-  }
-
+  const candidates = collectKnownLocalPool();
   return buildRecommendedQueueTracks(anchorTrack, candidates, 14);
 }
