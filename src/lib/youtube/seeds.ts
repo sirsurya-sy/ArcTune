@@ -4,7 +4,6 @@ import { buildYouTubeThumbnailUrl } from '@/lib/youtube/parsers';
 export interface CuratedShelf {
   id: string;
   title: string;
-  subtitle: string;
   tracks: Track[];
 }
 
@@ -41,13 +40,11 @@ export const CURATED_SHELVES: readonly CuratedShelf[] = [
   {
     id: 'electronic-ncs',
     title: 'Elektronik & Synth',
-    subtitle: 'Trek elektronik bertenaga untuk menemani aktivitas',
     tracks: CURATED_GLOBAL_TRACKS.filter((track) => track.category === 'Electronic'),
   },
   {
     id: 'global-hits',
     title: 'Hits Dunia & Klasik',
-    subtitle: 'Lagu populer lintas era yang siap diputar langsung',
     tracks: CURATED_GLOBAL_TRACKS.filter(
       (track) => track.category === 'Global Pop' || track.category === 'Rock & Classics',
     ),
@@ -55,7 +52,6 @@ export const CURATED_SHELVES: readonly CuratedShelf[] = [
   {
     id: 'focus-chill',
     title: 'Fokus & Larut Malam',
-    subtitle: 'Alunan instrumental dan synthwave untuk kerja atau santai',
     tracks: CURATED_GLOBAL_TRACKS.filter(
       (track) => track.category === 'Focus & Chill' || track.id === 'fzQ6gRAEoy0',
     ),

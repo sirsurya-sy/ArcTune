@@ -75,7 +75,6 @@ export interface Messages {
     emptyCategory: string;
     viewAllTracks: string;
     recentlyPlayedHeading: string;
-    recentlyPlayedSubtitle: string;
   };
   categories: {
     title: string;
@@ -250,7 +249,6 @@ export interface Messages {
   shareModal: {
     title: string;
     closeAria: string;
-    info: string;
     tooLongWarning: (length: number) => string;
     linkLabel: string;
     copy: string;
@@ -267,7 +265,6 @@ export interface Messages {
   };
   settingsModal: {
     title: string;
-    subtitle: string;
     closeAria: string;
     displayMode: string;
     lightMode: string;
@@ -294,7 +291,7 @@ export interface Messages {
     previewHighlight: string;
     presetTaglines: Record<string, string>;
   };
-  shelves: Record<string, { title: string; subtitle: string }>;
+  shelves: Record<string, { title: string }>;
 }
 
 const EN_MESSAGES: Messages = {
@@ -373,7 +370,6 @@ const EN_MESSAGES: Messages = {
     emptyCategory: 'No tracks available in this category yet.',
     viewAllTracks: 'View All Tracks',
     recentlyPlayedHeading: 'Recently Played',
-    recentlyPlayedSubtitle: 'Listening history on this device',
   },
   categories: {
     title: 'Music Categories',
@@ -548,7 +544,6 @@ const EN_MESSAGES: Messages = {
   shareModal: {
     title: 'Share Playlist',
     closeAria: 'Close share dialog',
-    info: 'Anyone opening this link can stream the playlist immediately or save it locally without an account.',
     tooLongWarning: (length) =>
       `Link exceeds 4000 characters (${length}) and may be truncated in chat apps. Use JSON backup in Library for very large playlists.`,
     linkLabel: 'Compressed Playlist Link',
@@ -558,7 +553,7 @@ const EN_MESSAGES: Messages = {
   sharePage: {
     invalidTitle: 'Invalid Playlist Link',
     backHome: 'Back to Home',
-    subtitle: (count) => `Shared playlist with ${count} ${count === 1 ? 'track' : 'tracks'}. Play now or save to your library.`,
+    subtitle: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
     playPlaylist: 'Play Playlist',
     saveToLibrary: 'Save to My Library',
     savedOpenPlaylist: 'Saved, Open Playlist',
@@ -566,7 +561,6 @@ const EN_MESSAGES: Messages = {
   },
   settingsModal: {
     title: 'Settings',
-    subtitle: 'Adjust screen brightness mode, cover colors, and accent palette.',
     closeAria: 'Close settings dialog',
     displayMode: 'Appearance Mode',
     lightMode: 'Light Mode',
@@ -605,15 +599,12 @@ const EN_MESSAGES: Messages = {
   shelves: {
     'electronic-ncs': {
       title: 'Electronic & Synth',
-      subtitle: 'High-energy electronic tracks to keep you moving',
     },
     'global-hits': {
       title: 'Global Hits & Classics',
-      subtitle: 'Popular songs across eras ready for instant playback',
     },
     'focus-chill': {
       title: 'Focus & Late Night',
-      subtitle: 'Instrumental beats and synthwave for deep work or winding down',
     },
   },
 };
@@ -694,7 +685,6 @@ const ID_MESSAGES: Messages = {
     emptyCategory: 'Belum ada lagu untuk kategori ini.',
     viewAllTracks: 'Lihat Semua Lagu',
     recentlyPlayedHeading: 'Diputar Terakhir',
-    recentlyPlayedSubtitle: 'Riwayat putar di perangkat ini',
   },
   categories: {
     title: 'Kategori Musik',
@@ -869,7 +859,6 @@ const ID_MESSAGES: Messages = {
   shareModal: {
     title: 'Bagikan Playlist',
     closeAria: 'Tutup dialog bagikan',
-    info: 'Siapa pun yang membuka tautan ini bisa langsung memutar semua lagu atau menyimpannya ke koleksi browser mereka tanpa login.',
     tooLongWarning: (length) =>
       `Panjang URL melebihi 4000 karakter (${length} karakter) dan bisa terpotong di beberapa aplikasi chat. Gunakan Cadangan JSON di halaman Koleksi untuk playlist sangat besar.`,
     linkLabel: 'Tautan Playlist Terkompresi',
@@ -879,7 +868,7 @@ const ID_MESSAGES: Messages = {
   sharePage: {
     invalidTitle: 'Tautan Playlist Tidak Valid',
     backHome: 'Kembali ke Home',
-    subtitle: (count) => `Playlist dibagikan dengan ${count} lagu. Putar langsung atau simpan ke koleksimu.`,
+    subtitle: (count) => `${count} lagu`,
     playPlaylist: 'Putar Playlist',
     saveToLibrary: 'Simpan ke Library Saya',
     savedOpenPlaylist: 'Tersimpan, Buka Playlist',
@@ -887,7 +876,6 @@ const ID_MESSAGES: Messages = {
   },
   settingsModal: {
     title: 'Pengaturan',
-    subtitle: 'Atur mode layar dan warna aksen sesuai kenyamananmu.',
     closeAria: 'Tutup pengaturan',
     displayMode: 'Mode Layar',
     lightMode: 'Light Mode',
@@ -926,15 +914,12 @@ const ID_MESSAGES: Messages = {
   shelves: {
     'electronic-ncs': {
       title: 'Elektronik & Synth',
-      subtitle: 'Trek elektronik bertenaga untuk menemani aktivitas',
     },
     'global-hits': {
       title: 'Hits Dunia & Klasik',
-      subtitle: 'Lagu populer lintas era yang siap diputar langsung',
     },
     'focus-chill': {
       title: 'Fokus & Larut Malam',
-      subtitle: 'Alunan instrumental dan synthwave untuk kerja atau santai',
     },
   },
 };

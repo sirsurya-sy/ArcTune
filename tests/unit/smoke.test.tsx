@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '@/app/page';
 import { LanguageProvider } from '@/context/LanguageContext';
@@ -54,5 +54,17 @@ describe('ArcTune Home discover page', () => {
     // Home page omits the Categories filter section (Categories lives on its dedicated /categories route)
     expect(screen.queryByRole('heading', { name: 'Categories' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Focus & Chill' })).not.toBeInTheDocument();
+
+    // Home shelves and Recently Played omit decorative subtitle descriptions
+    expect(
+      screen.queryByText(/High-energy electronic tracks to keep you moving/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Popular songs across eras ready for instant playback/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Instrumental beats and synthwave for deep work or winding down/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Listening history on this device/i)).not.toBeInTheDocument();
   });
 });

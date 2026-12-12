@@ -93,14 +93,9 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
             >
               <Settings className="h-5 w-5" aria-hidden="true" />
             </span>
-            <div>
-              <h2 id={headingId} className="text-lg font-bold tracking-tight">
-                {t.settingsModal.title}
-              </h2>
-              <p className="text-xs text-[var(--arc-text-secondary)]">
-                {t.settingsModal.subtitle}
-              </p>
-            </div>
+            <h2 id={headingId} className="text-lg font-bold tracking-tight">
+              {t.settingsModal.title}
+            </h2>
           </div>
           <button
             ref={closeButtonRef}

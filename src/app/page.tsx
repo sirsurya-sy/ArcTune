@@ -150,14 +150,9 @@ export default function HomePage() {
             return (
               <ScrollReveal key={shelf.id} delayMs={Math.min(shelfIdx, 2) * 45}>
                 <section className="space-y-3.5">
-                  <div>
-                    <h2 className="text-lg font-bold tracking-tight">
-                      {localizedShelf?.title ?? shelf.title}
-                    </h2>
-                    <p className="text-xs text-[var(--arc-text-muted)]">
-                      {localizedShelf?.subtitle ?? shelf.subtitle}
-                    </p>
-                  </div>
+                  <h2 className="text-lg font-bold tracking-tight">
+                    {localizedShelf?.title ?? shelf.title}
+                  </h2>
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
                     {shelf.tracks.map((track) => (
                       <TrackCard
@@ -183,12 +178,7 @@ export default function HomePage() {
       {!loading && library && library.recentlyPlayed.length > 0 && (
         <ScrollReveal>
           <section className="space-y-3.5 pt-2" aria-label={t.home.recentlyPlayedHeading}>
-            <div>
-              <h2 className="text-lg font-bold tracking-tight">{t.home.recentlyPlayedHeading}</h2>
-              <p className="text-xs text-[var(--arc-text-muted)]">
-                {t.home.recentlyPlayedSubtitle}
-              </p>
-            </div>
+            <h2 className="text-lg font-bold tracking-tight">{t.home.recentlyPlayedHeading}</h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
               {library.recentlyPlayed.slice(0, 4).map((track) => (
                 <TrackCard

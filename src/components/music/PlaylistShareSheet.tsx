@@ -85,8 +85,6 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
           </button>
         </div>
 
-        <p className="text-xs text-[var(--arc-text-secondary)]">{t.shareModal.info}</p>
-
         {encoded.exceedsSafeLength && (
           <div
             role="status"
