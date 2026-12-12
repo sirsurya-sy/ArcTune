@@ -230,4 +230,63 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
     expect(pauseSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('remount-playing')).toHaveTextContent('paused');
   });
+
+  it('hides and shows the right Now Playing sidebar without recreating or pausing YT.Player and persists preference', async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('1280px'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    render(
+      <AppProviders>
+        <SimulatedRoutePages />
+      </AppProviders>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Putar dari Pencarian' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
+    });
+    expect(playerConstructCount).toBe(1);
+
+    const toggleBtn = screen.getByTestId('desktop-right-panel-toggle');
+    const panel = document.getElementById('arctune-right-panel');
+    expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(toggleBtn).toHaveAttribute('title', 'Hide Now Playing panel');
+
+    // Collapse panel while music plays
+    fireEvent.click(toggleBtn);
+    expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(toggleBtn).toHaveAttribute('title', 'Show Now Playing panel');
+    expect(localStorage.getItem('arctune:v1:right-panel')).toBe('collapsed');
+
+    // Playback, track info, and YT.Player instance stay untouched
+    expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
+    expect(screen.getByTestId('track-title')).toHaveTextContent('Cartoon - On & On');
+    expect(destroySpy).not.toHaveBeenCalled();
+    expect(playerConstructCount).toBe(1);
+
+    // Route change keeps collapsed panel and music running
+    fireEvent.click(screen.getByRole('button', { name: 'Pindah ke Library' }));
+    expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
+    expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+
+    // Re-expand panel cleanly
+    fireEvent.click(toggleBtn);
+    expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+    expect(localStorage.getItem('arctune:v1:right-panel')).toBe('open');
+    expect(destroySpy).not.toHaveBeenCalled();
+    expect(playerConstructCount).toBe(1);
+  });
 });

@@ -9,6 +9,8 @@ import {
   Home,
   LayoutGrid,
   ListMusic,
+  PanelRightClose,
+  PanelRightOpen,
   Settings,
   Users,
 } from 'lucide-react';
@@ -16,6 +18,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
+import { useRightPanelPreference, useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
 import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
 import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
@@ -40,6 +43,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
+  const { isOpen: isRightPanelOpen, toggle: toggleRightPanel } = useRightPanelPreference();
+  const isDesktopViewport = useIsDesktopViewport();
+  const desktopToolbarPanelOpen = isDesktopViewport ? isRightPanelOpen : isSheetOpen;
+  const handleDesktopToolbarPanelToggle = () => {
+    if (isDesktopViewport) {
+      toggleRightPanel();
+    } else {
+      setIsSheetOpen((prev) => !prev);
+    }
+  };
 
   const primaryNav = [
     { href: '/', label: t.nav.home, icon: Home },
@@ -93,6 +106,28 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Settings className="h-4 w-4 text-[var(--arc-accent-text)]" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">{t.header.mobileSettingsLabel}</span>
             </button>
+
+            {player && (
+              <button
+                type="button"
+                onClick={() => setIsSheetOpen((prev) => !prev)}
+                aria-label={isSheetOpen ? t.header.hideRightPanel : t.header.showRightPanel}
+                title={isSheetOpen ? t.header.hideRightPanel : t.header.showRightPanel}
+                aria-expanded={isSheetOpen}
+                aria-controls="arctune-right-panel"
+                className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+                  isSheetOpen
+                    ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
+                    : 'bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
+                }`}
+              >
+                {isSheetOpen ? (
+                  <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
           </div>
         </header>
 
@@ -243,29 +278,62 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <GlobalSearchBar />
 
-                  <div
-                    role="group"
-                    aria-label={t.header.languageLabel}
-                    className="hidden lg:inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] shrink-0"
-                  >
-                    {(['en', 'id'] as const).map((code) => {
-                      const active = lang === code;
-                      return (
-                        <button
-                          key={code}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setLang(code)}
-                          className={`m3-spring min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors ${
-                            active
-                              ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                              : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
-                          }`}
-                        >
-                          {code.toUpperCase()}
-                        </button>
-                      );
-                    })}
+                  <div className="hidden lg:flex items-center gap-2 shrink-0">
+                    <div
+                      role="group"
+                      aria-label={t.header.languageLabel}
+                      className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
+                    >
+                      {(['en', 'id'] as const).map((code) => {
+                        const active = lang === code;
+                        return (
+                          <button
+                            key={code}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setLang(code)}
+                            className={`m3-spring min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors ${
+                              active
+                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                                : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
+                            }`}
+                          >
+                            {code.toUpperCase()}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {player && (
+                      <button
+                        type="button"
+                        data-testid="desktop-right-panel-toggle"
+                        onClick={handleDesktopToolbarPanelToggle}
+                        aria-label={
+                          desktopToolbarPanelOpen
+                            ? t.header.hideRightPanel
+                            : t.header.showRightPanel
+                        }
+                        title={
+                          desktopToolbarPanelOpen
+                            ? t.header.hideRightPanel
+                            : t.header.showRightPanel
+                        }
+                        aria-expanded={desktopToolbarPanelOpen}
+                        aria-controls="arctune-right-panel"
+                        className={`m3-spring m3-state-layer inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+                          desktopToolbarPanelOpen
+                            ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)] hover:bg-[var(--arc-nav-active-hover)]'
+                            : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                        }`}
+                      >
+                        {desktopToolbarPanelOpen ? (
+                          <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -275,6 +343,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {player && (
               <NowPlayingWorkspace
+                isDesktopOpen={isRightPanelOpen}
                 isSheetOpen={isSheetOpen}
                 onOpenSheet={() => setIsSheetOpen(true)}
                 onCloseSheet={() => setIsSheetOpen(false)}

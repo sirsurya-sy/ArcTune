@@ -200,6 +200,17 @@
       border-color 350ms var(--md-sys-motion-emphasized);
   }
 
+  .arc-right-rail {
+    transition:
+      width 280ms var(--ease-out),
+      padding 280ms var(--ease-out),
+      opacity 220ms var(--ease-out),
+      transform 280ms var(--ease-out),
+      background-color 420ms var(--md-sys-motion-emphasized),
+      color 260ms var(--md-sys-motion-emphasized),
+      border-color 350ms var(--md-sys-motion-emphasized);
+  }
+
   .m3-spring {
     transition:
       transform 260ms var(--md-sys-motion-spring),
@@ -444,7 +455,8 @@
     transform: none;
   }
 
-  .arc-spotlight-card {
+  .arc-spotlight-card,
+  .arc-right-rail {
     transition: none !important;
   }
 

@@ -26,6 +26,8 @@ export interface Messages {
     indonesianName: string;
     settingsButtonLabel: string;
     mobileSettingsLabel: string;
+    hideRightPanel: string;
+    showRightPanel: string;
   };
   search: {
     instantHint: string;
@@ -272,6 +274,8 @@ const EN_MESSAGES: Messages = {
     indonesianName: 'Indonesian',
     settingsButtonLabel: 'Open settings',
     mobileSettingsLabel: 'Settings',
+    hideRightPanel: 'Hide Now Playing panel',
+    showRightPanel: 'Show Now Playing panel',
   },
   search: {
     instantHint: 'Results update automatically as you type',
@@ -541,6 +545,8 @@ const ID_MESSAGES: Messages = {
     indonesianName: 'Indonesia',
     settingsButtonLabel: 'Buka pengaturan',
     mobileSettingsLabel: 'Pengaturan',
+    hideRightPanel: 'Sembunyikan panel Now Playing',
+    showRightPanel: 'Tampilkan panel Now Playing',
   },
   search: {
     instantHint: 'Hasil pencarian muncul langsung saat kamu mengetik',

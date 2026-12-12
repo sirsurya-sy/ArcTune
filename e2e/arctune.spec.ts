@@ -402,4 +402,113 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(controls).toContainText((secondQueueTitle ?? '').slice(0, 15));
     await expect(nowPlayingCard).toContainText((secondQueueTitle ?? '').slice(0, 15));
   });
+
+  test('desktop right Now Playing panel hides and shows smoothly, expands main content, preserves queue/player instance, and persists across reload', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      let state = -1;
+      const instance = {
+        loadVideoById: () => {
+          state = 1;
+        },
+        cueVideoById: () => {},
+        playVideo: () => {
+          state = 1;
+        },
+        pauseVideo: () => {
+          state = 2;
+        },
+        stopVideo: () => {},
+        seekTo: () => {},
+        setVolume: () => {},
+        mute: () => {},
+        unMute: () => {},
+        isMuted: () => false,
+        getCurrentTime: () => 18,
+        getDuration: () => 210,
+        getPlayerState: () => state,
+        destroy: () => {},
+      };
+      (window as unknown as { YT?: unknown }).YT = {
+        Player: function MockYT(_el: HTMLElement, opts: { events?: { onReady?: (e: { target: unknown }) => void; onStateChange?: (e: { data: number; target: unknown }) => void } }) {
+          queueMicrotask(() => {
+            opts.events?.onReady?.({ target: instance });
+            state = 1;
+            opts.events?.onStateChange?.({ data: 1, target: instance });
+          });
+          return instance;
+        },
+        PlayerState: { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 },
+      };
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    const playBtn = page.getByRole('button', { name: /^Play /i }).first();
+    await playBtn.click();
+
+    const mainEl = page.locator('main');
+    const panel = page.locator('#arctune-right-panel');
+    const toggle = page.getByTestId('desktop-right-panel-toggle');
+
+    await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+    await expect(toggle).toHaveAttribute('title', 'Hide Now Playing panel');
+
+    const mainBoxBefore = await mainEl.boundingBox();
+    const panelBoxBefore = await panel.boundingBox();
+    const initialQueueCount = await page.getByLabel('Up next queue list').locator('li').count();
+    expect(panelBoxBefore!.width).toBeGreaterThan(280);
+    expect(initialQueueCount).toBeGreaterThan(1);
+
+    await page.evaluate(() => {
+      (window as unknown as { __arcTuneHostBeforeHide?: Element | null }).__arcTuneHostBeforeHide =
+        document.querySelector('[data-testid="youtube-player-frame-container"]');
+    });
+
+    // Hide right sidebar while playing
+    await toggle.click();
+    await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    await expect(toggle).toHaveAttribute('title', 'Show Now Playing panel');
+    await expect(async () => {
+      const box = await panel.boundingBox();
+      expect(box?.width ?? 999).toBeLessThan(2);
+    }).toPass({ timeout: 2000 });
+
+    const mainBoxAfterHide = await mainEl.boundingBox();
+    expect(mainBoxAfterHide!.width).toBeGreaterThan(mainBoxBefore!.width + 250);
+
+    // No horizontal overflow and playback/host node stay intact
+    const overflowHidden = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflowHidden).toBe(false);
+    await expect(page.getByRole('button', { name: 'Pause track' })).toBeVisible();
+    const sameHostAfterHide = await page.evaluate(
+      () =>
+        (window as unknown as { __arcTuneHostBeforeHide?: Element | null }).__arcTuneHostBeforeHide ===
+          document.querySelector('[data-testid="youtube-player-frame-container"]') &&
+        Boolean(
+          (window as unknown as { __arcTuneHostBeforeHide?: Element | null }).__arcTuneHostBeforeHide
+            ?.isConnected,
+        ),
+    );
+    expect(sameHostAfterHide).toBe(true);
+
+    // Navigate & reload: hidden preference persists cleanly
+    await page.getByRole('link', { name: 'Categories' }).first().click();
+    await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    await page.reload();
+    await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    await expect(toggle).toHaveAttribute('title', 'Show Now Playing panel');
+
+    // Show right panel again and verify width & queue return cleanly
+    await toggle.click();
+    await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+    await expect(async () => {
+      const restoredBox = await panel.boundingBox();
+      expect(restoredBox?.width ?? 0).toBeGreaterThan(300);
+    }).toPass({ timeout: 2000 });
+  });
 });
