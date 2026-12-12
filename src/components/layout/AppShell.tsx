@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -23,6 +23,7 @@ import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
 import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
 import { GlobalSearchBar } from '@/components/search/GlobalSearchBar';
+import { SmoothScrollController } from '@/components/motion/SmoothScrollController';
 
 function ArcTuneLogo({ mode, className }: { mode: 'dark' | 'light'; className: string }) {
   const src = mode === 'light' ? '/brand/arctune-logo-light.png' : '/brand/arctune-logo-dark.png';
@@ -44,6 +45,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
+  const mainScrollRef = useRef<HTMLElement>(null);
+  const wrapperScrollRef = useRef<HTMLDivElement>(null);
   const isDesktopViewport = useIsDesktopViewport();
   const desktopToolbarPanelOpen = isDesktopViewport ? isRightPanelOpen : isSheetOpen;
   const handleDesktopToolbarPanelToggle = () => {
@@ -272,8 +275,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </aside>
 
-          <div className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar pb-44 lg:pb-0">
-            <main className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8">
+          <div
+            ref={wrapperScrollRef}
+            className="flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar pb-44 lg:pb-0"
+          >
+            <main
+              ref={mainScrollRef}
+              className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8"
+            >
               <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <GlobalSearchBar />
@@ -403,6 +412,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <ThemePickerModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <SmoothScrollController mainScrollRef={mainScrollRef} wrapperScrollRef={wrapperScrollRef} />
     </div>
   );
 }

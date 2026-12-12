@@ -73,7 +73,7 @@ export function PlaylistModal({ track, onClose }: PlaylistModalProps) {
           </button>
         </div>
 
-        <div className="mt-4 max-h-60 overflow-y-auto space-y-2">
+        <div className="mt-4 max-h-60 overflow-y-auto overscroll-contain arc-scrollbar space-y-2">
           {playlists.length === 0 ? (
             <p className="rounded-2xl p-4 text-xs text-center bg-[var(--arc-surface-inset)] text-[var(--arc-text-secondary)]">
               {t.playlistModal.empty}

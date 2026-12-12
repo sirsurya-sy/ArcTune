@@ -80,7 +80,7 @@ export function ThemePickerModal({ isOpen, onClose }: ThemePickerModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="arc-modal-enter w-full max-w-lg max-h-[90dvh] overflow-y-auto arc-scrollbar rounded-[24px] p-6 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)] transition-[background-color,color,border-color] duration-200"
+        className="arc-modal-enter w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain arc-scrollbar rounded-[24px] p-6 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)] transition-[background-color,color,border-color] duration-200"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">

@@ -294,7 +294,7 @@ export function GlobalSearchBar() {
             </div>
           </div>
 
-          <div className="max-h-[400px] overflow-y-auto arc-scrollbar p-2.5 space-y-2">
+          <div className="max-h-[400px] overflow-y-auto overscroll-contain arc-scrollbar p-2.5 space-y-2">
             {error ? (
               <div
                 role="alert"

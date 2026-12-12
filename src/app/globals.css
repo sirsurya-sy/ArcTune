@@ -268,6 +268,11 @@
   }
 }
 
+html,
+.arc-scrollbar {
+  scroll-behavior: smooth;
+}
+
 .arc-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--arc-border-strong) transparent;
@@ -494,68 +499,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arc-spotlight-container {
-  container-type: inline-size;
-}
-
-.arc-spotlight-stage {
-  --spot-active-w: clamp(248px, 76cqw, 320px);
-  --spot-active-h: clamp(180px, 54cqw, 224px);
-  --spot-near-w: calc(var(--spot-active-w) * 0.72);
-  --spot-near-h: calc(var(--spot-active-h) * 0.84);
-  --spot-far-w: var(--spot-near-w);
-  --spot-far-h: var(--spot-near-h);
-  --spot-x-near: calc(50cqw - (var(--spot-near-w) * 0.5));
-  --spot-x-far: var(--spot-x-near);
-}
-
-.arc-spot-near {
-  display: none;
-}
-
-.arc-spot-near[data-dragging='true'] {
-  display: flex;
-}
-
-.arc-spot-far {
-  display: none;
-}
-
-@container (min-width: 440px) {
-  .arc-spotlight-stage {
-    --spot-active-w: clamp(260px, 52cqw, 336px);
-    --spot-active-h: clamp(186px, 37cqw, 238px);
-    --spot-near-w: calc(var(--spot-active-w) * 0.72);
-    --spot-near-h: calc(var(--spot-active-h) * 0.84);
-    --spot-far-w: var(--spot-near-w);
-    --spot-far-h: var(--spot-near-h);
-    --spot-x-near: calc(50cqw - (var(--spot-near-w) * 0.5));
-    --spot-x-far: var(--spot-x-near);
+  html,
+  .arc-scrollbar {
+    scroll-behavior: auto;
   }
 
-  .arc-spot-near {
-    display: flex;
-  }
-}
-
-@container (min-width: 600px) {
-  .arc-spotlight-stage {
-    --spot-active-w: clamp(268px, 41cqw, 488px);
-    --spot-active-h: clamp(192px, 28.5cqw, 338px);
-    --spot-near-w: calc(var(--spot-active-w) * 0.71);
-    --spot-near-h: calc(var(--spot-active-h) * 0.84);
-    --spot-far-w: calc(var(--spot-active-w) * 0.62);
-    --spot-far-h: calc(var(--spot-active-h) * 0.71);
-    --spot-x-far: calc(50cqw - (var(--spot-far-w) * 0.5));
-    --spot-x-near: calc(var(--spot-x-far) * 0.54);
-  }
-
-  .arc-spot-far {
-    display: flex;
-  }
-}
-
-.arc-reveal {
+  .arc-reveal {
     transform: none;
     transition-delay: 0ms;
     transition: opacity 160ms ease;
