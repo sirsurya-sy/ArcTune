@@ -27,10 +27,10 @@ import { SmoothScrollController } from '@/components/motion/SmoothScrollControll
 import { PlaylistCover } from '@/components/music/PlaylistCover';
 
 function ArcTuneLogo({ mode, className }: { mode: 'dark' | 'light'; className: string }) {
-  const src = mode === 'light' ? '/brand/arctune-logo-light.png' : '/brand/arctune-logo-dark.png';
+  const src = mode === 'light' ? '/brand/arctune-logo-light.svg' : '/brand/arctune-logo-dark.svg';
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="ARC Tune" width={300} height={51} className={className} />
+    <img src={src} alt="ARC Tune" width={315} height={53} className={className} />
   );
 }
 

@@ -200,7 +200,7 @@ At rest, surfaces step quietly across deep charcoal grays anchored between `#080
 - Emerald Pulse (`#10B981` seed, `#5ddba6` dark primary) reserved for playback triggers, active pills, seek tracks, and focus indicators.
 - Artwork-first `TrackSpotlight` carousel and cropped square track thumbnails (`scale-[1.36]`) paired with `JetBrains Mono` tabular clocks.
 - Persistent `YouTubeFrame` (`>=200x200px`), queue drawer, and docked `PlayerBar` mounted continuously across route changes.
-- Bilingual interface defaulting to English (`en`) with an interactive `EN` / `ID` top-bar switcher for Indonesian (`id`), defaulting to Light Mode (`Light Mode` primary experience with `Dark Mode` toggle in `Settings`), and adaptive `ARC Tune` light/dark PNG wordmark assets with `>=44px` interactive targets.
+- Bilingual interface defaulting to English (`en`) with an interactive `EN` / `ID` top-bar switcher for Indonesian (`id`), defaulting to Light Mode (`Light Mode` primary experience with `Dark Mode` toggle in `Settings`), and adaptive `ARC Tune` light/dark SVG wordmark assets with `>=44px` interactive targets.
 
 ## Colors
 
@@ -340,7 +340,7 @@ Every interactive element enforces a minimum `44px` (`min-h-11` / `h-11 w-11`) t
 - **Range Sliders (`.arc-range`):** Transparent `20px` hit target wrapping a `4px` full-pill track filled up to `--range-progress` with `--md-sys-color-primary` against `18%` `--md-sys-color-on-surface` remainder, and a `12px` circular `--md-sys-color-on-surface` thumb scaling to `1.2` in `--md-sys-color-primary` on hover/focus.
 
 ### Navigation
-- **Desktop Rail (`>=1024px`):** `240px` (`lg:w-60`) left column on `--arc-sidebar` housing the theme-switched `ARC Tune` PNG wordmark (`arctune-logo-light.png` in Light Mode default, `arctune-logo-dark.png` in Dark Mode), navigation links (`Home`, `Categories`, `Artists`, and `Playlists` -> `/library` expanding user playlists below at `36px–44px` height), and bottom `Settings` button with gear icon opening `ThemePickerModal`. Active links switch to `--arc-nav-active`, `600` weight `--md-sys-color-on-surface` text, and `--md-sys-color-primary` icon.
+- **Desktop Rail (`>=1024px`):** `240px` (`lg:w-60`) left column on `--arc-sidebar` housing the theme-switched `ARC Tune` SVG wordmark (`arctune-logo-light.svg` in Light Mode default, `arctune-logo-dark.svg` in Dark Mode), navigation links (`Home`, `Categories`, `Artists`, and `Playlists` -> `/library` expanding user playlists below at `36px–44px` height), and bottom `Settings` button with gear icon opening `ThemePickerModal`. Active links switch to `--arc-nav-active`, `600` weight `--md-sys-color-on-surface` text, and `--md-sys-color-primary` icon.
 - **Mobile Navigation (`<1024px`):** Sticky top compact bar (`--arc-sidebar` at `95%` with `backdrop-blur-md`) pairing brand mark, compact `EN`/`ID` toggle, and `Settings` gear button, plus a fixed 4-column bottom bar (`Home`, `Categories`, `Artists`, `Library`) with active `--arc-nav-active` pill indicators.
 
 ### Signature Components

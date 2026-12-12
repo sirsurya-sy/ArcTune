@@ -22,11 +22,11 @@ test.describe('ArcTune real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    // Default English language, Light Mode, black ARC Tune logo, and removed subtitle
+    // Default English language, Light Mode, black ARC Tune SVG logo, and removed subtitle
     await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
     await expect(
-      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-light.png"]').first(),
+      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-light.svg"]').first(),
     ).toBeVisible();
     await expect(page.getByText(/Putar langsung tangga lagu YouTube/i)).toHaveCount(0);
 
@@ -127,7 +127,7 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByRole('button', { name: /Dark Mode/i }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
     await expect(
-      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.png"]').first(),
+      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.svg"]').first(),
     ).toBeVisible();
     const updatedPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
@@ -167,12 +167,12 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByLabel('Or create a new playlist').fill('Roadtrip E2E');
     await page.getByRole('button', { name: 'Create' }).click();
 
-    // Playlist appears in sidebar Playlists drawer with ArcTune A placeholder & Library persists after reload
+    // Playlist appears in sidebar Playlists drawer with light ArcTune A SVG placeholder & Library persists after reload
     const sidebarPlaylistLink = page
       .getByLabel('Main navigation')
       .getByRole('link', { name: 'Roadtrip E2E' });
     await expect(sidebarPlaylistLink).toBeVisible();
-    await expect(sidebarPlaylistLink.locator('[data-cover-state="placeholder"]')).toBeVisible();
+    await expect(sidebarPlaylistLink.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-light.svg"]')).toBeVisible();
 
     await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
     await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible();
@@ -186,7 +186,22 @@ test.describe('ArcTune real-browser verification', () => {
     const roadtripCard = page.locator('article', {
       has: page.getByRole('heading', { name: 'Roadtrip E2E' }),
     });
-    await expect(roadtripCard.locator('[data-cover-state="placeholder"]')).toBeVisible();
+    await expect(roadtripCard.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-light.svg"]')).toBeVisible();
+
+    // Switching to Dark Mode updates both the brand SVG logo and playlist placeholder SVG to white variants
+    await page.getByLabel('Main navigation').getByRole('button', { name: /Open settings/i }).click();
+    await page.getByRole('button', { name: /Dark Mode/i }).click();
+    await expect(
+      roadtripCard.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-dark.svg"]'),
+    ).toBeVisible();
+    await expect(
+      sidebarPlaylistLink.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-dark.svg"]'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: /Light Mode/i }).click();
+    await page.keyboard.press('Escape');
+    await expect(
+      roadtripCard.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-light.svg"]'),
+    ).toBeVisible();
 
     // Upload a real PNG image to replace the placeholder cover and verify persistence across Library, Sidebar, and Detail page
     const oneByOnePng = Buffer.from(

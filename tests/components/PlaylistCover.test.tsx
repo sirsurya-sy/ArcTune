@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '@/context/LanguageContext';
-import { ThemeProvider } from '@/context/ThemeContext';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { CatalogProvider } from '@/context/CatalogContext';
 import { LibraryProvider } from '@/context/LibraryContext';
 import { PlaylistCover } from '@/components/music/PlaylistCover';
@@ -55,12 +55,45 @@ describe('PlaylistCover and updated page headers', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders ArcTune A placeholder by default and falls back to placeholder if custom cover errors', () => {
+  it('renders ArcTune A SVG placeholder matching Light/Dark mode and falls back to placeholder if custom cover errors', () => {
+    function ThemeModeCoverHarness() {
+      const { setMode } = useTheme();
+      return (
+        <div>
+          <button type="button" onClick={() => setMode('dark')}>
+            Switch Dark
+          </button>
+          <button type="button" onClick={() => setMode('light')}>
+            Switch Light
+          </button>
+          <PlaylistCover coverUrl={undefined} name="Night Mix" />
+        </div>
+      );
+    }
+
     const { container } = render(
-      <PlaylistCover coverUrl={undefined} name="Night Mix" />,
+      <ThemeProvider>
+        <ThemeModeCoverHarness />
+      </ThemeProvider>,
     );
-    expect(container.firstChild).toHaveAttribute('data-cover-state', 'placeholder');
-    expect(screen.getByRole('img', { name: 'Night Mix' })).toBeInTheDocument();
+    const placeholderBox = container.querySelector('[data-cover-state="placeholder"]')!;
+    expect(placeholderBox).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Night Mix' })).toHaveAttribute(
+      'src',
+      '/brand/arctune-mark-light.svg',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch Dark' }));
+    expect(screen.getByRole('img', { name: 'Night Mix' })).toHaveAttribute(
+      'src',
+      '/brand/arctune-mark-dark.svg',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch Light' }));
+    expect(screen.getByRole('img', { name: 'Night Mix' })).toHaveAttribute(
+      'src',
+      '/brand/arctune-mark-light.svg',
+    );
 
     const { container: customContainer } = render(
       <PlaylistCover coverUrl="https://example.com/broken.jpg" name="Broken Mix" />,
@@ -69,6 +102,10 @@ describe('PlaylistCover and updated page headers', () => {
     const img = screen.getByRole('img', { name: 'Broken Mix' });
     fireEvent.error(img);
     expect(customContainer.firstChild).toHaveAttribute('data-cover-state', 'placeholder');
+    expect(customContainer.querySelector('img')).toHaveAttribute(
+      'src',
+      '/brand/arctune-mark-light.svg',
+    );
   });
 
   it('omits the three removed subtitle texts on Library, Artists, and Categories pages', async () => {

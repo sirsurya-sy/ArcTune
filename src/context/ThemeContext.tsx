@@ -244,3 +244,8 @@ export function useTheme(): ThemeContextValue {
   }
   return ctx;
 }
+
+/** Optional theme hook for standalone component renders. */
+export function useOptionalTheme(): ThemeContextValue | null {
+  return useContext(ThemeContext);
+}
