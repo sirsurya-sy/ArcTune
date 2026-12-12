@@ -26,6 +26,7 @@ import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
 import { GlobalSearchBar } from '@/components/search/GlobalSearchBar';
 import { SmoothScrollController } from '@/components/motion/SmoothScrollController';
+import { useSearchBarShiftTransition } from '@/components/motion/useSearchBarShiftTransition';
 import { PlaylistCover } from '@/components/music/PlaylistCover';
 
 function ArcTuneLogo({ mode, className }: { mode: 'dark' | 'light'; className: string }) {
@@ -50,7 +51,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
   const mainScrollRef = useRef<HTMLElement>(null);
   const wrapperScrollRef = useRef<HTMLDivElement>(null);
+  const headerRowRef = useRef<HTMLDivElement>(null);
+  const searchSectionRef = useRef<HTMLDivElement>(null);
+  const rightControlsSpacerRef = useRef<HTMLDivElement>(null);
   const isDesktopViewport = useIsDesktopViewport();
+  const { captureBeforeToggle } = useSearchBarShiftTransition({
+    headerRowRef,
+    searchSectionRef,
+    rightControlsSpacerRef,
+    isRightPanelOpen,
+  });
   const shellLayoutValue = useMemo(
     () => ({ isRightPanelOpen }),
     [isRightPanelOpen],
@@ -58,6 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const desktopToolbarPanelOpen = isDesktopViewport ? isRightPanelOpen : isSheetOpen;
   const handleDesktopToolbarPanelToggle = () => {
     if (isDesktopViewport) {
+      captureBeforeToggle();
       setIsRightPanelOpen((prev) => !prev);
     } else {
       setIsSheetOpen((prev) => !prev);
@@ -281,89 +292,111 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
                 <div
-                  className={`flex items-center gap-2.5 max-w-xl mx-auto w-full lg:max-w-none lg:grid lg:items-center lg:gap-3 ${
-                    isRightPanelOpen
-                      ? 'lg:grid-cols-[minmax(8.5rem,1fr)_minmax(0,36rem)_minmax(8.5rem,1fr)] xl:grid-cols-[auto_minmax(0,32rem)_1fr]'
-                      : 'lg:grid-cols-[minmax(8.5rem,1fr)_minmax(0,36rem)_minmax(8.5rem,1fr)]'
-                  }`}
+                  ref={headerRowRef}
+                  data-testid="header-search-row"
+                  className="relative z-30 flex items-center justify-between gap-2.5 max-w-xl mx-auto w-full lg:max-w-none lg:gap-0"
                 >
-                  <Link
-                    href="/liked"
-                    aria-label={t.header.likedSongsAria}
-                    title={t.header.likedSongsAria}
-                    aria-current={pathname === '/liked' ? 'page' : undefined}
-                    className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                      isRightPanelOpen ? 'lg:justify-self-end xl:justify-self-start' : 'lg:justify-self-end'
-                    } ${
-                      pathname === '/liked'
-                        ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
-                        : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                  <div
+                    aria-hidden="true"
+                    className={`hidden lg:block lg:grow lg:shrink lg:basis-0 lg:min-w-[6rem] xl:min-w-0 ${
+                      isRightPanelOpen ? 'xl:hidden' : ''
+                    }`}
+                  />
+
+                  <div
+                    ref={searchSectionRef}
+                    data-testid="header-search-section"
+                    data-search-align={isRightPanelOpen ? 'start' : 'center'}
+                    className={`flex flex-1 min-w-0 items-center gap-2.5 lg:gap-3 lg:grow-0 lg:shrink lg:basis-[39.5rem] lg:max-w-[39.5rem] ${
+                      isRightPanelOpen ? 'xl:basis-[35.5rem] xl:max-w-[35.5rem]' : ''
                     }`}
                   >
-                    <Heart
-                      className={`h-4 w-4 ${pathname === '/liked' ? 'fill-current' : ''}`}
-                      aria-hidden="true"
-                    />
-                  </Link>
-
-                  <GlobalSearchBar className="relative flex-1 min-w-0 lg:w-full" />
-
-                  <div className="hidden lg:flex items-center justify-self-end gap-2 shrink-0">
-                    <div
-                      role="group"
-                      aria-label={t.header.languageLabel}
-                      className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
+                    <Link
+                      href="/liked"
+                      aria-label={t.header.likedSongsAria}
+                      title={t.header.likedSongsAria}
+                      aria-current={pathname === '/liked' ? 'page' : undefined}
+                      className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                        pathname === '/liked'
+                          ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
+                          : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                      }`}
                     >
-                      {(['en', 'id'] as const).map((code) => {
-                        const active = lang === code;
-                        return (
-                          <button
-                            key={code}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => setLang(code)}
-                            className={`m3-spring min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors ${
-                              active
-                                ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                                : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
-                            }`}
-                          >
-                            {code.toUpperCase()}
-                          </button>
-                        );
-                      })}
-                    </div>
+                      <Heart
+                        className={`h-4 w-4 ${pathname === '/liked' ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </Link>
 
-                    {player && (
-                      <button
-                        type="button"
-                        data-testid="desktop-right-panel-toggle"
-                        onClick={handleDesktopToolbarPanelToggle}
-                        aria-label={
-                          desktopToolbarPanelOpen
-                            ? t.header.hideRightPanel
-                            : t.header.showRightPanel
-                        }
-                        title={
-                          desktopToolbarPanelOpen
-                            ? t.header.hideRightPanel
-                            : t.header.showRightPanel
-                        }
-                        aria-expanded={desktopToolbarPanelOpen}
-                        aria-controls="arctune-right-panel"
-                        className={`m3-spring m3-state-layer inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
-                          desktopToolbarPanelOpen
-                            ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)] hover:bg-[var(--arc-nav-active-hover)]'
-                            : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
-                        }`}
+                    <GlobalSearchBar className="relative flex-1 min-w-0" />
+                  </div>
+
+                  <div
+                    ref={rightControlsSpacerRef}
+                    className={`hidden lg:flex lg:grow lg:shrink lg:min-w-fit lg:items-center lg:justify-end ${
+                      isRightPanelOpen ? 'lg:basis-[3.5rem] xl:basis-0' : 'lg:basis-[3.5rem]'
+                    }`}
+                  >
+                    <div
+                      data-testid="header-right-controls"
+                      className="flex items-center gap-2 pl-3 shrink-0"
+                    >
+                      <div
+                        role="group"
+                        aria-label={t.header.languageLabel}
+                        className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
                       >
-                        {desktopToolbarPanelOpen ? (
-                          <PanelRightClose className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </button>
-                    )}
+                        {(['en', 'id'] as const).map((code) => {
+                          const active = lang === code;
+                          return (
+                            <button
+                              key={code}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => setLang(code)}
+                              className={`m3-spring min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors ${
+                                active
+                                  ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                                  : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
+                              }`}
+                            >
+                              {code.toUpperCase()}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {player && (
+                        <button
+                          type="button"
+                          data-testid="desktop-right-panel-toggle"
+                          onClick={handleDesktopToolbarPanelToggle}
+                          aria-label={
+                            desktopToolbarPanelOpen
+                              ? t.header.hideRightPanel
+                              : t.header.showRightPanel
+                          }
+                          title={
+                            desktopToolbarPanelOpen
+                              ? t.header.hideRightPanel
+                              : t.header.showRightPanel
+                          }
+                          aria-expanded={desktopToolbarPanelOpen}
+                          aria-controls="arctune-right-panel"
+                          className={`m3-spring m3-state-layer inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+                            desktopToolbarPanelOpen
+                              ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)] hover:bg-[var(--arc-nav-active-hover)]'
+                              : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                          }`}
+                        >
+                          {desktopToolbarPanelOpen ? (
+                            <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 

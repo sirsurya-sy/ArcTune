@@ -259,14 +259,17 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
     expect(playerConstructCount).toBe(1);
 
     const toggleBtn = screen.getByTestId('desktop-right-panel-toggle');
+    const searchSection = screen.getByTestId('header-search-section');
     const panel = document.getElementById('arctune-right-panel');
     expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    expect(searchSection).toHaveAttribute('data-search-align', 'center');
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
     expect(toggleBtn).toHaveAttribute('title', 'Show Now Playing panel');
 
     // Expand panel while music plays
     fireEvent.click(toggleBtn);
     expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+    expect(searchSection).toHaveAttribute('data-search-align', 'start');
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
     expect(toggleBtn).toHaveAttribute('title', 'Hide Now Playing panel');
 
@@ -284,6 +287,7 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
     // Collapse panel cleanly again without tearing down player
     fireEvent.click(toggleBtn);
     expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    expect(searchSection).toHaveAttribute('data-search-align', 'center');
     expect(screen.getByTestId('playing-state')).toHaveTextContent('playing');
     expect(destroySpy).not.toHaveBeenCalled();
     expect(playerConstructCount).toBe(1);

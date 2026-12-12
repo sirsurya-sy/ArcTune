@@ -155,13 +155,21 @@ test.describe('ArcTune real-browser verification', () => {
     await firstPlayBtn.click();
     await page.getByTestId('desktop-right-panel-toggle').click();
     await expect(page.locator('#arctune-right-panel')).toHaveAttribute('data-panel-state', 'expanded');
-    const mainOpenBox = await page.locator('main').boundingBox();
+    await expect
+      .poll(
+        async () => {
+          const mainOpenBox = await page.locator('main').boundingBox();
+          const likedOpenBox = await page.getByRole('link', { name: 'Liked songs' }).boundingBox();
+          if (!mainOpenBox || !likedOpenBox) return 999;
+          return likedOpenBox.x - mainOpenBox.x;
+        },
+        { timeout: 2000 },
+      )
+      .toBeLessThan(40);
     const likedOpenBox = await page.getByRole('link', { name: 'Liked songs' }).boundingBox();
     const searchOpenBox = await page.locator('form[role="search"]').boundingBox();
-    expect(mainOpenBox).not.toBeNull();
     expect(likedOpenBox).not.toBeNull();
     expect(searchOpenBox).not.toBeNull();
-    expect(likedOpenBox!.x - mainOpenBox!.x).toBeLessThan(40);
     expect(likedOpenBox!.x + likedOpenBox!.width).toBeLessThanOrEqual(searchOpenBox!.x);
 
     // Adding a track to queue displays the PlayerBar toast centered horizontally
@@ -862,5 +870,145 @@ test.describe('ArcTune real-browser verification', () => {
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(mobileOverflow).toBe(false);
+  });
+
+  test('desktop search bar section smoothly glides between centered and left-aligned layout without overlap, handles interruption, and respects reduced motion', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 860 });
+    await page.goto('/');
+
+    const mainEl = page.locator('main');
+    const headerRow = page.getByTestId('header-search-row');
+    const searchSection = page.getByTestId('header-search-section');
+    const searchForm = page.getByRole('search');
+    const rightControls = page.getByTestId('header-right-controls');
+    const toggle = page.getByTestId('desktop-right-panel-toggle');
+    const panel = page.locator('#arctune-right-panel');
+
+    await expect(searchSection).toBeVisible();
+    await expect(searchSection).toHaveAttribute('data-search-align', 'center');
+
+    // Verify centered placement of search form relative to main content when panel is collapsed
+    const initialMainBox = await mainEl.boundingBox();
+    const initialSearchFormBox = await searchForm.boundingBox();
+    const initialSearchBox = await searchSection.boundingBox();
+    expect(initialMainBox).not.toBeNull();
+    expect(initialSearchFormBox).not.toBeNull();
+    expect(initialSearchBox).not.toBeNull();
+    expect(
+      Math.abs(
+        initialSearchFormBox!.x +
+          initialSearchFormBox!.width / 2 -
+          (initialMainBox!.x + initialMainBox!.width / 2),
+      ),
+    ).toBeLessThan(6);
+
+    // Sample multi-frame animation on Open (center -> left) and verify zero collision with right controls
+    const sampleFrames = () =>
+      page.evaluate(
+        () =>
+          new Promise<Array<{ left: number; right: number; controlsLeft: number; animCount: number }>>(
+            (resolve) => {
+              const searchEl = document.querySelector('[data-testid="header-search-section"]')!;
+              const controlsEl = document.querySelector('[data-testid="header-right-controls"]')!;
+              const samples: Array<{
+                left: number;
+                right: number;
+                controlsLeft: number;
+                animCount: number;
+              }> = [];
+              const start = performance.now();
+              const tick = () => {
+                const sRect = searchEl.getBoundingClientRect();
+                const cRect = controlsEl.getBoundingClientRect();
+                samples.push({
+                  left: sRect.left,
+                  right: sRect.right,
+                  controlsLeft: cRect.left,
+                  animCount: searchEl.getAnimations().length,
+                });
+                if (performance.now() - start < 360) {
+                  requestAnimationFrame(tick);
+                } else {
+                  resolve(samples);
+                }
+              };
+              requestAnimationFrame(tick);
+            },
+          ),
+      );
+
+    const openFramesPromise = sampleFrames();
+    await toggle.click();
+    const openFrames = await openFramesPromise;
+
+    await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
+    await expect(searchSection).toHaveAttribute('data-search-align', 'start');
+
+    const expandedRowBox = await headerRow.boundingBox();
+    const expandedSearchBox = await searchSection.boundingBox();
+    expect(Math.abs(expandedSearchBox!.x - expandedRowBox!.x)).toBeLessThan(2);
+
+    const openMidFrames = openFrames.filter(
+      (f) => f.left > expandedSearchBox!.x + 8 && f.left < initialSearchBox!.x - 8,
+    );
+    expect(openMidFrames.length).toBeGreaterThanOrEqual(2);
+    expect(openFrames.some((f) => f.animCount > 0)).toBe(true);
+    for (const frame of openFrames) {
+      expect(frame.right).toBeLessThanOrEqual(frame.controlsLeft);
+    }
+
+    // Sample multi-frame animation on Close (left -> center)
+    const closeFramesPromise = sampleFrames();
+    await toggle.click();
+    const closeFrames = await closeFramesPromise;
+
+    await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    await expect(searchSection).toHaveAttribute('data-search-align', 'center');
+
+    const closeMidFrames = closeFrames.filter(
+      (f) => f.left > expandedSearchBox!.x + 8 && f.left < initialSearchBox!.x - 8,
+    );
+    expect(closeMidFrames.length).toBeGreaterThanOrEqual(2);
+    for (const frame of closeFrames) {
+      expect(frame.right).toBeLessThanOrEqual(frame.controlsLeft);
+    }
+
+    // Verify 1280x800 tight desktop breakpoint maintains clearance & supports interrupted rapid toggle
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(100);
+    const tightFramesPromise = sampleFrames();
+    await toggle.click();
+    await page.waitForTimeout(90);
+    await toggle.click();
+    const tightFrames = await tightFramesPromise;
+    await expect(panel).toHaveAttribute('data-panel-state', 'collapsed');
+    await expect(searchSection).toHaveAttribute('data-search-align', 'center');
+    for (const frame of tightFrames) {
+      expect(frame.right).toBeLessThanOrEqual(frame.controlsLeft);
+    }
+    await expect
+      .poll(
+        async () => {
+          const tightFinalMain = await mainEl.boundingBox();
+          const tightFinalForm = await searchForm.boundingBox();
+          return Math.abs(
+            tightFinalForm!.x +
+              tightFinalForm!.width / 2 -
+              (tightFinalMain!.x + tightFinalMain!.width / 2),
+          );
+        },
+        { timeout: 1500 },
+      )
+      .toBeLessThan(6);
+
+    // Reduced motion skips WAAPI glide cleanly
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toggle.click();
+    await expect(searchSection).toHaveAttribute('data-search-align', 'start');
+    const reducedAnims = await searchSection.evaluate((el) => el.getAnimations().length);
+    expect(reducedAnims).toBe(0);
+    await expect(rightControls).toBeVisible();
   });
 });
