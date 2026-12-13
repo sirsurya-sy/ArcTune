@@ -19,7 +19,7 @@ const WAVELENGTH_PX = 28;
 const SPLIT_GAP_PX = 6;
 const WAVE_PHASE_SPEED = 3.2; // rad/s
 
-function buildWavePath(
+export function buildWavePath(
   startX: number,
   endX: number,
   amplitude: number,
@@ -33,12 +33,13 @@ function buildWavePath(
   const points: string[] = [];
   const step = 2;
   for (let x = startX; x <= endX; x += step) {
-    const angle = ((x - startX) / WAVELENGTH_PX) * Math.PI * 2 - phase;
+    // Adding phase moves wave crests smoothly right-to-left behind the playback head.
+    const angle = ((x - startX) / WAVELENGTH_PX) * Math.PI * 2 + phase;
     const y = CENTER_Y + amplitude * Math.sin(angle);
     points.push(`${x === startX ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(2)}`);
   }
 
-  const lastAngle = ((endX - startX) / WAVELENGTH_PX) * Math.PI * 2 - phase;
+  const lastAngle = ((endX - startX) / WAVELENGTH_PX) * Math.PI * 2 + phase;
   const lastY = CENTER_Y + amplitude * Math.sin(lastAngle);
   points.push(`L ${endX.toFixed(1)} ${lastY.toFixed(2)}`);
   return points.join(' ');
