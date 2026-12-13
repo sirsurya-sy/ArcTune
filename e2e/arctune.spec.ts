@@ -150,12 +150,37 @@ test.describe('ArcTune real-browser verification', () => {
     );
     expect(desktopOverflow).toBe(false);
 
-    // Language toggle switches EN <-> ID live with spring sliding pill active
+    // Language toggle switches EN <-> ID live with Video-2 hold-to-lift Liquid Glass drag & click
     const langGroup = page.getByRole('group', { name: /Website language/i });
+    await langGroup.scrollIntoViewIfNeeded();
     const pillBefore = await langGroup.locator('[data-glisse-pill="true"]').boundingBox();
     expect(pillBefore).not.toBeNull();
     expect(pillBefore!.width).toBeGreaterThan(24);
-    await langGroup.getByRole('button', { name: 'ID' }).click();
+
+    const enToggleBox = await langGroup.getByRole('button', { name: 'EN' }).boundingBox();
+    const idToggleBox = await langGroup.getByRole('button', { name: 'ID' }).boundingBox();
+    expect(enToggleBox).not.toBeNull();
+    expect(idToggleBox).not.toBeNull();
+
+    await page.mouse.move(
+      enToggleBox!.x + enToggleBox!.width / 2,
+      enToggleBox!.y + enToggleBox!.height / 2,
+    );
+    await page.mouse.down();
+    await expect(langGroup).toHaveAttribute('data-lifted', 'true');
+    const lensGlass = await langGroup
+      .locator('[data-glisse-pill="true"]')
+      .evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(lensGlass).toContain('blur(');
+
+    await page.mouse.move(
+      idToggleBox!.x + idToggleBox!.width / 2,
+      idToggleBox!.y + idToggleBox!.height / 2,
+      { steps: 8 },
+    );
+    await expect(langGroup.getByRole('button', { name: 'ID' })).toHaveAttribute('data-glisse-over', 'true');
+    await page.mouse.up();
+
     await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
     await expect(async () => {
       const pillAfter = await page
@@ -238,9 +263,36 @@ test.describe('ArcTune real-browser verification', () => {
     expect(box!.width).toBeGreaterThanOrEqual(200);
     expect(box!.height).toBeGreaterThanOrEqual(200);
 
-    // Navigate to Categories & Artists pages cleanly and verify removed subtitles stay absent
-    await page.getByRole('link', { name: 'Categories' }).first().click();
+    // Navigate to Categories via Video-1 vertical Liquid Glass tab-bar drag (Home -> Categories) and to Artists via click
+    const sidebarNavGroup = navMenu.locator('[data-glisse-orientation="vertical"]');
+    const sidebarPillBefore = await sidebarNavGroup.locator('[data-glisse-pill="true"]').boundingBox();
+    const homeLinkBox = await sidebarNavGroup.getByRole('link', { name: 'Home' }).boundingBox();
+    const categoriesLink = sidebarNavGroup.getByRole('link', { name: 'Categories' });
+    const categoriesLinkBox = await categoriesLink.boundingBox();
+    expect(sidebarPillBefore).not.toBeNull();
+    expect(homeLinkBox).not.toBeNull();
+    expect(categoriesLinkBox).not.toBeNull();
+
+    await page.mouse.move(homeLinkBox!.x + homeLinkBox!.width / 2, homeLinkBox!.y + homeLinkBox!.height / 2);
+    await page.mouse.down();
+    await expect(sidebarNavGroup).toHaveAttribute('data-lifted', 'true');
+    const sidebarLensGlass = await sidebarNavGroup
+      .locator('[data-glisse-pill="true"]')
+      .evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(sidebarLensGlass).toContain('blur(');
+    await page.mouse.move(
+      categoriesLinkBox!.x + categoriesLinkBox!.width / 2,
+      categoriesLinkBox!.y + categoriesLinkBox!.height / 2,
+      { steps: 8 },
+    );
+    await expect(categoriesLink).toHaveAttribute('data-glisse-over', 'true');
+    await page.mouse.up();
     await expect(page.getByRole('heading', { name: /Music Categories/i })).toBeVisible();
+    await expect(async () => {
+      const sidebarPillAfter = await sidebarNavGroup.locator('[data-glisse-pill="true"]').boundingBox();
+      expect(sidebarPillAfter).not.toBeNull();
+      expect(sidebarPillAfter!.y).toBeGreaterThan(sidebarPillBefore!.y + 30);
+    }).toPass({ timeout: 2000 });
     await expect(
       page.getByText(/Pick a category to filter tracks or start a continuous listening queue\./i),
     ).toHaveCount(0);

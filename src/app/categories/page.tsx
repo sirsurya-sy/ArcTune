@@ -58,6 +58,7 @@ export default function CategoriesPage() {
 
         <SlidingSegmentedGroup
           activeKey={selectedCategory}
+          orientation="grid"
           role="group"
           ariaLabel={t.home.filterGroupLabel}
           className="flex flex-wrap gap-2"

@@ -108,4 +108,70 @@ describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController'
 
     unmount();
   });
+
+  it('supports Video 1 vertical & Video 2 horizontal hold-to-lift and drag switching without losing click fallback', () => {
+    const onSelect = vi.fn();
+    const { container } = render(
+      <SlidingSegmentedGroup activeKey="en" orientation="horizontal" ariaLabel="Lang drag">
+        <button type="button" data-segment-id="en" aria-pressed="true" onClick={() => onSelect('en')}>
+          EN
+        </button>
+        <button type="button" data-segment-id="id" aria-pressed="false" onClick={() => onSelect('id')}>
+          ID
+        </button>
+      </SlidingSegmentedGroup>,
+    );
+
+    const group = container.firstElementChild as HTMLElement;
+    const enBtn = screen.getByRole('button', { name: 'EN' });
+    const idBtn = screen.getByRole('button', { name: 'ID' });
+
+    vi.spyOn(group, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 120,
+      bottom: 40,
+      width: 120,
+      height: 40,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(enBtn, 'getBoundingClientRect').mockReturnValue({
+      x: 4,
+      y: 4,
+      left: 4,
+      top: 4,
+      right: 60,
+      bottom: 36,
+      width: 56,
+      height: 32,
+      toJSON: () => ({}),
+    });
+    vi.spyOn(idBtn, 'getBoundingClientRect').mockReturnValue({
+      x: 60,
+      y: 4,
+      left: 60,
+      top: 4,
+      right: 116,
+      bottom: 36,
+      width: 56,
+      height: 32,
+      toJSON: () => ({}),
+    });
+
+    // Drag horizontally from EN -> ID
+    fireEvent.pointerDown(enBtn, { isPrimary: true, button: 0, pointerId: 3, clientX: 25, clientY: 20 });
+    expect(enBtn).toHaveAttribute('data-glisse-over', 'true');
+
+    act(() => {
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 3, clientX: 85, clientY: 20 }));
+    });
+    expect(idBtn).toHaveAttribute('data-glisse-over', 'true');
+
+    act(() => {
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, clientX: 85, clientY: 20 }));
+    });
+    expect(onSelect).toHaveBeenCalledWith('id');
+  });
 });

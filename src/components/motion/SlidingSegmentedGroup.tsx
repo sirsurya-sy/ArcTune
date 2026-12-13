@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -9,9 +10,14 @@ import {
 } from 'react';
 import { createSpring, prefersReducedMotion, type SpringHandle } from '@/lib/motion/glisseSpring';
 
+export type SegmentOrientation = 'horizontal' | 'vertical' | 'grid';
+export type SegmentVariant = 'segmented' | 'tab-bar';
+
 interface SlidingSegmentedGroupProps {
   activeKey: string;
-  role?: 'group' | 'radiogroup';
+  orientation?: SegmentOrientation;
+  variant?: SegmentVariant;
+  role?: 'group' | 'radiogroup' | 'none';
   ariaLabel?: string;
   className?: string;
   pillClassName?: string;
@@ -19,12 +25,77 @@ interface SlidingSegmentedGroupProps {
   children: ReactNode;
 }
 
+interface SlotBox {
+  el: HTMLElement;
+  key: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  cx: number;
+  cy: number;
+}
+
+const REST_SLIDE: readonly [number, number] = [1024, 58.9];
+const REST_LIFT: readonly [number, number] = [676, 47.8];
+const DRAG_SLIDE: readonly [number, number] = [2500, 94];
+const DRAG_LIFT: readonly [number, number] = [576, 44.2];
+
+function clamp(val: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, val));
+}
+
+function rubberband(overshoot: number, span = 48): number {
+  return (overshoot * span * 0.35) / (span + 0.35 * Math.abs(overshoot));
+}
+
+function measureSlotBoxes(container: HTMLElement): SlotBox[] {
+  const containerRect = container.getBoundingClientRect();
+  const scaleX = container.offsetWidth && containerRect.width ? containerRect.width / container.offsetWidth : 1;
+  const scaleY = container.offsetHeight && containerRect.height ? containerRect.height / container.offsetHeight : 1;
+
+  return [...container.querySelectorAll<HTMLElement>('[data-segment-id]')].map((el) => {
+    const r = el.getBoundingClientRect();
+    const x = (r.left - containerRect.left) / scaleX;
+    const y = (r.top - containerRect.top) / scaleY;
+    const w = r.width / scaleX;
+    const h = r.height / scaleY;
+    return {
+      el,
+      key: el.dataset.segmentId ?? '',
+      x,
+      y,
+      w,
+      h,
+      cx: x + w / 2,
+      cy: y + h / 2,
+    };
+  });
+}
+
+function findClosestSlot(slots: readonly SlotBox[], targetCx: number, targetCy: number): SlotBox | null {
+  let best: SlotBox | null = null;
+  let bestDistSq = Infinity;
+  for (const slot of slots) {
+    const dx = slot.cx - targetCx;
+    const dy = slot.cy - targetCy;
+    const dSq = dx * dx + dy * dy;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      best = slot;
+    }
+  }
+  return best;
+}
+
 /**
- * Glisse-inspired segmented group featuring a spring-animated indicator pill that glides smoothly
- * across active items with subtle tactile lift and instant settling on initial paint or reduced motion.
+ * Glisse-inspired spring indicator group supporting click pulse, hold-to-lift Liquid Glass lens,
+ * and smooth pointer/touch drag switching across horizontal, vertical, and wrapped tab/switch tracks.
  */
 export function SlidingSegmentedGroup({
   activeKey,
+  orientation = 'horizontal',
+  variant = 'segmented',
   role = 'group',
   ariaLabel,
   className = '',
@@ -41,38 +112,72 @@ export function SlidingSegmentedGroup({
     h: SpringHandle;
     lift: SpringHandle;
   } | null>(null);
-  const coordsRef = useRef({ x: 0, y: 0, w: 0, h: 0, lift: 1 });
+  const coordsRef = useRef({ x: 0, y: 0, w: 0, h: 0, lift: 0 });
   const prevKeyRef = useRef<string | null>(null);
+  const gestureActiveRef = useRef(false);
+  const pulseTimerRef = useRef<number | null>(null);
+  const activeKeyRef = useRef(activeKey);
+  const orientationRef = useRef(orientation);
+  const variantRef = useRef(variant);
+
   const [pillReady, setPillReady] = useState(false);
+
+  useEffect(() => {
+    activeKeyRef.current = activeKey;
+  }, [activeKey]);
+
+  useEffect(() => {
+    orientationRef.current = orientation;
+  }, [orientation]);
+
+  useEffect(() => {
+    variantRef.current = variant;
+  }, [variant]);
 
   useLayoutEffect(() => {
     const paintPill = () => {
       const pill = pillRef.current;
-      if (!pill) return;
+      const container = containerRef.current;
+      if (!pill || !container) return;
+
       const { x, y, w, h, lift } = coordsRef.current;
+      const safeW = Math.max(1, w);
+      const safeH = Math.max(1, h);
+
+      const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 12 : 20) : 14;
+      const growY = variantRef.current === 'tab-bar' ? 14 : 10;
+      const sx = 1 + (growX / safeW) * lift;
+      const sy = 1 + (growY / safeH) * lift;
+
       pill.style.width = `${w.toFixed(1)}px`;
       pill.style.height = `${h.toFixed(1)}px`;
-      pill.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${lift.toFixed(4)})`;
+      pill.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+
+      if (lift > 0.06) {
+        container.dataset.lifted = 'true';
+      } else {
+        delete container.dataset.lifted;
+      }
     };
 
     const springs = {
-      x: createSpring(0, 620, 42, (v) => {
+      x: createSpring(0, REST_SLIDE[0], REST_SLIDE[1], (v) => {
         coordsRef.current.x = v;
         paintPill();
       }),
-      y: createSpring(0, 620, 42, (v) => {
+      y: createSpring(0, REST_SLIDE[0], REST_SLIDE[1], (v) => {
         coordsRef.current.y = v;
         paintPill();
       }),
-      w: createSpring(0, 620, 42, (v) => {
+      w: createSpring(0, REST_SLIDE[0], REST_SLIDE[1], (v) => {
         coordsRef.current.w = v;
         paintPill();
       }),
-      h: createSpring(0, 620, 42, (v) => {
+      h: createSpring(0, REST_SLIDE[0], REST_SLIDE[1], (v) => {
         coordsRef.current.h = v;
         paintPill();
       }),
-      lift: createSpring(1, 520, 28, (v) => {
+      lift: createSpring(0, REST_LIFT[0], REST_LIFT[1], (v) => {
         coordsRef.current.lift = v;
         paintPill();
       }),
@@ -80,6 +185,9 @@ export function SlidingSegmentedGroup({
     springsRef.current = springs;
 
     return () => {
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
       Object.values(springs).forEach((s) => s.stop());
       springsRef.current = null;
     };
@@ -88,70 +196,401 @@ export function SlidingSegmentedGroup({
   useLayoutEffect(() => {
     const container = containerRef.current;
     const springs = springsRef.current;
-    if (!container || !springs) return;
+    if (!container || !springs || gestureActiveRef.current) return;
 
-    const measureAndMove = (forceInstant: boolean) => {
-      const escapedKey =
-        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-          ? CSS.escape(activeKey)
-          : activeKey.replace(/"/g, '\\"');
-      const target = container.querySelector<HTMLElement>(`[data-segment-id="${escapedKey}"]`);
-      if (!target) {
+    const measureAndSettle = (forceInstant: boolean) => {
+      const slots = measureSlotBoxes(container);
+      const target = slots.find((slot) => slot.key === activeKey);
+      if (!target || target.w <= 0 || target.h <= 0) {
+        prevKeyRef.current = null;
         setPillReady(false);
         return;
       }
 
-      const nextW = target.offsetWidth;
-      const nextH = target.offsetHeight;
-      if (nextW <= 0 || nextH <= 0) {
-        setPillReady(false);
-        return;
-      }
-
-      const nextX = target.offsetLeft;
-      const nextY = target.offsetTop;
-      const instant =
-        forceInstant || prevKeyRef.current === null || prefersReducedMotion();
+      const keyChanged = prevKeyRef.current !== null && prevKeyRef.current !== activeKey;
+      const instant = forceInstant || prevKeyRef.current === null || prefersReducedMotion();
 
       prevKeyRef.current = activeKey;
       setPillReady(true);
 
-      springs.x.set(nextX, instant);
-      springs.y.set(nextY, instant);
-      springs.w.set(nextW, instant);
-      springs.h.set(nextH, instant);
+      springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.y.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.w.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.h.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.lift.tune(REST_LIFT[0], REST_LIFT[1]);
 
-      if (!instant) {
-        springs.lift.set(1.03, false, 0.25);
-        window.setTimeout(() => {
-          springsRef.current?.lift.set(1);
-        }, 70);
-      } else {
-        springs.lift.set(1, true);
+      springs.x.set(target.x, instant);
+      springs.y.set(target.y, instant);
+      springs.w.set(target.w, instant);
+      springs.h.set(target.h, instant);
+
+      if (keyChanged && !instant) {
+        if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+        springs.lift.set(0.85, false);
+        pulseTimerRef.current = window.setTimeout(() => {
+          pulseTimerRef.current = null;
+          if (!gestureActiveRef.current) {
+            springsRef.current?.lift.tune(REST_LIFT[0], REST_LIFT[1]);
+            springsRef.current?.lift.set(0);
+          }
+        }, 90);
+      } else if (instant) {
+        springs.lift.set(0, true);
       }
     };
 
-    measureAndMove(false);
+    measureAndSettle(false);
 
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => measureAndMove(true));
+    const observer = new ResizeObserver(() => {
+      if (!gestureActiveRef.current) measureAndSettle(true);
+    });
     observer.observe(container);
     return () => observer.disconnect();
   }, [activeKey]);
 
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let gesture: {
+      pointerId: number;
+      startClientX: number;
+      startClientY: number;
+      originSlot: SlotBox;
+      slots: SlotBox[];
+      minX: number;
+      maxX: number;
+      minY: number;
+      maxY: number;
+      scaleX: number;
+      scaleY: number;
+      containerLeft: number;
+      containerTop: number;
+      moved: boolean;
+      currentOver: SlotBox;
+    } | null = null;
+
+    let suppressNextClickTarget: HTMLElement | null = null;
+    let suppressClearTimer = 0;
+
+    const clearHoverMarks = () => {
+      container.querySelectorAll<HTMLElement>('[data-glisse-over]').forEach((node) => {
+        delete node.dataset.glisseOver;
+      });
+    };
+
+    const setOverSlot = (slot: SlotBox | null) => {
+      clearHoverMarks();
+      if (slot) {
+        slot.el.dataset.glisseOver = 'true';
+      }
+    };
+
+    const settleToCurrentActive = (instant = false) => {
+      const springs = springsRef.current;
+      if (!springs) return;
+      const slots = measureSlotBoxes(container);
+      const target = slots.find((s) => s.key === activeKeyRef.current);
+      clearHoverMarks();
+      springs.lift.tune(REST_LIFT[0], REST_LIFT[1]);
+      springs.lift.set(0, instant);
+      if (target) {
+        springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
+        springs.y.tune(REST_SLIDE[0], REST_SLIDE[1]);
+        springs.w.tune(REST_SLIDE[0], REST_SLIDE[1]);
+        springs.h.tune(REST_SLIDE[0], REST_SLIDE[1]);
+        springs.x.set(target.x, instant);
+        springs.y.set(target.y, instant);
+        springs.w.set(target.w, instant);
+        springs.h.set(target.h, instant);
+      }
+    };
+
+    const updateLensLight = (clientX: number) => {
+      const pill = pillRef.current;
+      if (!pill || !gesture) return;
+      const lensLeftScreen = gesture.containerLeft + coordsRef.current.x * gesture.scaleX;
+      const lensW = Math.max(1, coordsRef.current.w * gesture.scaleX);
+      const pct = clamp(((clientX - lensLeftScreen) / lensW) * 100, 5, 95);
+      pill.style.setProperty('--glisse-pill-x', `${pct.toFixed(1)}%`);
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0 || gesture || prefersReducedMotion()) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      suppressNextClickTarget = null;
+      window.clearTimeout(suppressClearTimer);
+
+      const targetEl = event.target as HTMLElement | null;
+      if (!targetEl || targetEl.closest('[data-glisse-ignore="true"]')) return;
+
+      const segEl = targetEl.closest<HTMLElement>('[data-segment-id]');
+      if (!segEl || !container.contains(segEl) || segEl.matches(':disabled, [aria-disabled="true"]')) {
+        return;
+      }
+
+      const springs = springsRef.current;
+      if (!springs) return;
+
+      const slots = measureSlotBoxes(container);
+      const originSlot = slots.find((s) => s.el === segEl);
+      if (!originSlot || originSlot.w <= 0 || originSlot.h <= 0) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const scaleX = container.offsetWidth && containerRect.width ? containerRect.width / container.offsetWidth : 1;
+      const scaleY = container.offsetHeight && containerRect.height ? containerRect.height / container.offsetHeight : 1;
+
+      const minX = Math.min(...slots.map((s) => s.x));
+      const maxX = Math.max(...slots.map((s) => s.x));
+      const minY = Math.min(...slots.map((s) => s.y));
+      const maxY = Math.max(...slots.map((s) => s.y));
+
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+        pulseTimerRef.current = null;
+      }
+
+      gestureActiveRef.current = true;
+      setPillReady(true);
+
+      const startOnActive = originSlot.key === activeKeyRef.current;
+      gesture = {
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        originSlot,
+        slots,
+        minX,
+        maxX,
+        minY,
+        maxY,
+        scaleX,
+        scaleY,
+        containerLeft: containerRect.left,
+        containerTop: containerRect.top,
+        moved: false,
+        currentOver: originSlot,
+      };
+
+      setOverSlot(originSlot);
+      updateLensLight(event.clientX);
+
+      // Hold lifts immediately into the clear optical Liquid Glass lens.
+      springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.y.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.w.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.h.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      springs.lift.tune(DRAG_LIFT[0], DRAG_LIFT[1]);
+
+      if (!startOnActive && prevKeyRef.current === null) {
+        springs.x.set(originSlot.x, true);
+        springs.y.set(originSlot.y, true);
+        springs.w.set(originSlot.w, true);
+        springs.h.set(originSlot.h, true);
+        prevKeyRef.current = originSlot.key;
+      } else {
+        springs.x.set(originSlot.x);
+        springs.y.set(originSlot.y);
+        springs.w.set(originSlot.w);
+        springs.h.set(originSlot.h);
+      }
+      springs.lift.set(1);
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerEnd);
+      window.addEventListener('pointercancel', onPointerEnd);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      const springs = springsRef.current;
+      if (!springs) return;
+
+      const rawDx = (event.clientX - gesture.startClientX) / gesture.scaleX;
+      const rawDy = (event.clientY - gesture.startClientY) / gesture.scaleY;
+      if (!gesture.moved && Math.hypot(rawDx, rawDy) > 5) {
+        gesture.moved = true;
+        try {
+          container.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore pointer capture rejection on detached controls.
+        }
+      }
+
+      if (!gesture.moved) {
+        updateLensLight(event.clientX);
+        return;
+      }
+
+      const orient = orientationRef.current;
+      let nextX = gesture.originSlot.x;
+      let nextY = gesture.originSlot.y;
+
+      if (orient !== 'vertical') {
+        const rawX = gesture.originSlot.x + rawDx;
+        if (rawX < gesture.minX) nextX = gesture.minX + rubberband(rawX - gesture.minX);
+        else if (rawX > gesture.maxX) nextX = gesture.maxX + rubberband(rawX - gesture.maxX);
+        else nextX = rawX;
+      }
+
+      if (orient !== 'horizontal') {
+        const rawY = gesture.originSlot.y + rawDy;
+        if (rawY < gesture.minY) nextY = gesture.minY + rubberband(rawY - gesture.minY);
+        else if (rawY > gesture.maxY) nextY = gesture.maxY + rubberband(rawY - gesture.maxY);
+        else nextY = rawY;
+      }
+
+      const curW = coordsRef.current.w || gesture.originSlot.w;
+      const curH = coordsRef.current.h || gesture.originSlot.h;
+      const closest = findClosestSlot(gesture.slots, nextX + curW / 2, nextY + curH / 2);
+
+      if (closest) {
+        gesture.currentOver = closest;
+        setOverSlot(closest);
+        springs.w.tune(DRAG_SLIDE[0], DRAG_SLIDE[1]);
+        springs.h.tune(DRAG_SLIDE[0], DRAG_SLIDE[1]);
+        springs.w.set(closest.w);
+        springs.h.set(closest.h);
+      }
+
+      springs.x.tune(DRAG_SLIDE[0], DRAG_SLIDE[1]);
+      springs.y.tune(DRAG_SLIDE[0], DRAG_SLIDE[1]);
+      springs.x.set(nextX);
+      springs.y.set(nextY);
+      updateLensLight(event.clientX);
+    };
+
+    const onPointerEnd = (event: PointerEvent) => {
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+
+      const current = gesture;
+      gesture = null;
+      gestureActiveRef.current = false;
+
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+
+      try {
+        if (container.hasPointerCapture(current.pointerId)) {
+          container.releasePointerCapture(current.pointerId);
+        }
+      } catch {
+        // Ignore capture release errors.
+      }
+
+      const releasedOver = current.currentOver;
+      const didDrag = current.moved;
+
+      if (event.type === 'pointerup' && didDrag && releasedOver) {
+        // Suppress only the trailing native click from this pointer gesture before yielding to the next task.
+        suppressNextClickTarget = current.originSlot.el;
+        window.clearTimeout(suppressClearTimer);
+        suppressClearTimer = window.setTimeout(() => {
+          suppressNextClickTarget = null;
+        }, 0);
+
+        clearHoverMarks();
+        // Snap spring directly toward released selection before Next/React updates state.
+        const springs = springsRef.current;
+        if (springs) {
+          springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
+          springs.y.tune(REST_SLIDE[0], REST_SLIDE[1]);
+          springs.w.tune(REST_SLIDE[0], REST_SLIDE[1]);
+          springs.h.tune(REST_SLIDE[0], REST_SLIDE[1]);
+          springs.lift.tune(REST_LIFT[0], REST_LIFT[1]);
+          springs.x.set(releasedOver.x);
+          springs.y.set(releasedOver.y);
+          springs.w.set(releasedOver.w);
+          springs.h.set(releasedOver.h);
+          springs.lift.set(0);
+        }
+
+        if (releasedOver.key !== activeKeyRef.current) {
+          prevKeyRef.current = releasedOver.key;
+          releasedOver.el.click();
+        }
+        return;
+      }
+
+      // Non-drag tap: browser click fires cleanly; schedule lift settle after potential route/state change.
+      if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+      pulseTimerRef.current = window.setTimeout(() => {
+        pulseTimerRef.current = null;
+        if (!gestureActiveRef.current) {
+          settleToCurrentActive(false);
+        }
+      }, 45);
+    };
+
+    const onCaptureClick = (event: MouseEvent) => {
+      if (!event.isTrusted || !suppressNextClickTarget) return;
+      const clicked = (event.target as Element | null)?.closest<HTMLElement>('[data-segment-id]');
+      if (clicked && clicked === suppressNextClickTarget) {
+        suppressNextClickTarget = null;
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    const onDragStart = (event: DragEvent) => {
+      if ((event.target as Element | null)?.closest('[data-segment-id]')) {
+        event.preventDefault();
+      }
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (gesture?.moved && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+
+    const onWindowBlur = () => {
+      if (!gesture) return;
+      gesture = null;
+      gestureActiveRef.current = false;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+      settleToCurrentActive(true);
+    };
+
+    container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('click', onCaptureClick, true);
+    container.addEventListener('dragstart', onDragStart);
+    container.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('blur', onWindowBlur);
+
+    return () => {
+      container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('click', onCaptureClick, true);
+      container.removeEventListener('dragstart', onDragStart);
+      container.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+      window.removeEventListener('blur', onWindowBlur);
+      window.clearTimeout(suppressClearTimer);
+      clearHoverMarks();
+    };
+  }, []);
+
   return (
     <div
       ref={containerRef}
-      role={role}
+      role={role === 'none' ? undefined : role}
       aria-label={ariaLabel}
       data-glisse-ready={pillReady ? 'true' : 'false'}
-      className={`relative ${className}`}
+      data-glisse-orientation={orientation}
+      className={`relative select-none touch-pan-y ${className}`}
     >
       <span
         ref={pillRef}
         aria-hidden="true"
         data-glisse-pill="true"
-        className={`pointer-events-none absolute left-0 top-0 z-0 transition-opacity duration-150 ${
+        className={`pointer-events-none absolute left-0 top-0 z-0 ${
           pillReady ? 'opacity-100' : 'opacity-0'
         } ${pillClassName}`}
         style={pillStyle}

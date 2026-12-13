@@ -84,6 +84,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const playlists = library?.playlists ?? [];
   const libraryActive = pathname === '/library' || pathname.startsWith('/playlist/');
   const settingsActive = pathname === '/settings';
+  const desktopActiveSegment =
+    pathname === '/'
+      ? '/'
+      : pathname === '/categories' || pathname.startsWith('/categories/')
+        ? '/categories'
+        : pathname === '/artists' || pathname.startsWith('/artists/')
+          ? '/artists'
+          : libraryActive
+            ? '/library'
+            : '';
 
   return (
     <div className="min-h-dvh lg:h-dvh lg:p-4 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
@@ -94,10 +104,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="flex items-center gap-2">
-            <div
+            <SlidingSegmentedGroup
+              activeKey={lang}
               role="group"
-              aria-label={t.header.languageLabel}
+              ariaLabel={t.header.languageLabel}
               className="inline-flex rounded-full p-0.5 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
+              pillClassName="rounded-full bg-[var(--md-sys-color-primary)] shadow-sm"
             >
               {(['en', 'id'] as const).map((code) => {
                 const active = lang === code;
@@ -105,9 +117,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     key={code}
                     type="button"
+                    data-segment-id={code}
                     aria-pressed={active}
                     onClick={() => setLang(code)}
-                    className={`min-h-8 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
+                    className={`relative z-10 min-h-8 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
                       active
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                         : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -117,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </button>
                 );
               })}
-            </div>
+            </SlidingSegmentedGroup>
 
             <Link
               href="/settings"
@@ -171,43 +184,54 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
 
               <nav aria-label={t.nav.mainLabel} className="space-y-1">
-                <ul className="space-y-1">
-                  {primaryNav.map((item) => {
-                    const Icon = item.icon;
-                    const active =
-                      item.href === '/'
-                        ? pathname === '/'
-                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          aria-current={active ? 'page' : undefined}
-                          className={`m3-spring m3-state-layer flex min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
-                            active
-                              ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                              : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
-                          }`}
-                        >
-                          <Icon
-                            className={`h-[18px] w-[18px] shrink-0 ${
-                              active ? 'text-[var(--arc-accent-text)]' : ''
+                <SlidingSegmentedGroup
+                  activeKey={desktopActiveSegment}
+                  orientation="vertical"
+                  variant="tab-bar"
+                  role="none"
+                  className="space-y-1"
+                  pillClassName="rounded-2xl border border-[var(--arc-accent-border)] bg-[var(--arc-nav-active)] [box-shadow:var(--arc-shadow-control)]"
+                >
+                  <ul className="space-y-1">
+                    {primaryNav.map((item) => {
+                      const Icon = item.icon;
+                      const active =
+                        item.href === '/'
+                          ? pathname === '/'
+                          : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            data-segment-id={item.href}
+                            draggable={false}
+                            aria-current={active ? 'page' : undefined}
+                            className={`relative z-10 m3-state-layer flex min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
+                              active
+                                ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                                : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                             }`}
-                            aria-hidden="true"
-                          />
-                          <span>{item.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                          >
+                            <Icon
+                              className={`h-[18px] w-[18px] shrink-0 ${
+                                active ? 'text-[var(--arc-accent-text)]' : ''
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span>{item.label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
 
-                <div>
                   <div className="flex items-center justify-between gap-1">
                     <Link
                       href="/library"
+                      data-segment-id="/library"
+                      draggable={false}
                       aria-current={libraryActive ? 'page' : undefined}
-                      className={`m3-spring m3-state-layer flex flex-1 min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
+                      className={`relative z-10 m3-state-layer flex flex-1 min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
                         libraryActive
                           ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
                           : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
@@ -225,10 +249,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {playlists.length > 0 && (
                       <button
                         type="button"
+                        data-glisse-ignore="true"
                         onClick={() => setPlaylistsExpanded((prev) => !prev)}
                         aria-expanded={playlistsExpanded}
                         aria-label={playlistsExpanded ? t.nav.collapsePlaylists : t.nav.openPlaylists}
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]"
+                        className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]"
                       >
                         {playlistsExpanded ? (
                           <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -238,37 +263,37 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </button>
                     )}
                   </div>
+                </SlidingSegmentedGroup>
 
-                  {playlists.length > 0 && playlistsExpanded && (
-                    <div className="mt-1.5 pl-3 space-y-1">
-                      {playlists.map((pl) => {
-                        const plPath = `/playlist/${encodeURIComponent(pl.id)}`;
-                        const plActive = pathname === plPath;
-                        return (
-                          <Link
-                            key={pl.id}
-                            href={plPath}
-                            aria-current={plActive ? 'page' : undefined}
-                            className={`flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-xs transition-colors ${
-                              plActive
-                                ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                                : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
-                            }`}
-                          >
-                            <PlaylistCover
-                              coverUrl={pl.coverUrl}
-                              name={pl.name}
-                              size="xs"
-                              decorative
-                              className="h-5 w-5 shrink-0 rounded-md border border-[var(--arc-border-subtle)]"
-                            />
-                            <span className="truncate">{pl.name}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                {playlists.length > 0 && playlistsExpanded && (
+                  <div className="mt-1.5 pl-3 space-y-1">
+                    {playlists.map((pl) => {
+                      const plPath = `/playlist/${encodeURIComponent(pl.id)}`;
+                      const plActive = pathname === plPath;
+                      return (
+                        <Link
+                          key={pl.id}
+                          href={plPath}
+                          aria-current={plActive ? 'page' : undefined}
+                          className={`flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-xs transition-colors ${
+                            plActive
+                              ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                              : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
+                          }`}
+                        >
+                          <PlaylistCover
+                            coverUrl={pl.coverUrl}
+                            name={pl.name}
+                            size="xs"
+                            decorative
+                            className="h-5 w-5 shrink-0 rounded-md border border-[var(--arc-border-subtle)]"
+                          />
+                          <span className="truncate">{pl.name}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
               </nav>
             </div>
 
@@ -440,47 +465,50 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label={t.nav.mobileNav}
-        className="lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--arc-border-subtle)] glisse-glass px-1 py-1.5"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[var(--arc-border-subtle)] glisse-glass px-1.5 py-1.5"
       >
-        {[
-          { href: '/', label: t.nav.home, icon: Home },
-          { href: '/categories', label: t.nav.categories, icon: LayoutGrid },
-          { href: '/artists', label: t.nav.artists, icon: Users },
-          { href: '/library', label: t.nav.library, icon: ListMusic },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.href === '/'
-              ? pathname === '/'
-              : pathname === item.href ||
-                pathname.startsWith(`${item.href}/`) ||
-                (item.href === '/library' && pathname.startsWith('/playlist/'));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              className="flex flex-col items-center justify-center gap-1 min-h-12 py-1 text-[11px] font-semibold"
-            >
-              <span
-                className={`m3-spring flex h-8 w-14 items-center justify-center rounded-full ${
+        <SlidingSegmentedGroup
+          activeKey={desktopActiveSegment}
+          variant="tab-bar"
+          role="none"
+          className="grid grid-cols-4 gap-1"
+          pillClassName="rounded-2xl border border-[var(--arc-accent-border)] bg-[var(--arc-nav-active)] [box-shadow:var(--arc-shadow-control)]"
+        >
+          {[
+            { href: '/', label: t.nav.home, icon: Home },
+            { href: '/categories', label: t.nav.categories, icon: LayoutGrid },
+            { href: '/artists', label: t.nav.artists, icon: Users },
+            { href: '/library', label: t.nav.library, icon: ListMusic },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === '/'
+                ? pathname === '/'
+                : pathname === item.href ||
+                  pathname.startsWith(`${item.href}/`) ||
+                  (item.href === '/library' && pathname.startsWith('/playlist/'));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                data-segment-id={item.href}
+                draggable={false}
+                aria-current={active ? 'page' : undefined}
+                className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-2xl border min-h-12 py-1 text-[11px] font-semibold transition-colors ${
                   active
-                    ? 'bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]'
-                    : 'text-[var(--arc-text-secondary)]'
+                    ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)]'
+                    : 'border-transparent text-[var(--arc-text-secondary)]'
                 }`}
               >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span
-                className={`truncate max-w-full px-1 ${
-                  active ? 'text-[var(--md-sys-color-on-surface)]' : 'text-[var(--arc-text-secondary)]'
-                }`}
-              >
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
+                <Icon
+                  className={`h-5 w-5 ${active ? 'text-[var(--arc-accent-text)]' : ''}`}
+                  aria-hidden="true"
+                />
+                <span className="truncate max-w-full px-1">{item.label}</span>
+              </Link>
+            );
+          })}
+        </SlidingSegmentedGroup>
       </nav>
 
       <GlisseInteractionController />

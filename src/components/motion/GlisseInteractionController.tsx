@@ -9,7 +9,7 @@ import {
 } from '@/lib/motion/glisseSpring';
 
 const PRESS_SELECTOR =
-  '.glisse-press, .arc-card-hover, .m3-play-morph, a.m3-spring, button:not(:disabled):not([data-glisse-no-press])';
+  '.glisse-press, .arc-card-hover, .m3-play-morph, a.m3-spring:not([data-segment-id]), button:not(:disabled):not([data-glisse-no-press]):not([data-segment-id])';
 
 interface PressFeel {
   grow: number;
