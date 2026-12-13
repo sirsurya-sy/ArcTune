@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
-import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
+import SettingsPage from '@/app/settings/page';
 
 function ThemeTestHarness() {
   const { settings, tokens } = useTheme();
@@ -11,12 +11,12 @@ function ThemeTestHarness() {
       <span data-testid="mode">{settings.mode}</span>
       <span data-testid="seed">{settings.seedColor}</span>
       <span data-testid="primary">{tokens.primary}</span>
-      <ThemePickerModal isOpen onClose={() => {}} />
+      <SettingsPage />
     </div>
   );
 }
 
-describe('Settings Modal & ThemeContext', () => {
+describe('SettingsPage & ThemeContext', () => {
   beforeEach(() => {
     localStorage.clear();
   });

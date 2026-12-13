@@ -163,7 +163,7 @@ export function NowPlayingWorkspace({
               }
             >
               {currentTrack && (
-                <div className="rounded-[20px] p-3.5 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-1.5">
+                <div data-testid="now-playing-info" className="px-1 space-y-1">
                   <p className="line-clamp-2 text-sm font-semibold leading-snug">
                     {currentTrack.title}
                   </p>

@@ -137,8 +137,11 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByRole('group', { name: /Bahasa tampilan/i }).getByRole('button', { name: 'EN' }).click();
     await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
 
-    // Open Settings and switch color + Dark Mode (verifying logo switches cleanly to white)
-    await page.getByLabel('Main navigation').getByRole('button', { name: /Open settings/i }).click();
+    // Open Settings page from main navigation and switch color + Dark Mode (verifying logo switches cleanly to white)
+    const navMenu = page.getByRole('navigation', { name: 'Main navigation' });
+    await navMenu.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
     const initialPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
@@ -153,7 +156,8 @@ test.describe('ArcTune real-browser verification', () => {
     );
     expect(updatedPrimary).not.toBe(initialPrimary);
     await page.getByRole('button', { name: /Light Mode/i }).click();
-    await page.keyboard.press('Escape');
+    await navMenu.getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/$/);
 
     // Play first track, open Now Playing sidebar, and verify YouTube container bounding box >= 200x200px
     const firstPlayBtn = page.getByRole('button', { name: /^Play /i }).first();
@@ -261,17 +265,23 @@ test.describe('ArcTune real-browser verification', () => {
     });
     await expect(roadtripCard.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-light.svg"]')).toBeVisible();
 
-    // Switching to Dark Mode updates both the brand SVG logo and playlist placeholder SVG to white variants
-    await page.getByLabel('Main navigation').getByRole('button', { name: /Open settings/i }).click();
+    // Switching to Dark Mode on /settings updates both the brand SVG logo and playlist placeholder SVG to white variants
+    await navMenu.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
     await page.getByRole('button', { name: /Dark Mode/i }).click();
+    await navMenu.getByRole('link', { name: 'Playlists' }).click();
+    await expect(page).toHaveURL(/\/library$/);
     await expect(
       roadtripCard.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-dark.svg"]'),
     ).toBeVisible();
     await expect(
       sidebarPlaylistLink.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-dark.svg"]'),
     ).toBeVisible();
+    await navMenu.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
     await page.getByRole('button', { name: /Light Mode/i }).click();
-    await page.keyboard.press('Escape');
+    await navMenu.getByRole('link', { name: 'Playlists' }).click();
+    await expect(page).toHaveURL(/\/library$/);
     await expect(
       roadtripCard.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-light.svg"]'),
     ).toBeVisible();
@@ -1030,11 +1040,14 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(firstCard).toBeVisible();
     await expect(spotlightCenter).toBeVisible();
 
+    const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
     for (const mode of ['light', 'dark'] as const) {
       if (mode === 'dark') {
-        await page.getByLabel('Main navigation').getByRole('button', { name: /Open settings/i }).click();
+        await mainNav.getByRole('link', { name: 'Settings' }).click();
+        await expect(page).toHaveURL(/\/settings$/);
         await page.getByRole('button', { name: /Dark Mode/i }).click();
-        await page.keyboard.press('Escape');
+        await mainNav.getByRole('link', { name: 'Home' }).click();
+        await expect(page).toHaveURL(/\/$/);
       }
       await expect(page.locator('html')).toHaveAttribute('data-theme-mode', mode);
 
@@ -1073,7 +1086,7 @@ test.describe('ArcTune real-browser verification', () => {
       expect(styles.shell!.boxShadow).not.toBe('none');
     }
 
-    // Sidebar nav sits moderately below ARC Tune logo without drifting toward the vertical middle
+    // Sidebar nav sits further below ARC Tune logo, includes Settings directly in nav, and stays in upper-middle area
     const navSpacing = await page.evaluate(() => {
       const aside = document.querySelector('aside[aria-label="Main navigation"]')!;
       const logoLink = aside.querySelector('a[href="/"]')!;
@@ -1084,13 +1097,40 @@ test.describe('ArcTune real-browser verification', () => {
       return {
         gapFromLogo: navRect.top - logoRect.bottom,
         offsetInAside: navRect.top - asideRect.top,
+        hasBottomDivider: Boolean(aside.querySelector('.border-t')),
       };
     });
-    expect(navSpacing.gapFromLogo).toBeGreaterThanOrEqual(40);
-    expect(navSpacing.offsetInAside).toBeLessThan(180);
+    expect(navSpacing.gapFromLogo).toBeGreaterThanOrEqual(76);
+    expect(navSpacing.offsetInAside).toBeLessThan(210);
+    expect(navSpacing.hasBottomDivider).toBe(false);
+    await expect(mainNav.getByRole('link', { name: 'Settings' })).toBeVisible();
+
+    // Right panel Now Playing info has no wrapper container, queue omits numbers, and active item animates equalizer
+    await page.getByRole('button', { name: /^Play /i }).first().click();
+    await page.getByTestId('desktop-right-panel-toggle').click();
+    await expect(page.locator('#arctune-right-panel')).toHaveAttribute('data-panel-state', 'expanded');
+
+    const panelChecks = await page.evaluate(() => {
+      const panel = document.querySelector('#arctune-right-panel')!;
+      const infoWrapper = panel.querySelector('[data-testid="now-playing-info"]');
+      const infoStyle = infoWrapper ? getComputedStyle(infoWrapper) : null;
+      const queueItems = Array.from(panel.querySelectorAll('ul[aria-label="Up next queue list"] li'));
+      const secondHasBadge = Boolean(queueItems[1]?.querySelector('span.font-mono'));
+      const activeEq = queueItems[0]?.querySelector('[data-testid="queue-equalizer"]');
+      return {
+        infoBg: infoStyle?.backgroundColor ?? null,
+        infoBorder: infoStyle?.borderTopWidth ?? null,
+        secondHasBadge,
+        eqVisible: Boolean(activeEq),
+      };
+    });
+    expect(panelChecks.infoBg).toBe('rgba(0, 0, 0, 0)');
+    expect(panelChecks.infoBorder).toBe('0px');
+    expect(panelChecks.secondHasBadge).toBe(false);
+    expect(panelChecks.eqVisible).toBe(true);
+    await page.getByTestId('desktop-right-panel-toggle').click();
 
     // Verify Categories & Artists headings omit title icons
-    const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
     await mainNav.getByRole('link', { name: 'Categories' }).click();
     await expect(page).toHaveURL(/\/categories$/);
     await expect(page.getByRole('heading', { name: 'Music Categories' })).toBeVisible();

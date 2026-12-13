@@ -154,6 +154,26 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     const controlsRegion = screen.getByRole('region', { name: 'Music player controls' });
     expect(within(controlsRegion).getByText('NoCopyrightSounds')).toBeInTheDocument();
 
+    // Queue hides numeric badges on inactive items and animates equalizer reactively with mute/volume
+    const queueList = screen.getByRole('list', { name: 'Up next queue list' });
+    const queueItems = within(queueList).getAllByRole('listitem');
+    expect(within(queueItems[1]).queryByText('2')).not.toBeInTheDocument();
+    const equalizer = within(queueItems[0]).getByTestId('queue-equalizer');
+    expect(equalizer).toHaveAttribute('data-eq-state', 'active');
+    const loudEnergy = Number.parseFloat(equalizer.style.getPropertyValue('--eq-energy'));
+
+    fireEvent.click(within(controlsRegion).getByRole('button', { name: 'Mute audio' }));
+    expect(within(queueItems[0]).getByTestId('queue-equalizer')).toHaveAttribute('data-eq-state', 'muted');
+
+    fireEvent.click(within(controlsRegion).getByRole('button', { name: 'Unmute audio' }));
+    fireEvent.change(within(controlsRegion).getByRole('slider', { name: 'Adjust volume' }), {
+      target: { value: '20' },
+    });
+    const quietEnergy = Number.parseFloat(
+      within(queueItems[0]).getByTestId('queue-equalizer').style.getPropertyValue('--eq-energy'),
+    );
+    expect(quietEnergy).toBeLessThan(loudEnergy);
+
     // Simulate Space key inside input (must NOT toggle pause) vs outside input
     const testInput = screen.getByRole('textbox', { name: 'Kolom teks uji' });
     testInput.focus();

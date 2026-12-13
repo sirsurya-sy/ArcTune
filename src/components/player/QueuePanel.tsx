@@ -1,21 +1,29 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { ListX, Play, Trash2 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { formatDuration } from '@/lib/youtube/parsers';
 
-/** Interactive Up Next queue list supporting direct jump, removal, and clearing. */
+/** Interactive Up Next queue list supporting direct jump, removal, and animated playback indicator. */
 export function QueuePanel() {
   const { t } = useOptionalLanguage();
   const {
     queue,
     currentIndex,
     isPlaying,
+    isBuffering,
+    volume,
+    isMuted,
     playQueueIndex,
     removeFromQueue,
     clearQueue,
   } = usePlayer();
+
+  const effectiveVolume = isMuted ? 0 : Math.max(0, Math.min(100, volume));
+  const isAudiblyPlaying = isPlaying && !isBuffering && effectiveVolume > 0;
+  const eqEnergy = effectiveVolume === 0 ? 0.25 : 0.42 + (effectiveVolume / 100) * 0.58;
 
   if (queue.length === 0) {
     return (
@@ -62,26 +70,26 @@ export function QueuePanel() {
                 aria-label={t.queue.playFromQueue(track.title)}
                 className="flex flex-1 min-w-0 items-center gap-2.5 text-left rounded-xl p-1"
               >
-                <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-mono ${
-                    active
-                      ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                      : 'bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)]'
-                  }`}
-                >
-                  {active && isPlaying ? (
-                    <span className="inline-flex items-end gap-0.5 h-3" aria-hidden="true">
-                      <span className="w-0.5 h-3 bg-current rounded-full" />
-                      <span className="w-0.5 h-2 bg-current rounded-full" />
-                      <span className="w-0.5 h-3 bg-current rounded-full" />
-                    </span>
-                  ) : active ? (
-                    <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-                  ) : (
-                    idx + 1
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
+                {active && (
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]">
+                    {isPlaying ? (
+                      <span
+                        data-testid="queue-equalizer"
+                        data-eq-state={isAudiblyPlaying ? 'active' : isBuffering ? 'buffering' : 'muted'}
+                        className="arc-eq inline-flex items-end gap-[2.5px] h-3.5"
+                        style={{ '--eq-energy': String(eqEnergy) } as CSSProperties}
+                        aria-hidden="true"
+                      >
+                        <span className="arc-eq-bar arc-eq-bar-1 w-[2.5px] h-full bg-current rounded-full" />
+                        <span className="arc-eq-bar arc-eq-bar-2 w-[2.5px] h-full bg-current rounded-full" />
+                        <span className="arc-eq-bar arc-eq-bar-3 w-[2.5px] h-full bg-current rounded-full" />
+                      </span>
+                    ) : (
+                      <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                    )}
+                  </span>
+                )}
+                <span className={`min-w-0 flex-1 ${active ? '' : 'px-1'}`}>
                   <span className="block truncate text-xs font-semibold">{track.title}</span>
                   <span className="block truncate text-[11px] text-[var(--arc-text-secondary)]">
                     {track.channelTitle}

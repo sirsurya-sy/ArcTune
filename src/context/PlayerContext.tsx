@@ -86,6 +86,7 @@ function loadInitialVolume(): number {
   if (typeof window === 'undefined') return 80;
   try {
     const raw = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+    if (raw === null || raw.trim() === '') return 80;
     const num = Number(raw);
     if (Number.isFinite(num) && num >= 0 && num <= 100) return num;
   } catch {

@@ -21,7 +21,6 @@ import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
 import { ShellLayoutContext } from '@/context/ShellLayoutContext';
-import { ThemePickerModal } from '@/components/theme/ThemePickerModal';
 import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
 import { PlayerBar } from '@/components/player/PlayerBar';
 import { GlobalSearchBar } from '@/components/search/GlobalSearchBar';
@@ -45,7 +44,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const player = useOptionalPlayer();
   const library = useOptionalLibrary();
 
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
@@ -83,6 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const playlists = library?.playlists ?? [];
   const libraryActive = pathname === '/library' || pathname.startsWith('/playlist/');
+  const settingsActive = pathname === '/settings';
 
   return (
     <div className="min-h-dvh lg:h-dvh lg:p-4 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
@@ -118,15 +117,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(true)}
+            <Link
+              href="/settings"
               aria-label={t.header.settingsButtonLabel}
-              className="m3-spring m3-state-layer flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
+              aria-current={settingsActive ? 'page' : undefined}
+              className={`m3-spring m3-state-layer flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold border [box-shadow:var(--arc-shadow-control)] transition-colors ${
+                settingsActive
+                  ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)]'
+                  : 'bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]'
+              }`}
             >
               <Settings className="h-4 w-4 text-[var(--arc-accent-text)]" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">{t.header.mobileSettingsLabel}</span>
-            </button>
+            </Link>
 
             {player && (
               <button
@@ -155,9 +158,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-1 min-h-0 min-w-0">
           <aside
             aria-label={t.nav.mainLabel}
-            className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] lg:[box-shadow:var(--arc-shadow-rail-left)] px-4 py-6 m3-surface-transition overflow-y-auto arc-scrollbar"
+            className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] lg:[box-shadow:var(--arc-shadow-rail-left)] px-4 py-6 m3-surface-transition overflow-y-auto arc-scrollbar"
           >
-            <div className="space-y-12">
+            <div className="space-y-22">
               <Link
                 href="/"
                 className="flex items-center px-2.5 py-1.5 rounded-2xl transition-opacity duration-150 hover:opacity-85"
@@ -165,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <ArcTuneLogo mode={settings.mode} className="h-7 w-auto object-contain" />
               </Link>
 
-              <nav aria-label={t.nav.mainLabel} className="space-y-1.5">
+              <nav aria-label={t.nav.mainLabel} className="space-y-1">
                 <ul className="space-y-1">
                   {primaryNav.map((item) => {
                     const Icon = item.icon;
@@ -197,7 +200,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   })}
                 </ul>
 
-                <div className="pt-2">
+                <div>
                   <div className="flex items-center justify-between gap-1">
                     <Link
                       href="/library"
@@ -264,19 +267,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                   )}
                 </div>
-              </nav>
-            </div>
 
-            <div className="pt-4 border-t border-[var(--arc-border-subtle)]">
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                aria-label={t.header.settingsButtonLabel}
-                className="m3-spring m3-state-layer w-full flex items-center gap-3 rounded-2xl px-3.5 py-2.5 min-h-11 text-left text-sm font-medium text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]"
-              >
-                <Settings className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                <span>{t.nav.settings}</span>
-              </button>
+                <Link
+                  href="/settings"
+                  aria-current={settingsActive ? 'page' : undefined}
+                  className={`m3-spring m3-state-layer flex min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
+                    settingsActive
+                      ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                      : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
+                  }`}
+                >
+                  <Settings
+                    className={`h-[18px] w-[18px] shrink-0 ${
+                      settingsActive ? 'text-[var(--arc-accent-text)]' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{t.nav.settings}</span>
+                </Link>
+              </nav>
             </div>
           </aside>
 
@@ -467,7 +476,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      <ThemePickerModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       <SmoothScrollController mainScrollRef={mainScrollRef} wrapperScrollRef={wrapperScrollRef} />
     </div>
   );
