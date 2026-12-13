@@ -40,5 +40,13 @@ describe('SettingsPage & ThemeContext', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Dark Mode/i }));
     expect(screen.getByTestId('mode')).toHaveTextContent('dark');
+
+    const dynamicButton = screen.getByRole('button', { name: /Follow Cover Art/i });
+    expect(dynamicButton.querySelector('svg')).toBeNull();
+
+    const colorPicker = screen.getByLabelText(/Pick custom color/i);
+    expect(colorPicker.parentElement?.querySelector('svg')).not.toBeNull();
+    fireEvent.change(colorPicker, { target: { value: '#123456' } });
+    expect(screen.getByTestId('seed')).toHaveTextContent('#123456');
   });
 });

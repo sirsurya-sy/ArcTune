@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Disc3, Moon, Sun } from 'lucide-react';
+import { Check, Moon, Pipette, Sun } from 'lucide-react';
 import {
   DEFAULT_SEED_COLOR,
   THEME_PRESETS,
@@ -30,6 +30,7 @@ export function SettingsView() {
 
   const [editingHex, setEditingHex] = useState<string | null>(null);
   const hexValue = editingHex ?? settings.seedColor;
+  const resolvedPickerColor = normalizeHexColor(hexValue, effectiveSeedColor);
 
   const variantOptions: readonly { id: ThemeVariant; label: string; hint: string }[] = [
     {
@@ -148,10 +149,7 @@ export function SettingsView() {
                         }
                   }
                 >
-                  <span className="flex items-center gap-1.5 text-sm font-semibold">
-                    {option.id === 'dynamic' && <Disc3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                    {option.label}
-                  </span>
+                  <span className="text-sm font-semibold">{option.label}</span>
                   <span className="mt-0.5 text-xs opacity-80">{option.hint}</span>
                 </button>
               );
@@ -222,14 +220,23 @@ export function SettingsView() {
           <label htmlFor="arctune-color-picker" className="text-xs font-medium">
             {t.settingsModal.customColor}
           </label>
-          <input
-            id="arctune-color-picker"
-            type="color"
-            value={normalizeHexColor(hexValue, effectiveSeedColor)}
-            onChange={(event) => handleHexSubmit(event.target.value)}
-            className="h-9 w-9 cursor-pointer rounded-full border border-[var(--arc-border-subtle)] bg-transparent p-0 overflow-hidden"
-            aria-label={t.settingsModal.customColorAria}
-          />
+          <div
+            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] transition-colors hover:border-[var(--arc-accent-border)] focus-within:ring-2 focus-within:ring-[var(--md-sys-color-primary)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--arc-surface-inset)]"
+            style={{
+              backgroundColor: resolvedPickerColor,
+              color: pickReadableInk(resolvedPickerColor),
+            }}
+          >
+            <Pipette className="h-4 w-4 pointer-events-none" aria-hidden="true" />
+            <input
+              id="arctune-color-picker"
+              type="color"
+              value={resolvedPickerColor}
+              onChange={(event) => handleHexSubmit(event.target.value)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              aria-label={t.settingsModal.customColorAria}
+            />
+          </div>
           <label htmlFor="arctune-hex-input" className="sr-only">
             {t.settingsModal.hexLabel}
           </label>
