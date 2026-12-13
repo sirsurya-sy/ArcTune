@@ -63,7 +63,7 @@ describe('GlobalSearchBar quota-saving search & autocomplete', () => {
       return new Response('{}', { status: 404 });
     });
 
-    render(
+    const { container } = render(
       <LanguageProvider>
         <ThemeProvider>
           <GlobalSearchBar />
@@ -71,9 +71,17 @@ describe('GlobalSearchBar quota-saving search & autocomplete', () => {
       </LanguageProvider>,
     );
 
-    const input = screen.getByRole('searchbox', { name: /Search songs, artists/i });
+    const input = screen.getByRole('searchbox', { name: /Search song/i });
+    expect(input).toHaveAttribute('placeholder', 'Search song..');
+    expect(screen.getByRole('button', { name: 'Search songs' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Search$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Load Link$/i })).not.toBeInTheDocument();
+
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'Instant Crush' } });
+    expect(screen.getByRole('button', { name: 'Clear search query' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search songs' })).toBeInTheDocument();
+    expect(container.textContent ?? '').not.toMatch(/youtube/i);
 
     // Typing fetches /api/music/suggest (0 YouTube units), NOT /api/youtube/search
     await waitFor(
@@ -137,7 +145,7 @@ describe('GlobalSearchBar quota-saving search & autocomplete', () => {
       ),
     );
 
-    render(
+    const { container } = render(
       <LanguageProvider>
         <ThemeProvider>
           <GlobalSearchBar />
@@ -145,11 +153,12 @@ describe('GlobalSearchBar quota-saving search & autocomplete', () => {
       </LanguageProvider>,
     );
 
-    const input = screen.getByRole('searchbox', { name: /Search songs, artists/i });
+    const input = screen.getByRole('searchbox', { name: /Search song/i });
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'https://youtu.be/FGBhQbmPwH8' } });
 
-    expect(screen.getByText(/YouTube video link ready to load/i)).toBeInTheDocument();
+    expect(screen.getByText(/Song link ready to load/i)).toBeInTheDocument();
+    expect(container.textContent ?? '').not.toMatch(/youtube/i);
 
     await waitFor(
       () => {
@@ -160,7 +169,7 @@ describe('GlobalSearchBar quota-saving search & autocomplete', () => {
     expect(screen.getByText('5:20')).toBeInTheDocument();
   });
 
-  it('keeps free suggestions visible and offers a Find on YouTube link when YouTube quota is exceeded', async () => {
+  it('keeps free suggestions visible and offers an external search link when search quota is exceeded', async () => {
     saveCachedSearchTracks('other query', [
       {
         id: 'K4DyBUG242c',
@@ -211,20 +220,20 @@ describe('GlobalSearchBar quota-saving search & autocomplete', () => {
       </LanguageProvider>,
     );
 
-    const input = screen.getByRole('searchbox', { name: /Search songs, artists/i });
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: 'coldplay yellow' } });
+    const quotaInput = screen.getByRole('searchbox', { name: /Search song/i });
+    fireEvent.focus(quotaInput);
+    fireEvent.change(quotaInput, { target: { value: 'coldplay yellow' } });
 
     await waitFor(() => {
       expect(screen.getByText('Yellow')).toBeInTheDocument();
     });
 
-    fireEvent.submit(input.closest('form')!);
+    fireEvent.submit(quotaInput.closest('form')!);
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/Daily quota reached/i);
     });
-    expect(screen.getByRole('link', { name: /Find on YouTube/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Open external search/i })).toHaveAttribute(
       'href',
       expect.stringContaining('youtube.com/results?search_query='),
     );

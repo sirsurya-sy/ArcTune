@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   const anchorTrack: Track = {
     id: videoId,
     title,
-    channelTitle: channelTitle || 'YouTube',
+    channelTitle: channelTitle || 'Artist',
     thumbnailUrl: buildYouTubeThumbnailUrl(videoId),
     durationSec: 0,
     category: category || undefined,

@@ -129,11 +129,7 @@ export default function HomePage() {
                 priority={idx === 0}
                 isActive={player?.currentTrack?.id === track.id}
                 isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                isLiked={library?.isLiked(track.id) ?? false}
                 onPlay={player ? (item) => handlePlayTrack(item, tracks) : undefined}
-                onAddToQueue={player ? player.addToQueue : undefined}
-                onToggleLike={library ? library.toggleLike : undefined}
-                onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
               />
             ))}
           </div>
@@ -157,11 +153,7 @@ export default function HomePage() {
                         track={track}
                         isActive={player?.currentTrack?.id === track.id}
                         isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                        isLiked={library?.isLiked(track.id) ?? false}
                         onPlay={player ? (item) => handlePlayTrack(item, shelf.tracks) : undefined}
-                        onAddToQueue={player ? player.addToQueue : undefined}
-                        onToggleLike={library ? library.toggleLike : undefined}
-                        onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
                       />
                     ))}
                   </div>
@@ -183,11 +175,7 @@ export default function HomePage() {
                   track={track}
                   isActive={player?.currentTrack?.id === track.id}
                   isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-                  isLiked={library.isLiked(track.id)}
                   onPlay={player ? (item) => handlePlayTrack(item, library.recentlyPlayed) : undefined}
-                  onAddToQueue={player ? player.addToQueue : undefined}
-                  onToggleLike={library.toggleLike}
-                  onAddToPlaylist={library.openAddToPlaylistModal}
                 />
               ))}
             </div>

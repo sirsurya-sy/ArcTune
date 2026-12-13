@@ -109,8 +109,8 @@ function CreatePlaylistModalContent({
               </span>
             </button>
 
-            <div className="flex-1 min-w-0 space-y-1.5">
-              <label htmlFor={inputId} className="block text-xs font-semibold">
+            <div className="flex-1 min-w-0">
+              <label htmlFor={inputId} className="sr-only">
                 {t.library.newPlaylistLabel}
               </label>
               <input

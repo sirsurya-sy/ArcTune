@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-1 min-h-0 min-w-0">
           <aside
             aria-label={t.nav.mainLabel}
-            className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] lg:[box-shadow:var(--arc-shadow-rail-left)] px-4 py-6 m3-surface-transition overflow-y-auto arc-scrollbar"
+            className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] lg:[box-shadow:var(--arc-shadow-rail-left)] px-4 py-6 m3-surface-transition overflow-y-auto arc-scrollbar"
           >
             <div className="space-y-22">
               <Link
@@ -267,25 +267,27 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                   )}
                 </div>
-
-                <Link
-                  href="/settings"
-                  aria-current={settingsActive ? 'page' : undefined}
-                  className={`m3-spring m3-state-layer flex min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
-                    settingsActive
-                      ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                      : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
-                  }`}
-                >
-                  <Settings
-                    className={`h-[18px] w-[18px] shrink-0 ${
-                      settingsActive ? 'text-[var(--arc-accent-text)]' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>{t.nav.settings}</span>
-                </Link>
               </nav>
+            </div>
+
+            <div className="pt-4 border-t border-[var(--arc-border-subtle)]">
+              <Link
+                href="/settings"
+                aria-current={settingsActive ? 'page' : undefined}
+                className={`m3-spring m3-state-layer w-full flex items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 min-h-11 text-left text-sm font-medium transition-colors duration-150 ${
+                  settingsActive
+                    ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                    : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
+                }`}
+              >
+                <Settings
+                  className={`h-[18px] w-[18px] shrink-0 ${
+                    settingsActive ? 'text-[var(--arc-accent-text)]' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{t.nav.settings}</span>
+              </Link>
             </div>
           </aside>
 

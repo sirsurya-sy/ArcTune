@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '@/types/music';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { LibraryProvider } from '@/context/LibraryContext';
 import { PlayerProvider, usePlayer } from '@/context/PlayerContext';
 import { PlayerBar } from '@/components/player/PlayerBar';
 import { NowPlayingWorkspace } from '@/components/player/NowPlayingWorkspace';
@@ -125,9 +126,11 @@ describe('PlayerBar & Dynamic Material You sync', () => {
 
     render(
       <ThemeProvider>
-        <PlayerProvider>
-          <PlayerTestHarness />
-        </PlayerProvider>
+        <LibraryProvider>
+          <PlayerProvider>
+            <PlayerTestHarness />
+          </PlayerProvider>
+        </LibraryProvider>
       </ThemeProvider>,
     );
 
@@ -185,9 +188,19 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     expect(pauseButton).toHaveAttribute('aria-pressed', 'true');
     expect(pauseButton.className).toContain('m3-play-morph');
     expect(pauseButton.className).not.toContain('rounded-full');
+    expect(screen.getByTestId('wavy-progress-slider')).toHaveAttribute('data-playing', 'true');
+
+    // Now Playing title section displays Like, Add to queue, and Save to playlist actions
+    const nowPlayingInfo = screen.getByTestId('now-playing-info');
+    expect(within(nowPlayingInfo).getByRole('button', { name: /Like Cartoon - On & On/i })).toBeInTheDocument();
+    expect(within(nowPlayingInfo).getByRole('button', { name: /Add Cartoon - On & On to queue/i })).toBeInTheDocument();
+    expect(within(nowPlayingInfo).getByRole('button', { name: /Save Cartoon - On & On to playlist/i })).toBeInTheDocument();
 
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space' });
-    expect(pauseVideoMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(pauseVideoMock).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByTestId('wavy-progress-slider')).toHaveAttribute('data-playing', 'false');
 
     const resumeButton = screen.getByRole('button', { name: 'Play track' });
     expect(resumeButton).toHaveAttribute('data-playing', 'false');

@@ -137,9 +137,11 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByRole('group', { name: /Bahasa tampilan/i }).getByRole('button', { name: 'EN' }).click();
     await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
 
-    // Open Settings page from main navigation and switch color + Dark Mode (verifying logo switches cleanly to white)
+    // Open Settings page from separated bottom-left footer and switch color + Dark Mode (verifying logo switches cleanly to white)
+    const sidebarAside = page.locator('aside[aria-label="Main navigation"]');
     const navMenu = page.getByRole('navigation', { name: 'Main navigation' });
-    await navMenu.getByRole('link', { name: 'Settings' }).click();
+    await expect(navMenu.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+    await sidebarAside.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
     const initialPrimary = await page.evaluate(() =>
@@ -159,11 +161,13 @@ test.describe('ArcTune real-browser verification', () => {
     await navMenu.getByRole('link', { name: 'Home' }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    // Play first track, open Now Playing sidebar, and verify YouTube container bounding box >= 200x200px
+    // Minimalist cards omit embedded action buttons; clicking plays track and exposes quick actions in Now Playing
+    expect(await firstCard.locator('button').count()).toBe(1);
     const firstPlayBtn = page.getByRole('button', { name: /^Play /i }).first();
     await firstPlayBtn.click();
     await page.getByTestId('desktop-right-panel-toggle').click();
     await expect(page.locator('#arctune-right-panel')).toHaveAttribute('data-panel-state', 'expanded');
+    await expect(page.getByTestId('wavy-progress-slider')).toHaveAttribute('data-playing', 'true');
     await expect
       .poll(
         async () => {
@@ -181,8 +185,10 @@ test.describe('ArcTune real-browser verification', () => {
     expect(searchOpenBox).not.toBeNull();
     expect(likedOpenBox!.x + likedOpenBox!.width).toBeLessThanOrEqual(searchOpenBox!.x);
 
-    // Adding a track to queue displays the PlayerBar toast centered horizontally
-    await page.getByRole('button', { name: /^Add .* to queue$/i }).first().click();
+    // Adding a track to queue from Now Playing quick actions displays centered toast
+    const nowPlayingActions = page.locator('#arctune-right-panel [data-testid="now-playing-actions"]');
+    await expect(nowPlayingActions).toBeVisible();
+    await nowPlayingActions.getByRole('button', { name: /^Add .* to queue$/i }).click();
     const toast = page.locator('div.fixed.flex.justify-center [role="status"]');
     await expect(toast).toBeVisible();
     const toastBox = await toast.boundingBox();
@@ -210,10 +216,10 @@ test.describe('ArcTune real-browser verification', () => {
       page.getByText(/Browse performers across trending charts and your local listening collection\./i),
     ).toHaveCount(0);
 
-    // Save first track to a new playlist from Artists or Home, verify sidebar Playlists drawer + Library persistence
+    // Save playing track from Now Playing actions, verify sidebar Playlists drawer + Library persistence
     await page.getByRole('link', { name: 'Home' }).first().click();
-    await page.getByRole('button', { name: /^Like /i }).first().click();
-    await page.getByRole('button', { name: /^Save .* to playlist$/i }).first().click();
+    await nowPlayingActions.getByRole('button', { name: /^Like /i }).click();
+    await nowPlayingActions.getByRole('button', { name: /^Save .* to playlist$/i }).click();
     await page.getByLabel('Or create a new playlist').fill('Roadtrip E2E');
     await page.getByRole('button', { name: 'Create' }).click();
 
@@ -266,7 +272,7 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(roadtripCard.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-light.svg"]')).toBeVisible();
 
     // Switching to Dark Mode on /settings updates both the brand SVG logo and playlist placeholder SVG to white variants
-    await navMenu.getByRole('link', { name: 'Settings' }).click();
+    await sidebarAside.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await page.getByRole('button', { name: /Dark Mode/i }).click();
     await navMenu.getByRole('link', { name: 'Playlists' }).click();
@@ -277,7 +283,7 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(
       sidebarPlaylistLink.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-dark.svg"]'),
     ).toBeVisible();
-    await navMenu.getByRole('link', { name: 'Settings' }).click();
+    await sidebarAside.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await page.getByRole('button', { name: /Light Mode/i }).click();
     await navMenu.getByRole('link', { name: 'Playlists' }).click();
@@ -376,16 +382,23 @@ test.describe('ArcTune real-browser verification', () => {
       }
     });
 
-    const searchBox = page.getByRole('searchbox', { name: /Search songs, artists/i });
+    const searchBox = page.getByRole('searchbox', { name: /Search song/i });
+    await expect(searchBox).toHaveAttribute('placeholder', 'Search song..');
+    await expect(page.getByRole('button', { name: 'Search songs' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Search$/i })).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText(/youtube/i);
+
     await searchBox.click();
     await searchBox.fill('chill');
+    await expect(page.getByRole('button', { name: 'Clear search query' })).toBeVisible();
     await expect(page.locator('#instant-search-preview')).toBeVisible();
+    await expect(page.locator('#instant-search-preview')).not.toContainText(/youtube/i);
     await page.waitForTimeout(450);
     // Typing text queries must NOT trigger YouTube Search API (saves 100 quota units per keystroke)
     expect(youtubeSearchRequests).toHaveLength(0);
 
     await searchBox.fill('https://youtu.be/K4DyBUG242c');
-    await expect(page.getByText(/YouTube video link ready to load/i)).toBeVisible();
+    await expect(page.getByText(/Song link ready to load/i)).toBeVisible();
 
     // Live instant preview loads track without pressing Enter
     const preview = page.locator('#instant-search-preview');
@@ -851,7 +864,7 @@ test.describe('ArcTune real-browser verification', () => {
       .toBeLessThanOrEqual(1);
 
     // 6. Nested dropdown/modal containers stay scrollable with overscroll isolation
-    const searchInput = page.getByRole('searchbox', { name: /Search songs, artists/i });
+    const searchInput = page.getByRole('searchbox', { name: /Search song/i });
     await searchInput.click();
     await searchInput.fill('chill');
     const resultsList = page.locator('#instant-search-preview .arc-scrollbar');
@@ -1033,17 +1046,18 @@ test.describe('ArcTune real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    const searchBox = page.getByRole('searchbox', { name: /Search songs, artists/i });
+    const searchBox = page.getByRole('searchbox', { name: /Search song/i });
     const firstCard = page.locator('.arc-card-hover').first();
     const spotlightCenter = page.locator('.arc-spotlight-card[data-spotlight-active="true"]');
     await expect(searchBox).toBeVisible();
     await expect(firstCard).toBeVisible();
     await expect(spotlightCenter).toBeVisible();
 
+    const sidebarAside = page.locator('aside[aria-label="Main navigation"]');
     const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
     for (const mode of ['light', 'dark'] as const) {
       if (mode === 'dark') {
-        await mainNav.getByRole('link', { name: 'Settings' }).click();
+        await sidebarAside.getByRole('link', { name: 'Settings' }).click();
         await expect(page).toHaveURL(/\/settings$/);
         await page.getByRole('button', { name: /Dark Mode/i }).click();
         await mainNav.getByRole('link', { name: 'Home' }).click();
@@ -1086,24 +1100,29 @@ test.describe('ArcTune real-browser verification', () => {
       expect(styles.shell!.boxShadow).not.toBe('none');
     }
 
-    // Sidebar nav sits further below ARC Tune logo, includes Settings directly in nav, and stays in upper-middle area
+    // Sidebar nav sits below ARC Tune logo while Settings sits separated at the bottom-left footer
     const navSpacing = await page.evaluate(() => {
       const aside = document.querySelector('aside[aria-label="Main navigation"]')!;
       const logoLink = aside.querySelector('a[href="/"]')!;
       const nav = aside.querySelector('nav')!;
+      const settingsLink = aside.querySelector('a[href="/settings"]')!;
       const asideRect = aside.getBoundingClientRect();
       const logoRect = logoLink.getBoundingClientRect();
       const navRect = nav.getBoundingClientRect();
+      const settingsRect = settingsLink.getBoundingClientRect();
       return {
         gapFromLogo: navRect.top - logoRect.bottom,
         offsetInAside: navRect.top - asideRect.top,
         hasBottomDivider: Boolean(aside.querySelector('.border-t')),
+        settingsInFooter: settingsRect.top > navRect.bottom + 80 && settingsRect.bottom > asideRect.bottom - 80,
       };
     });
     expect(navSpacing.gapFromLogo).toBeGreaterThanOrEqual(76);
     expect(navSpacing.offsetInAside).toBeLessThan(210);
-    expect(navSpacing.hasBottomDivider).toBe(false);
-    await expect(mainNav.getByRole('link', { name: 'Settings' })).toBeVisible();
+    expect(navSpacing.hasBottomDivider).toBe(true);
+    expect(navSpacing.settingsInFooter).toBe(true);
+    await expect(mainNav.getByRole('link', { name: 'Settings' })).toHaveCount(0);
+    await expect(sidebarAside.getByRole('link', { name: 'Settings' })).toBeVisible();
 
     // Right panel Now Playing info has no wrapper container, queue omits numbers, and active item animates equalizer
     await page.getByRole('button', { name: /^Play /i }).first().click();
@@ -1196,11 +1215,13 @@ test.describe('ArcTune real-browser verification', () => {
     expect(likedLayout.statusCenterY).toBeGreaterThan(likedLayout.mainTop + 180);
     expect(likedLayout.statusCenterY).toBeLessThan(likedLayout.mainBottom - 120);
 
-    // Create an empty playlist and verify its empty state is also centered without a wrapper card
+    // Create an empty playlist and verify its label is visually hidden (sr-only) and empty state sits centered without a wrapper card
     await mainNav.getByRole('link', { name: 'Playlists' }).click();
     await expect(page).toHaveURL(/\/library$/);
     await page.getByRole('button', { name: 'Create Playlist' }).click();
     const createDialog = page.getByRole('dialog', { name: 'Create Playlist' });
+    const labelRect = await createDialog.locator('label').first().boundingBox();
+    expect((labelRect?.width ?? 99)).toBeLessThanOrEqual(2);
     await createDialog.getByLabel('New playlist name').fill('Empty Check');
     await createDialog.locator('button[type="submit"]').click();
     await page.getByRole('link', { name: 'Open Playlist' }).click();

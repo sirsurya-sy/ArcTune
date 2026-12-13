@@ -367,6 +367,36 @@ html,
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
+.arc-range-overlay {
+  appearance: none;
+  background: transparent;
+}
+
+.arc-range-overlay::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 24px;
+}
+
+.arc-range-overlay::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 24px;
+  background: transparent;
+  border: none;
+}
+
+.arc-range-overlay::-moz-range-track {
+  background: transparent;
+  height: 24px;
+}
+
+.arc-range-overlay::-moz-range-thumb {
+  width: 16px;
+  height: 24px;
+  background: transparent;
+  border: none;
+}
+
 .arc-card-hover {
   box-shadow: var(--arc-shadow-card);
 }

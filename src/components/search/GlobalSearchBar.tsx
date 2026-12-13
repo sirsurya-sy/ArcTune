@@ -384,10 +384,6 @@ export function GlobalSearchBar({ className }: { className?: string }) {
         role="search"
         className="relative flex items-center"
       >
-        <Search
-          className="pointer-events-none absolute left-4 h-4 w-4 text-[var(--arc-text-muted)]"
-          aria-hidden="true"
-        />
         <input
           ref={inputRef}
           type="text"
@@ -419,30 +415,12 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           }}
           placeholder={t.header.searchPlaceholder}
           aria-label={t.header.searchLabel}
-          className={`min-h-11 w-full rounded-full pl-11 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] focus:border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)] transition-colors duration-150 ${
-            urlKind ? 'pr-36' : trimmed.length >= 2 ? 'pr-28' : query ? 'pr-12' : 'pr-4'
+          className={`min-h-11 w-full rounded-full pl-5 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] focus:border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)] transition-colors duration-150 ${
+            query ? 'pr-20' : 'pr-12'
           }`}
         />
 
-        <div className="absolute right-2 flex items-center gap-1">
-          {urlKind ? (
-            <button
-              type="submit"
-              className="hidden sm:inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
-            >
-              {t.search.loadUrlAction}
-            </button>
-          ) : (
-            trimmed.length >= 2 && (
-              <button
-                type="submit"
-                aria-label={t.search.searchActionAria}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-[11px] font-semibold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
-              >
-                {t.search.searchAction}
-              </button>
-            )
-          )}
+        <div className="absolute right-2 flex items-center gap-0.5">
           {query && (
             <button
               type="button"
@@ -466,6 +444,13 @@ export function GlobalSearchBar({ className }: { className?: string }) {
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
+          <button
+            type="submit"
+            aria-label={t.search.searchActionAria}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </form>
 
@@ -491,7 +476,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                         ? t.search.cachedResultsHeader
                         : activeTracks.length > 0
                           ? t.search.localMatchesHeader
-                          : t.search.pressEnterHint}
+                          : ''}
             </span>
             <div className="flex items-center gap-2">
               {(loading || isSuggestLoading || resolvingKey !== null) && (

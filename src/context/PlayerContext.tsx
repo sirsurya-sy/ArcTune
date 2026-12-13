@@ -29,6 +29,25 @@ import {
   toggleShuffle as toggleQueueShuffle,
   type QueueState,
 } from '@/lib/player/queueReducer';
+import {
+  AUTO_CROSSFADE_TRIGGER_SEC,
+  CROSSFADE_AUTO_MS,
+  CROSSFADE_MANUAL_MS,
+  END_FADE_WINDOW_SEC,
+  FADE_IN_PLAY_MS,
+  FADE_IN_RESUME_MS,
+  FADE_OUT_PAUSE_MS,
+  FADE_OUT_STOP_MS,
+  MIN_TRACK_SEC_FOR_AUTO_CROSSFADE,
+  MIN_TRACK_SEC_FOR_END_FADE,
+  computeEffectiveDeckVolume,
+  createIdleEnvelope,
+  startEnvelope,
+  stepEnvelope,
+  type DeckEnvelope,
+  type DeckIndex,
+  type FadeCurve,
+} from '@/lib/player/audioTransitions';
 import { getAllCachedSearchTracks } from '@/lib/search/searchCache';
 import { isSameUnderlyingSong } from '@/lib/music/recommendations';
 import { loadYouTubeIframeApi, type YTPlayer } from '@/lib/player/youtubeIframeLoader';
@@ -40,6 +59,7 @@ const CODE_5_RETRY_LIMIT = 2;
 const CODE_5_RETRY_WINDOW_MS = 20_000;
 const CODE_5_SOFT_RETRY_DELAY_MS = 450;
 const CODE_5_REMOUNT_RETRY_DELAY_MS = 600;
+const TOGGLE_GRACE_MS = 450;
 
 export interface PlayerNotice {
   id: number;
@@ -61,7 +81,10 @@ interface PlayerContextValue {
   volume: number;
   isMuted: boolean;
   notice: PlayerNotice | null;
+  activeDeck: DeckIndex;
+  isCrossfading: boolean;
   attachPlayerHost: (element: HTMLElement | null) => void;
+  attachDeckHost: (deck: DeckIndex, element: HTMLElement | null) => void;
   playTrack: (track: Track, contextList?: readonly Track[]) => void;
   playQueueIndex: (index: number) => void;
   togglePlayPause: () => void;
@@ -103,6 +126,13 @@ interface RetryState {
   timerId: number | null;
 }
 
+interface AutoCueState {
+  outgoingDeck: DeckIndex;
+  incomingDeck: DeckIndex;
+  track: Track;
+  nextState: QueueState;
+}
+
 function createIdleRetryState(trackId = ''): RetryState {
   return { trackId, count: 0, lastErrorAt: 0, resumeAtSec: 0, timerId: null };
 }
@@ -116,7 +146,7 @@ function findFallbackTrackId(state: QueueState, failedTrack: Track): string | un
   )?.id;
 }
 
-/** Coordinates official YouTube IFrame playback, queue state, MediaSession controls, and Material You track theming. */
+/** Coordinates dual-deck playback, smooth fade/crossfade audio envelopes, queue state, MediaSession controls, and Material You theming. */
 export function PlayerProvider({
   children,
   onTrackStarted,
@@ -130,6 +160,7 @@ export function PlayerProvider({
   useEffect(() => {
     tRef.current = t;
   }, [t]);
+
   const [queueState, setQueueState] = useState<QueueState>(createInitialQueueState);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
@@ -138,14 +169,36 @@ export function PlayerProvider({
   const [volume, setVolumeState] = useState<number>(() => loadInitialVolume());
   const [isMuted, setIsMuted] = useState(false);
   const [notice, setNotice] = useState<PlayerNotice | null>(null);
-  const [playerHost, setPlayerHost] = useState<HTMLElement | null>(null);
+  const [activeDeck, setActiveDeck] = useState<DeckIndex>(0);
+  const [isCrossfading, setIsCrossfading] = useState(false);
+  const [deckHosts, setDeckHosts] = useState<[HTMLElement | null, HTMLElement | null]>([
+    null,
+    null,
+  ]);
   const [remountNonce, setRemountNonce] = useState(0);
 
-  const ytPlayerRef = useRef<YTPlayer | null>(null);
-  const mountedHostRef = useRef<HTMLElement | null>(null);
-  const playerTokenRef = useRef(0);
-  const isPlayerReadyRef = useRef(false);
-  const loadedVideoIdRef = useRef<string | null>(null);
+  const deckHostsRef = useRef<[HTMLElement | null, HTMLElement | null]>([null, null]);
+  const ytPlayersRef = useRef<[YTPlayer | null, YTPlayer | null]>([null, null]);
+  const mountedHostsRef = useRef<[HTMLElement | null, HTMLElement | null]>([null, null]);
+  const mountingDecksRef = useRef<[boolean, boolean]>([false, false]);
+  const playerTokensRef = useRef<[number, number]>([0, 0]);
+  const deckReadyRef = useRef<[boolean, boolean]>([false, false]);
+  const loadedVideoIdsRef = useRef<[string | null, string | null]>([null, null]);
+  const targetVideoIdsRef = useRef<[string | null, string | null]>([null, null]);
+  const activeDeckRef = useRef<DeckIndex>(0);
+  const isPlayingRef = useRef(false);
+  const unmountedRef = useRef(false);
+
+  const envelopesRef = useRef<[DeckEnvelope, DeckEnvelope]>([
+    createIdleEnvelope(1),
+    createIdleEnvelope(0),
+  ]);
+  const shouldFadeInOnPlayRef = useRef<[boolean, boolean]>([false, false]);
+  const deckFadeInDurationRef = useRef<[number, number]>([FADE_IN_PLAY_MS, FADE_IN_PLAY_MS]);
+  const fadeIntervalRef = useRef<number | null>(null);
+  const autoCueRef = useRef<AutoCueState | null>(null);
+  const endFadeTrackKeyRef = useRef<string | null>(null);
+
   const resumeSeekRef = useRef<number>(0);
   const pendingSeekSecRef = useRef<number>(0);
   const desiredPlayingRef = useRef<boolean>(false);
@@ -178,6 +231,11 @@ export function PlayerProvider({
     mutedRef.current = isMuted;
   }, [isMuted]);
 
+  const syncIsPlaying = useCallback((nextPlaying: boolean) => {
+    isPlayingRef.current = nextPlaying;
+    setIsPlaying(nextPlaying);
+  }, []);
+
   const currentTrack = useMemo(() => getCurrentTrack(queueState), [queueState]);
   const durationSec = measuredDurationSec > 0 ? measuredDurationSec : currentTrack?.durationSec ?? 0;
 
@@ -192,9 +250,20 @@ export function PlayerProvider({
     setNotice(null);
   }, []);
 
-  const attachPlayerHost = useCallback((element: HTMLElement | null) => {
-    setPlayerHost(element);
+  const attachDeckHost = useCallback((deck: DeckIndex, element: HTMLElement | null) => {
+    if (deckHostsRef.current[deck] === element) return;
+    const nextTuple: [HTMLElement | null, HTMLElement | null] =
+      deck === 0 ? [element, deckHostsRef.current[1]] : [deckHostsRef.current[0], element];
+    deckHostsRef.current = nextTuple;
+    setDeckHosts(nextTuple);
   }, []);
+
+  const attachPlayerHost = useCallback(
+    (element: HTMLElement | null) => {
+      attachDeckHost(0, element);
+    },
+    [attachDeckHost],
+  );
 
   const clearPendingRetry = useCallback(() => {
     if (retryStateRef.current.timerId !== null) {
@@ -203,95 +272,365 @@ export function PlayerProvider({
     }
   }, []);
 
-  const handleTrackCompleted = useCallback((playerTarget: YTPlayer | null) => {
-    const activeState = queueStateRef.current;
-    const current = getCurrentTrack(activeState);
-    if (!current) return;
-
-    const completionKey = `${activeState.currentIndex}:${current.id}:${Math.floor(currentTimeRef.current)}`;
-    if (lastCompletedKeyRef.current === completionKey && activeState.repeat !== 'one') {
-      return;
-    }
-    lastCompletedKeyRef.current = completionKey;
-
-    if (activeState.repeat === 'one') {
-      desiredPlayingRef.current = true;
-      setIsPlaying(true);
-      setIsBuffering(false);
-      setCurrentTimeSec(0);
-      playerTarget?.seekTo(0, true);
-      playerTarget?.playVideo();
-      return;
-    }
-
-    const advanced = advanceNextTrack(activeState, { manual: false });
-    if (!advanced.reachedEnd) {
-      const nextItem = getCurrentTrack(advanced.state);
-      desiredPlayingRef.current = true;
-      setCurrentTimeSec(0);
-      setMeasuredDurationSec(nextItem?.durationSec ?? 0);
-      setIsBuffering(true);
-      setIsPlaying(true);
-      if (nextItem) {
-        onTrackStartedRef.current?.(nextItem);
+  const applyDeckVolume = useCallback((deckIdx: DeckIndex, explicitGain?: number) => {
+    const player = ytPlayersRef.current[deckIdx];
+    if (!player || !deckReadyRef.current[deckIdx]) return;
+    const gain = explicitGain ?? envelopesRef.current[deckIdx].gain;
+    const effective = computeEffectiveDeckVolume(volumeRef.current, mutedRef.current, gain);
+    try {
+      if (mutedRef.current) {
+        player.mute();
+      } else {
+        if (player.isMuted?.()) {
+          player.unMute();
+        }
+        player.setVolume(effective);
       }
-      setQueueState(advanced.state);
-      if (nextItem && nextItem.id === loadedVideoIdRef.current) {
-        setIsBuffering(false);
-        playerTarget?.seekTo(0, true);
-        playerTarget?.playVideo();
-      }
-      return;
+    } catch {
+      // Ignore YT bridge volume sync errors during teardown.
     }
-
-    desiredPlayingRef.current = false;
-    setIsPlaying(false);
-    setIsBuffering(false);
   }, []);
 
-  // Initialize YT.Player when the compliant >=200x200px host mounts and a track is selected.
-  const activeTrackId = currentTrack?.id ?? null;
-
-  useEffect(() => {
-    // If the DOM host changed or detached, tear down the orphaned YT.Player before remounting.
-    if (mountedHostRef.current && mountedHostRef.current !== playerHost) {
-      if (currentTimeRef.current > 1) {
-        resumeSeekRef.current = currentTimeRef.current;
-      }
-      playerTokenRef.current += 1;
-      try {
-        ytPlayerRef.current?.destroy();
-      } catch {
-        // Ignore cleanup errors on detached host elements.
-      }
-      mountedHostRef.current.replaceChildren();
-      ytPlayerRef.current = null;
-      mountedHostRef.current = null;
-      isPlayerReadyRef.current = false;
-      loadedVideoIdRef.current = null;
+  const stopFadeLoop = useCallback(() => {
+    if (fadeIntervalRef.current !== null) {
+      window.clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
     }
+  }, []);
 
-    if (!playerHost || !activeTrackId) return;
-    let effectCancelled = false;
+  const ensureFadeLoopRunning = useCallback(() => {
+    if (fadeIntervalRef.current !== null) return;
+    fadeIntervalRef.current = window.setInterval(() => {
+      const nowMs = Date.now();
+      let anyActive = false;
 
-    async function mountPlayer() {
-      if (ytPlayerRef.current) return;
+      for (const deckIdx of [0, 1] as const) {
+        const env = envelopesRef.current[deckIdx];
+        if (!env.active) continue;
+
+        const { envelope, completedAction } = stepEnvelope(env, nowMs);
+        envelopesRef.current[deckIdx] = envelope;
+        applyDeckVolume(deckIdx, envelope.gain);
+
+        if (envelope.active) {
+          anyActive = true;
+          continue;
+        }
+
+        const player = ytPlayersRef.current[deckIdx];
+        if (player && deckReadyRef.current[deckIdx]) {
+          try {
+            if (completedAction === 'pause') {
+              player.setVolume(0);
+              player.pauseVideo();
+            } else if (completedAction === 'stop') {
+              player.setVolume(0);
+              player.stopVideo();
+            }
+          } catch {
+            // Ignore YT bridge stop/pause errors during rapid state changes.
+          }
+        }
+      }
+
+      if (!anyActive) {
+        stopFadeLoop();
+        setIsCrossfading(false);
+      }
+    }, 20);
+  }, [applyDeckVolume, stopFadeLoop]);
+
+  const triggerDeckFadeIn = useCallback(
+    (deckIdx: DeckIndex, durationMs?: number, curve: FadeCurve = 'equal-power') => {
+      shouldFadeInOnPlayRef.current[deckIdx] = false;
+      const dur = durationMs ?? deckFadeInDurationRef.current[deckIdx] ?? FADE_IN_PLAY_MS;
+      const prevEnv = envelopesRef.current[deckIdx];
+      const startGain = prevEnv.active || prevEnv.gain < 0.99 ? prevEnv.gain : 0;
+      envelopesRef.current[deckIdx] = startEnvelope(
+        startGain,
+        1,
+        dur,
+        Date.now(),
+        curve,
+        'none',
+      );
+      applyDeckVolume(deckIdx, startGain);
+      if (envelopesRef.current[deckIdx].active) {
+        ensureFadeLoopRunning();
+      } else {
+        applyDeckVolume(deckIdx, 1);
+      }
+    },
+    [applyDeckVolume, ensureFadeLoopRunning],
+  );
+
+  const fadeOutDeck = useCallback(
+    (
+      deckIdx: DeckIndex,
+      durationMs: number,
+      action: 'pause' | 'stop' | 'none',
+      curve: FadeCurve = 'smoothstep',
+    ) => {
+      const player = ytPlayersRef.current[deckIdx];
+      if (!player || !deckReadyRef.current[deckIdx]) return;
+
+      const currentGain = envelopesRef.current[deckIdx].gain;
+      if (mutedRef.current || volumeRef.current <= 0 || currentGain <= 0.02 || durationMs <= 0) {
+        envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+        try {
+          player.setVolume(0);
+          if (action === 'pause') player.pauseVideo();
+          else if (action === 'stop') player.stopVideo();
+        } catch {
+          // Ignore YT pause/stop errors.
+        }
+        return;
+      }
+
+      envelopesRef.current[deckIdx] = startEnvelope(
+        currentGain,
+        0,
+        durationMs,
+        Date.now(),
+        curve,
+        action,
+      );
+      ensureFadeLoopRunning();
+    },
+    [ensureFadeLoopRunning],
+  );
+
+  const cancelAutoCue = useCallback(() => {
+    const cue = autoCueRef.current;
+    if (!cue) return;
+    autoCueRef.current = null;
+    const standbyDeck = cue.incomingDeck;
+    shouldFadeInOnPlayRef.current[standbyDeck] = false;
+    targetVideoIdsRef.current[standbyDeck] = null;
+    envelopesRef.current[standbyDeck] = createIdleEnvelope(0);
+    const player = ytPlayersRef.current[standbyDeck];
+    if (player && deckReadyRef.current[standbyDeck]) {
+      try {
+        player.setVolume(0);
+        player.pauseVideo();
+      } catch {
+        // Ignore standby cleanup errors.
+      }
+    }
+  }, []);
+
+  const teardownDeck = useCallback((deckIdx: DeckIndex, clearHostChildren = true) => {
+    playerTokensRef.current[deckIdx] += 1;
+    mountingDecksRef.current[deckIdx] = false;
+    try {
+      ytPlayersRef.current[deckIdx]?.destroy();
+    } catch {
+      // Ignore cleanup errors on detached host elements.
+    }
+    if (clearHostChildren) {
+      mountedHostsRef.current[deckIdx]?.replaceChildren();
+    }
+    ytPlayersRef.current[deckIdx] = null;
+    mountedHostsRef.current[deckIdx] = null;
+    deckReadyRef.current[deckIdx] = false;
+    loadedVideoIdsRef.current[deckIdx] = null;
+    shouldFadeInOnPlayRef.current[deckIdx] = false;
+    envelopesRef.current[deckIdx] = createIdleEnvelope(deckIdx === activeDeckRef.current ? 1 : 0);
+  }, []);
+
+  const promoteAutoCrossfade = useCallback(
+    (incomingDeck: DeckIndex) => {
+      const cue = autoCueRef.current;
+      if (!cue || cue.incomingDeck !== incomingDeck) return;
+      autoCueRef.current = null;
+      if (!desiredPlayingRef.current) {
+        shouldFadeInOnPlayRef.current[incomingDeck] = false;
+        targetVideoIdsRef.current[incomingDeck] = null;
+        try {
+          ytPlayersRef.current[incomingDeck]?.setVolume(0);
+          ytPlayersRef.current[incomingDeck]?.pauseVideo();
+        } catch {
+          // Ignore pause errors.
+        }
+        return;
+      }
+
+      const outgoingDeck = cue.outgoingDeck;
+      const outGain = envelopesRef.current[outgoingDeck].gain > 0 ? envelopesRef.current[outgoingDeck].gain : 1;
+
+      envelopesRef.current[outgoingDeck] = startEnvelope(
+        outGain,
+        0,
+        CROSSFADE_AUTO_MS,
+        Date.now(),
+        'equal-power',
+        'pause',
+      );
+
+      activeDeckRef.current = incomingDeck;
+      setActiveDeck(incomingDeck);
+      setIsCrossfading(true);
+
+      lastCompletedKeyRef.current = null;
+      endFadeTrackKeyRef.current = null;
+      pendingSeekSecRef.current = 0;
+      resumeSeekRef.current = 0;
+      loadedVideoIdsRef.current[incomingDeck] = cue.track.id;
+      targetVideoIdsRef.current[incomingDeck] = cue.track.id;
+      deckFadeInDurationRef.current[incomingDeck] = CROSSFADE_AUTO_MS;
+
+      setCurrentTimeSec(0);
+      setMeasuredDurationSec(cue.track.durationSec);
+      setIsBuffering(false);
+      syncIsPlaying(true);
+      queueStateRef.current = cue.nextState;
+      setQueueState(cue.nextState);
+      onTrackStartedRef.current?.(cue.track);
+
+      envelopesRef.current[incomingDeck] = createIdleEnvelope(0);
+      triggerDeckFadeIn(incomingDeck, CROSSFADE_AUTO_MS, 'equal-power');
+      ensureFadeLoopRunning();
+    },
+    [ensureFadeLoopRunning, syncIsPlaying, triggerDeckFadeIn],
+  );
+
+  const handleTrackCompleted = useCallback(
+    (playerTarget: YTPlayer | null, deckIdx: DeckIndex) => {
+      if (deckIdx !== activeDeckRef.current) return;
+
+      const activeState = queueStateRef.current;
+      const current = getCurrentTrack(activeState);
+      if (!current) return;
+
+      const completionKey = `${activeState.currentIndex}:${current.id}:${Math.floor(currentTimeRef.current)}`;
+      if (lastCompletedKeyRef.current === completionKey && activeState.repeat !== 'one') {
+        return;
+      }
+      lastCompletedKeyRef.current = completionKey;
+      endFadeTrackKeyRef.current = null;
+
+      if (activeState.repeat === 'one') {
+        cancelAutoCue();
+        desiredPlayingRef.current = true;
+        syncIsPlaying(true);
+        setIsBuffering(false);
+        setCurrentTimeSec(0);
+        deckFadeInDurationRef.current[deckIdx] = FADE_IN_RESUME_MS;
+        envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+        shouldFadeInOnPlayRef.current[deckIdx] = true;
+        applyDeckVolume(deckIdx, 0);
+        playerTarget?.seekTo(0, true);
+        playerTarget?.playVideo();
+        triggerDeckFadeIn(deckIdx, FADE_IN_RESUME_MS, 'equal-power');
+        return;
+      }
+
+      const cue = autoCueRef.current;
+      const advanced = advanceNextTrack(activeState, { manual: false });
+      if (!advanced.reachedEnd) {
+        const nextItem = getCurrentTrack(advanced.state);
+        desiredPlayingRef.current = true;
+        setCurrentTimeSec(0);
+        setMeasuredDurationSec(nextItem?.durationSec ?? 0);
+        syncIsPlaying(true);
+
+        if (cue && nextItem && cue.track.id === nextItem.id && ytPlayersRef.current[cue.incomingDeck]) {
+          autoCueRef.current = null;
+          const standbyDeck = cue.incomingDeck;
+          activeDeckRef.current = standbyDeck;
+          setActiveDeck(standbyDeck);
+          targetVideoIdsRef.current[standbyDeck] = nextItem.id;
+          deckFadeInDurationRef.current[standbyDeck] = FADE_IN_PLAY_MS;
+          envelopesRef.current[standbyDeck] = createIdleEnvelope(0);
+          shouldFadeInOnPlayRef.current[standbyDeck] = true;
+          applyDeckVolume(standbyDeck, 0);
+          setIsBuffering(!deckReadyRef.current[standbyDeck]);
+          if (nextItem) onTrackStartedRef.current?.(nextItem);
+          queueStateRef.current = advanced.state;
+          setQueueState(advanced.state);
+          if (deckReadyRef.current[standbyDeck]) {
+            ytPlayersRef.current[standbyDeck]?.playVideo();
+            triggerDeckFadeIn(standbyDeck, FADE_IN_PLAY_MS, 'equal-power');
+          }
+          return;
+        }
+
+        cancelAutoCue();
+        setIsBuffering(true);
+        if (nextItem) {
+          onTrackStartedRef.current?.(nextItem);
+        }
+        queueStateRef.current = advanced.state;
+        setQueueState(advanced.state);
+        if (nextItem) {
+          targetVideoIdsRef.current[deckIdx] = nextItem.id;
+          deckFadeInDurationRef.current[deckIdx] = FADE_IN_PLAY_MS;
+          envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+          shouldFadeInOnPlayRef.current[deckIdx] = true;
+          applyDeckVolume(deckIdx, 0);
+          if (nextItem.id === loadedVideoIdsRef.current[deckIdx]) {
+            setIsBuffering(false);
+            playerTarget?.seekTo(0, true);
+            playerTarget?.playVideo();
+            triggerDeckFadeIn(deckIdx, FADE_IN_PLAY_MS, 'equal-power');
+          }
+        }
+        return;
+      }
+
+      cancelAutoCue();
+      desiredPlayingRef.current = false;
+      syncIsPlaying(false);
+      setIsBuffering(false);
+      envelopesRef.current[deckIdx] = createIdleEnvelope(1);
+    },
+    [applyDeckVolume, cancelAutoCue, syncIsPlaying, triggerDeckFadeIn],
+  );
+
+  const ensureDeckMountedOrLoaded = useCallback(
+    async (deckIdx: DeckIndex, videoId: string) => {
+      const host = deckHostsRef.current[deckIdx];
+      if (!host || !videoId || unmountedRef.current) return;
+      targetVideoIdsRef.current[deckIdx] = videoId;
+
+      const existing = ytPlayersRef.current[deckIdx];
+      if (existing) {
+        if (deckReadyRef.current[deckIdx] && loadedVideoIdsRef.current[deckIdx] !== videoId) {
+          const seekStart =
+            deckIdx === activeDeckRef.current && resumeSeekRef.current > 1
+              ? Math.floor(resumeSeekRef.current)
+              : 0;
+          if (deckIdx === activeDeckRef.current) {
+            resumeSeekRef.current = 0;
+            pendingSeekSecRef.current = seekStart;
+            lastCompletedKeyRef.current = null;
+          }
+          loadedVideoIdsRef.current[deckIdx] = videoId;
+          applyDeckVolume(deckIdx, 0);
+          existing.loadVideoById(videoId, seekStart > 0 ? seekStart : undefined);
+        }
+        return;
+      }
+
+      if (mountingDecksRef.current[deckIdx]) return;
+      mountingDecksRef.current[deckIdx] = true;
+
       try {
         const YT = await loadYouTubeIframeApi();
-        if (effectCancelled || !playerHost) return;
+        if (unmountedRef.current || deckHostsRef.current[deckIdx] !== host) return;
 
-        const targetId = getCurrentTrack(queueStateRef.current)?.id;
+        const targetId = targetVideoIdsRef.current[deckIdx];
         if (!targetId) return;
 
-        // Create an unmanaged child node so YT.Player iframe replacement never conflicts with React's DOM node.
-        playerHost.replaceChildren();
+        // Unmanaged container avoids React reconciling over the YouTube-replaced iframe element.
+        host.replaceChildren();
         const mountNode = document.createElement('div');
         mountNode.className = 'h-full w-full';
-        playerHost.appendChild(mountNode);
+        host.appendChild(mountNode);
 
-        const instanceToken = ++playerTokenRef.current;
-        mountedHostRef.current = playerHost;
-        loadedVideoIdRef.current = targetId;
+        const instanceToken = ++playerTokensRef.current[deckIdx];
+        mountedHostsRef.current[deckIdx] = host;
+        loadedVideoIdsRef.current[deckIdx] = targetId;
 
         const playerVars: Record<string, string | number> = {
           autoplay: 1,
@@ -304,49 +643,97 @@ export function PlayerProvider({
           playerVars.origin = window.location.origin;
         }
 
-        ytPlayerRef.current = new YT.Player(mountNode, {
+        ytPlayersRef.current[deckIdx] = new YT.Player(mountNode, {
           width: '100%',
           height: '100%',
           videoId: targetId,
           playerVars,
           events: {
             onReady: (event) => {
-              if (playerTokenRef.current !== instanceToken) return;
-              isPlayerReadyRef.current = true;
-              setIsBuffering(false);
-              event.target.setVolume(volumeRef.current);
-              if (mutedRef.current) event.target.mute();
+              if (playerTokensRef.current[deckIdx] !== instanceToken) return;
+              deckReadyRef.current[deckIdx] = true;
 
-              const latestId = getCurrentTrack(queueStateRef.current)?.id;
-              if (latestId && latestId !== loadedVideoIdRef.current) {
-                resumeSeekRef.current = 0;
-                loadedVideoIdRef.current = latestId;
-                event.target.loadVideoById(latestId);
+              const desiredId = targetVideoIdsRef.current[deckIdx];
+              if (!desiredId) {
+                envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+                applyDeckVolume(deckIdx, 0);
+                event.target.pauseVideo();
                 return;
               }
 
+              envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+              applyDeckVolume(deckIdx, 0);
+
+              if (desiredId !== loadedVideoIdsRef.current[deckIdx]) {
+                if (deckIdx === activeDeckRef.current) {
+                  resumeSeekRef.current = 0;
+                }
+                loadedVideoIdsRef.current[deckIdx] = desiredId;
+                shouldFadeInOnPlayRef.current[deckIdx] =
+                  autoCueRef.current?.incomingDeck !== deckIdx;
+                event.target.loadVideoById(desiredId);
+                return;
+              }
+
+              if (autoCueRef.current?.incomingDeck === deckIdx) {
+                event.target.playVideo();
+                if (event.target.getPlayerState?.() === YT.PlayerState.PLAYING) {
+                  promoteAutoCrossfade(deckIdx);
+                }
+                return;
+              }
+
+              if (deckIdx !== activeDeckRef.current) {
+                event.target.pauseVideo();
+                return;
+              }
+
+              setIsBuffering(false);
               if (resumeSeekRef.current > 1) {
                 event.target.seekTo(resumeSeekRef.current, true);
                 resumeSeekRef.current = 0;
               }
               if (desiredPlayingRef.current) {
+                shouldFadeInOnPlayRef.current[deckIdx] = true;
                 event.target.playVideo();
+                if (event.target.getPlayerState?.() === YT.PlayerState.PLAYING) {
+                  triggerDeckFadeIn(deckIdx, deckFadeInDurationRef.current[deckIdx]);
+                }
               } else {
-                setIsPlaying(false);
+                syncIsPlaying(false);
               }
             },
             onStateChange: (event) => {
-              if (playerTokenRef.current !== instanceToken) return;
+              if (playerTokensRef.current[deckIdx] !== instanceToken) return;
               const state = event.data;
+
+              if (deckIdx !== activeDeckRef.current) {
+                if (
+                  autoCueRef.current?.incomingDeck === deckIdx &&
+                  state === YT.PlayerState.PLAYING
+                ) {
+                  promoteAutoCrossfade(deckIdx);
+                }
+                return;
+              }
+
               const intent = lastToggleIntentRef.current;
-              const withinToggleGrace = intent !== null && Date.now() - intent.at < 350;
+              const withinToggleGrace = intent !== null && Date.now() - intent.at < TOGGLE_GRACE_MS;
 
               if (state === YT.PlayerState.PLAYING) {
                 if (withinToggleGrace && !intent.playing) return;
                 lastCompletedKeyRef.current = null;
                 desiredPlayingRef.current = true;
-                setIsPlaying(true);
+                syncIsPlaying(true);
                 setIsBuffering(false);
+
+                if (
+                  shouldFadeInOnPlayRef.current[deckIdx] ||
+                  (!envelopesRef.current[deckIdx].active && envelopesRef.current[deckIdx].gain < 0.99)
+                ) {
+                  triggerDeckFadeIn(deckIdx, deckFadeInDurationRef.current[deckIdx]);
+                }
+
                 if (pendingSeekSecRef.current > 1) {
                   const targetSeek = pendingSeekSecRef.current;
                   pendingSeekSecRef.current = 0;
@@ -361,25 +748,38 @@ export function PlayerProvider({
                 if (realDuration > 0) setMeasuredDurationSec(realDuration);
               } else if (state === YT.PlayerState.PAUSED) {
                 if (withinToggleGrace && intent.playing) return;
+                cancelAutoCue();
                 desiredPlayingRef.current = false;
-                setIsPlaying(false);
+                syncIsPlaying(false);
                 setIsBuffering(false);
+                envelopesRef.current[deckIdx] = createIdleEnvelope(0);
               } else if (state === YT.PlayerState.CUED) {
                 setIsBuffering(false);
                 if (desiredPlayingRef.current) {
+                  shouldFadeInOnPlayRef.current[deckIdx] = true;
                   event.target.playVideo();
                 }
               } else if (state === YT.PlayerState.BUFFERING) {
                 setIsBuffering(true);
               } else if (state === YT.PlayerState.ENDED) {
-                handleTrackCompleted(event.target);
+                handleTrackCompleted(event.target, deckIdx);
               }
             },
             onError: (event) => {
-              if (playerTokenRef.current !== instanceToken) return;
+              if (playerTokensRef.current[deckIdx] !== instanceToken) return;
+
+              if (autoCueRef.current?.incomingDeck === deckIdx) {
+                cancelAutoCue();
+                return;
+              }
+
+              if (deckIdx !== activeDeckRef.current) {
+                return;
+              }
+
               const failedTrack = getCurrentTrack(queueStateRef.current);
               if (!failedTrack) {
-                setIsPlaying(false);
+                syncIsPlaying(false);
                 setIsBuffering(false);
                 return;
               }
@@ -398,7 +798,6 @@ export function PlayerProvider({
                     )
                   : 0;
 
-              // Transient HTML5/MSE errors (code 5) often happen mid-stream; retry cleanly at current timestamp first.
               if (errorCode === 5) {
                 const nextAttempt = inSameBurst ? retryStateRef.current.count + 1 : 1;
 
@@ -421,37 +820,33 @@ export function PlayerProvider({
 
                   retryStateRef.current.timerId = window.setTimeout(() => {
                     retryStateRef.current.timerId = null;
-                    if (playerTokenRef.current !== instanceToken || !desiredPlayingRef.current) {
+                    if (playerTokensRef.current[deckIdx] !== instanceToken || !desiredPlayingRef.current) {
                       return;
                     }
                     const activeNow = getCurrentTrack(queueStateRef.current);
                     if (!activeNow || activeNow.id !== failedTrack.id) return;
 
-                    if (nextAttempt === 1 && ytPlayerRef.current && isPlayerReadyRef.current) {
+                    if (
+                      nextAttempt === 1 &&
+                      ytPlayersRef.current[deckIdx] &&
+                      deckReadyRef.current[deckIdx]
+                    ) {
                       pendingSeekSecRef.current = resumeAt > 1 ? resumeAt : 0;
-                      setIsPlaying(true);
-                      ytPlayerRef.current.loadVideoById(
+                      syncIsPlaying(true);
+                      shouldFadeInOnPlayRef.current[deckIdx] = true;
+                      deckFadeInDurationRef.current[deckIdx] = FADE_IN_RESUME_MS;
+                      applyDeckVolume(deckIdx, 0);
+                      ytPlayersRef.current[deckIdx].loadVideoById(
                         failedTrack.id,
                         resumeAt > 1 ? resumeAt : undefined,
                       );
                       return;
                     }
 
-                    // Attempt 2: destroy wedged YT.Player iframe and remount fresh at resumeAt.
                     resumeSeekRef.current = resumeAt > 1 ? resumeAt : 0;
                     pendingSeekSecRef.current = 0;
-                    playerTokenRef.current += 1;
-                    try {
-                      ytPlayerRef.current?.destroy();
-                    } catch {
-                      // Ignore teardown errors during recovery remount.
-                    }
-                    mountedHostRef.current?.replaceChildren();
-                    ytPlayerRef.current = null;
-                    mountedHostRef.current = null;
-                    isPlayerReadyRef.current = false;
-                    loadedVideoIdRef.current = null;
-                    setIsPlaying(true);
+                    teardownDeck(deckIdx);
+                    syncIsPlaying(true);
                     setRemountNonce((n) => n + 1);
                   }, delayMs);
                   return;
@@ -461,14 +856,12 @@ export function PlayerProvider({
               clearPendingRetry();
               retryStateRef.current = createIdleRetryState();
 
-              // Before skipping to another artist/song, try another playable upload of the same song.
               const fallbackId = findFallbackTrackId(queueStateRef.current, failedTrack);
-
               if (fallbackId) {
                 resumeSeekRef.current = resumeAt > 1 ? resumeAt : 0;
                 pendingSeekSecRef.current = 0;
                 desiredPlayingRef.current = true;
-                setIsPlaying(true);
+                syncIsPlaying(true);
                 setIsBuffering(true);
                 pushNotice('info', playerText.switchedFallback(failedTrack.title));
                 setQueueState((prev) =>
@@ -477,7 +870,7 @@ export function PlayerProvider({
                 return;
               }
 
-              setIsPlaying(false);
+              syncIsPlaying(false);
               setIsBuffering(false);
               const isEmbedBlocked = errorCode === 101 || errorCode === 150 || errorCode === 100;
               const result = markTrackFailedAndAdvance(queueStateRef.current, failedTrack.id);
@@ -511,65 +904,90 @@ export function PlayerProvider({
                 resumeSeekRef.current = 0;
                 pendingSeekSecRef.current = 0;
                 desiredPlayingRef.current = true;
+                targetVideoIdsRef.current[deckIdx] = getCurrentTrack(result.state)?.id ?? null;
                 setQueueState(result.state);
               }
             },
           },
         });
       } catch (err) {
-        if (!effectCancelled) {
+        if (!unmountedRef.current) {
           setIsBuffering(false);
           pushNotice(
             'warning',
             err instanceof Error ? err.message : tRef.current.player.youtubeApiFailed,
           );
         }
+      } finally {
+        mountingDecksRef.current[deckIdx] = false;
       }
-    }
+    },
+    [
+      applyDeckVolume,
+      cancelAutoCue,
+      clearPendingRetry,
+      handleTrackCompleted,
+      promoteAutoCrossfade,
+      pushNotice,
+      syncIsPlaying,
+      teardownDeck,
+      triggerDeckFadeIn,
+    ],
+  );
 
-    if (!ytPlayerRef.current) {
-      void mountPlayer();
-    } else if (isPlayerReadyRef.current && loadedVideoIdRef.current !== activeTrackId) {
-      const seekStart = resumeSeekRef.current > 1 ? Math.floor(resumeSeekRef.current) : 0;
-      resumeSeekRef.current = 0;
-      pendingSeekSecRef.current = seekStart;
-      lastCompletedKeyRef.current = null;
-      loadedVideoIdRef.current = activeTrackId;
-      ytPlayerRef.current.loadVideoById(activeTrackId, seekStart > 0 ? seekStart : undefined);
-    }
+  // Sync active deck mounting, host swaps, and track switches.
+  const activeTrackId = currentTrack?.id ?? null;
 
-    return () => {
-      effectCancelled = true;
-    };
-  }, [playerHost, activeTrackId, remountNonce, pushNotice, handleTrackCompleted, clearPendingRetry]);
-
-  // Cleanup player instance when provider unmounts.
   useEffect(() => {
-    return () => {
-      clearPendingRetry();
-      playerTokenRef.current += 1;
-      try {
-        ytPlayerRef.current?.destroy();
-      } catch {
-        // Ignore cleanup errors during fast unmount.
+    for (const deckIdx of [0, 1] as const) {
+      const hostEl = deckHosts[deckIdx];
+      if (mountedHostsRef.current[deckIdx] && mountedHostsRef.current[deckIdx] !== hostEl) {
+        if (deckIdx === activeDeckRef.current && currentTimeRef.current > 1) {
+          resumeSeekRef.current = currentTimeRef.current;
+        }
+        teardownDeck(deckIdx);
       }
-      ytPlayerRef.current = null;
-      mountedHostRef.current = null;
-      isPlayerReadyRef.current = false;
-      loadedVideoIdRef.current = null;
-    };
-  }, [clearPendingRetry]);
+    }
 
-  // Poll playback progress and fallback end-of-track completion while playing.
+    if (!activeTrackId) return;
+    const deckIdx = activeDeck;
+    if (!deckHosts[deckIdx]) return;
+
+    targetVideoIdsRef.current[deckIdx] = activeTrackId;
+    if (!ytPlayersRef.current[deckIdx]) {
+      shouldFadeInOnPlayRef.current[deckIdx] = true;
+      void ensureDeckMountedOrLoaded(deckIdx, activeTrackId);
+    } else if (deckReadyRef.current[deckIdx] && loadedVideoIdsRef.current[deckIdx] !== activeTrackId) {
+      shouldFadeInOnPlayRef.current[deckIdx] = true;
+      envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+      void ensureDeckMountedOrLoaded(deckIdx, activeTrackId);
+    }
+  }, [activeDeck, activeTrackId, deckHosts, ensureDeckMountedOrLoaded, remountNonce, teardownDeck]);
+
+  // Cleanup decks and timers when provider unmounts.
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      clearPendingRetry();
+      cancelAutoCue();
+      stopFadeLoop();
+      teardownDeck(0, false);
+      teardownDeck(1, false);
+    };
+  }, [cancelAutoCue, clearPendingRetry, stopFadeLoop, teardownDeck]);
+
+  // Poll playback progress, end-of-track fade out, auto-crossfade cueing, and fallback completion.
   useEffect(() => {
     if (!isPlaying) return;
     const intervalId = window.setInterval(() => {
-      const player = ytPlayerRef.current;
-      if (!player || !isPlayerReadyRef.current) return;
+      const deckIdx = activeDeckRef.current;
+      const player = ytPlayersRef.current[deckIdx];
+      if (!player || !deckReadyRef.current[deckIdx]) return;
       try {
         const ytState = player.getPlayerState?.();
         if (ytState === 0) {
-          handleTrackCompleted(player);
+          handleTrackCompleted(player, deckIdx);
           return;
         }
         if (ytState === 1 || ytState === 2 || ytState === 5) {
@@ -582,18 +1000,104 @@ export function PlayerProvider({
         if (Number.isFinite(elapsed) && (!awaitingRecoverySeek || elapsed > 1)) {
           setCurrentTimeSec(elapsed);
         }
+
         if (Number.isFinite(total) && total > 0) {
           setMeasuredDurationSec(Math.floor(total));
+          const remaining = total - elapsed;
+          const activeState = queueStateRef.current;
+          const activeItem = getCurrentTrack(activeState);
+
+          // Auto-crossfade into the next different track near the end when dual decks are mounted.
+          if (
+            activeItem &&
+            desiredPlayingRef.current &&
+            ytState === 1 &&
+            total >= MIN_TRACK_SEC_FOR_AUTO_CROSSFADE &&
+            remaining > 0.3 &&
+            remaining <= AUTO_CROSSFADE_TRIGGER_SEC &&
+            activeState.repeat !== 'one' &&
+            !autoCueRef.current
+          ) {
+            const peek = advanceNextTrack(activeState, { manual: false });
+            const nextItem = !peek.reachedEnd ? getCurrentTrack(peek.state) : null;
+            const standbyDeck: DeckIndex = deckIdx === 0 ? 1 : 0;
+
+            if (nextItem && nextItem.id !== activeItem.id && deckHostsRef.current[standbyDeck]) {
+              autoCueRef.current = {
+                outgoingDeck: deckIdx,
+                incomingDeck: standbyDeck,
+                track: nextItem,
+                nextState: peek.state,
+              };
+              targetVideoIdsRef.current[standbyDeck] = nextItem.id;
+              deckFadeInDurationRef.current[standbyDeck] = CROSSFADE_AUTO_MS;
+              shouldFadeInOnPlayRef.current[standbyDeck] = false;
+              envelopesRef.current[standbyDeck] = createIdleEnvelope(0);
+              void ensureDeckMountedOrLoaded(standbyDeck, nextItem.id).then(() => {
+                const cuedPlayer = ytPlayersRef.current[standbyDeck];
+                if (cuedPlayer && deckReadyRef.current[standbyDeck] && autoCueRef.current?.incomingDeck === standbyDeck) {
+                  applyDeckVolume(standbyDeck, 0);
+                  cuedPlayer.playVideo();
+                }
+              });
+            }
+          }
+
+          // Smooth Fade Out near track end when not auto-crossfading (end of queue, repeat-one, or single-deck).
+          if (
+            activeItem &&
+            desiredPlayingRef.current &&
+            ytState === 1 &&
+            total >= MIN_TRACK_SEC_FOR_END_FADE &&
+            remaining > 0 &&
+            remaining <= END_FADE_WINDOW_SEC &&
+            !autoCueRef.current
+          ) {
+            const trackKey = `${activeState.currentIndex}:${activeItem.id}`;
+            if (endFadeTrackKeyRef.current !== trackKey) {
+              const peek = advanceNextTrack(activeState, { manual: false });
+              const standbyDeck: DeckIndex = deckIdx === 0 ? 1 : 0;
+              const willCrossfade =
+                activeState.repeat !== 'one' &&
+                !peek.reachedEnd &&
+                getCurrentTrack(peek.state)?.id !== activeItem.id &&
+                Boolean(deckHostsRef.current[standbyDeck]);
+
+              if (!willCrossfade) {
+                endFadeTrackKeyRef.current = trackKey;
+                const fadeMs = Math.min(1800, Math.max(350, Math.round(remaining * 900)));
+                const curGain = envelopesRef.current[deckIdx].gain;
+                if (!mutedRef.current && volumeRef.current > 0 && curGain > 0.05) {
+                  envelopesRef.current[deckIdx] = startEnvelope(
+                    curGain,
+                    0,
+                    fadeMs,
+                    Date.now(),
+                    'smoothstep',
+                    'none',
+                  );
+                  ensureFadeLoopRunning();
+                }
+              }
+            }
+          }
+
           if (ytState !== 1 && ytState !== 3 && total > 3 && elapsed >= total - 0.35) {
-            handleTrackCompleted(player);
+            handleTrackCompleted(player, deckIdx);
           }
         }
       } catch {
         // Ignore transient YT bridge errors.
       }
-    }, 500);
+    }, 200);
     return () => window.clearInterval(intervalId);
-  }, [isPlaying, handleTrackCompleted]);
+  }, [
+    isPlaying,
+    handleTrackCompleted,
+    ensureDeckMountedOrLoaded,
+    applyDeckVolume,
+    ensureFadeLoopRunning,
+  ]);
 
   // Sync active track thumbnail into Material You Dynamic Theme.
   useEffect(() => {
@@ -621,6 +1125,85 @@ export function PlayerProvider({
     };
   }, [activeTrackId, applyTrackSeed]);
 
+  /** Switch playback to targetTrack with optional dual-deck equal-power crossfade. */
+  const transitionToTrack = useCallback(
+    (targetTrack: Track, allowCrossfade: boolean) => {
+      cancelAutoCue();
+      endFadeTrackKeyRef.current = null;
+
+      const currentDeck = activeDeckRef.current;
+      const standbyDeck: DeckIndex = currentDeck === 0 ? 1 : 0;
+      const outgoingTrack = getCurrentTrack(queueStateRef.current);
+      const outgoingPlayer = ytPlayersRef.current[currentDeck];
+      const wasPlaying = isPlayingRef.current || desiredPlayingRef.current;
+
+      const canCrossfade =
+        allowCrossfade &&
+        wasPlaying &&
+        Boolean(outgoingTrack && outgoingTrack.id !== targetTrack.id) &&
+        Boolean(outgoingPlayer && deckReadyRef.current[currentDeck]) &&
+        Boolean(deckHostsRef.current[standbyDeck]);
+
+      if (canCrossfade) {
+        const currentOutGain =
+          envelopesRef.current[currentDeck].gain > 0 ? envelopesRef.current[currentDeck].gain : 1;
+        envelopesRef.current[currentDeck] = startEnvelope(
+          currentOutGain,
+          0,
+          CROSSFADE_MANUAL_MS,
+          Date.now(),
+          'equal-power',
+          'pause',
+        );
+
+        activeDeckRef.current = standbyDeck;
+        setActiveDeck(standbyDeck);
+        setIsCrossfading(true);
+
+        targetVideoIdsRef.current[standbyDeck] = targetTrack.id;
+        deckFadeInDurationRef.current[standbyDeck] = CROSSFADE_MANUAL_MS;
+        envelopesRef.current[standbyDeck] = createIdleEnvelope(0);
+        shouldFadeInOnPlayRef.current[standbyDeck] = true;
+        applyDeckVolume(standbyDeck, 0);
+
+        const standbyPlayer = ytPlayersRef.current[standbyDeck];
+        if (standbyPlayer && deckReadyRef.current[standbyDeck]) {
+          if (loadedVideoIdsRef.current[standbyDeck] === targetTrack.id) {
+            standbyPlayer.seekTo(0, true);
+            standbyPlayer.playVideo();
+            triggerDeckFadeIn(standbyDeck, CROSSFADE_MANUAL_MS, 'equal-power');
+          } else {
+            loadedVideoIdsRef.current[standbyDeck] = targetTrack.id;
+            standbyPlayer.loadVideoById(targetTrack.id);
+          }
+        }
+        ensureFadeLoopRunning();
+        return;
+      }
+
+      // Single-deck start / switch with smooth Fade In.
+      targetVideoIdsRef.current[currentDeck] = targetTrack.id;
+      deckFadeInDurationRef.current[currentDeck] = FADE_IN_PLAY_MS;
+      envelopesRef.current[currentDeck] = createIdleEnvelope(0);
+      shouldFadeInOnPlayRef.current[currentDeck] = true;
+      applyDeckVolume(currentDeck, 0);
+
+      const player = ytPlayersRef.current[currentDeck];
+      if (player && deckReadyRef.current[currentDeck]) {
+        if (loadedVideoIdsRef.current[currentDeck] === targetTrack.id) {
+          setIsBuffering(false);
+          player.seekTo(0, true);
+          player.playVideo();
+          triggerDeckFadeIn(currentDeck, FADE_IN_PLAY_MS, 'equal-power');
+        } else {
+          loadedVideoIdsRef.current[currentDeck] = targetTrack.id;
+          player.loadVideoById(targetTrack.id);
+        }
+      }
+    },
+    [applyDeckVolume, cancelAutoCue, ensureFadeLoopRunning, triggerDeckFadeIn],
+  );
+
   const playTrack = useCallback(
     (track: Track, contextList?: readonly Track[]) => {
       clearPendingRetry();
@@ -630,19 +1213,31 @@ export function PlayerProvider({
       lastCompletedKeyRef.current = null;
       setCurrentTimeSec(0);
       setMeasuredDurationSec(track.durationSec);
-      setIsBuffering(!isPlayerReadyRef.current);
+
+      const nextState = playTrackInQueue(queueStateRef.current, track, contextList);
+      const willCrossfade =
+        (isPlayingRef.current || desiredPlayingRef.current) &&
+        Boolean(getCurrentTrack(queueStateRef.current)) &&
+        getCurrentTrack(queueStateRef.current)?.id !== track.id &&
+        Boolean(deckHostsRef.current[activeDeckRef.current === 0 ? 1 : 0]) &&
+        Boolean(deckReadyRef.current[activeDeckRef.current]);
+
+      const nextDeckIdx: DeckIndex = willCrossfade
+        ? activeDeckRef.current === 0
+          ? 1
+          : 0
+        : activeDeckRef.current;
+
+      setIsBuffering(!deckReadyRef.current[nextDeckIdx]);
       desiredPlayingRef.current = true;
       lastToggleIntentRef.current = { playing: true, at: Date.now() };
-      setIsPlaying(true);
+      syncIsPlaying(true);
       onTrackStartedRef.current?.(track);
-      setQueueState((prev) => playTrackInQueue(prev, track, contextList));
-      if (ytPlayerRef.current && isPlayerReadyRef.current && loadedVideoIdRef.current === track.id) {
-        setIsBuffering(false);
-        ytPlayerRef.current.seekTo(0, true);
-        ytPlayerRef.current.playVideo();
-      }
+      transitionToTrack(track, true);
+      queueStateRef.current = nextState;
+      setQueueState(nextState);
     },
-    [clearPendingRetry],
+    [clearPendingRetry, syncIsPlaying, transitionToTrack],
   );
 
   const playQueueIndex = useCallback(
@@ -655,46 +1250,51 @@ export function PlayerProvider({
       lastCompletedKeyRef.current = null;
       setCurrentTimeSec(0);
       setMeasuredDurationSec(targetTrack?.durationSec ?? 0);
-      setIsBuffering(!isPlayerReadyRef.current);
+
+      const nextState = selectQueueIndex(queueStateRef.current, index);
       desiredPlayingRef.current = true;
       lastToggleIntentRef.current = { playing: true, at: Date.now() };
-      setIsPlaying(true);
+      syncIsPlaying(true);
+
       if (targetTrack) {
         onTrackStartedRef.current?.(targetTrack);
+        transitionToTrack(targetTrack, true);
+        setIsBuffering(!deckReadyRef.current[activeDeckRef.current]);
       }
-      setQueueState((prev) => selectQueueIndex(prev, index));
-      if (
-        targetTrack &&
-        ytPlayerRef.current &&
-        isPlayerReadyRef.current &&
-        loadedVideoIdRef.current === targetTrack.id
-      ) {
-        setIsBuffering(false);
-        ytPlayerRef.current.seekTo(0, true);
-        ytPlayerRef.current.playVideo();
-      }
+      queueStateRef.current = nextState;
+      setQueueState(nextState);
     },
-    [clearPendingRetry],
+    [clearPendingRetry, syncIsPlaying, transitionToTrack],
   );
 
   const togglePlayPause = useCallback(() => {
-    const nextPlaying = !isPlaying;
+    const nextPlaying = !isPlayingRef.current;
     if (!nextPlaying) {
       clearPendingRetry();
+      cancelAutoCue();
     }
     desiredPlayingRef.current = nextPlaying;
     lastToggleIntentRef.current = { playing: nextPlaying, at: Date.now() };
-    setIsPlaying(nextPlaying);
+    syncIsPlaying(nextPlaying);
     setIsBuffering(false);
 
-    const player = ytPlayerRef.current;
-    if (!player || !isPlayerReadyRef.current) return;
+    const deckIdx = activeDeckRef.current;
+    const player = ytPlayersRef.current[deckIdx];
+    if (!player || !deckReadyRef.current[deckIdx]) return;
+
     if (nextPlaying) {
+      deckFadeInDurationRef.current[deckIdx] = FADE_IN_RESUME_MS;
+      const curEnv = envelopesRef.current[deckIdx];
+      if (!curEnv.active && curEnv.gain >= 0.99) {
+        envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+      }
+      applyDeckVolume(deckIdx);
       player.playVideo();
+      triggerDeckFadeIn(deckIdx, FADE_IN_RESUME_MS, 'equal-power');
     } else {
-      player.pauseVideo();
+      fadeOutDeck(deckIdx, FADE_OUT_PAUSE_MS, 'pause', 'smoothstep');
     }
-  }, [isPlaying, clearPendingRetry]);
+  }, [applyDeckVolume, cancelAutoCue, clearPendingRetry, fadeOutDeck, syncIsPlaying, triggerDeckFadeIn]);
 
   const next = useCallback(() => {
     clearPendingRetry();
@@ -704,11 +1304,14 @@ export function PlayerProvider({
     const result = advanceNextTrack(activeState, { manual: true });
     lastCompletedKeyRef.current = null;
     setCurrentTimeSec(0);
+
     if (result.reachedEnd) {
+      cancelAutoCue();
       retryStateRef.current = createIdleRetryState();
       desiredPlayingRef.current = false;
-      setIsPlaying(false);
+      syncIsPlaying(false);
       setIsBuffering(false);
+      fadeOutDeck(activeDeckRef.current, FADE_OUT_PAUSE_MS, 'pause', 'smoothstep');
       return;
     }
 
@@ -717,23 +1320,16 @@ export function PlayerProvider({
     setMeasuredDurationSec(nextItem?.durationSec ?? 0);
     desiredPlayingRef.current = true;
     lastToggleIntentRef.current = { playing: true, at: Date.now() };
-    setIsPlaying(true);
-    setIsBuffering(!isPlayerReadyRef.current);
+    syncIsPlaying(true);
+
     if (nextItem) {
       onTrackStartedRef.current?.(nextItem);
+      transitionToTrack(nextItem, true);
+      setIsBuffering(!deckReadyRef.current[activeDeckRef.current]);
     }
+    queueStateRef.current = result.state;
     setQueueState(result.state);
-    if (
-      nextItem &&
-      ytPlayerRef.current &&
-      isPlayerReadyRef.current &&
-      loadedVideoIdRef.current === nextItem.id
-    ) {
-      setIsBuffering(false);
-      ytPlayerRef.current.seekTo(0, true);
-      ytPlayerRef.current.playVideo();
-    }
-  }, [clearPendingRetry]);
+  }, [cancelAutoCue, clearPendingRetry, fadeOutDeck, syncIsPlaying, transitionToTrack]);
 
   const prev = useCallback(() => {
     clearPendingRetry();
@@ -742,44 +1338,83 @@ export function PlayerProvider({
     const result = rewindPrevTrack(queueStateRef.current, currentTimeRef.current);
     desiredPlayingRef.current = true;
     lastToggleIntentRef.current = { playing: true, at: Date.now() };
-    setIsPlaying(true);
+    syncIsPlaying(true);
+
     if (result.restartCurrent) {
+      endFadeTrackKeyRef.current = null;
+      const deckIdx = activeDeckRef.current;
       setCurrentTimeSec(0);
       setIsBuffering(false);
-      ytPlayerRef.current?.seekTo(0, true);
-      ytPlayerRef.current?.playVideo();
+      deckFadeInDurationRef.current[deckIdx] = FADE_IN_RESUME_MS;
+      envelopesRef.current[deckIdx] = createIdleEnvelope(0);
+      applyDeckVolume(deckIdx, 0);
+      ytPlayersRef.current[deckIdx]?.seekTo(0, true);
+      ytPlayersRef.current[deckIdx]?.playVideo();
+      triggerDeckFadeIn(deckIdx, FADE_IN_RESUME_MS, 'equal-power');
       return;
     }
+
     const prevItem = getCurrentTrack(result.state);
     retryStateRef.current = createIdleRetryState(prevItem?.id ?? '');
     lastCompletedKeyRef.current = null;
     setCurrentTimeSec(0);
     setMeasuredDurationSec(prevItem?.durationSec ?? 0);
-    setIsBuffering(!isPlayerReadyRef.current);
+
     if (prevItem) {
       onTrackStartedRef.current?.(prevItem);
+      transitionToTrack(prevItem, true);
+      setIsBuffering(!deckReadyRef.current[activeDeckRef.current]);
     }
+    queueStateRef.current = result.state;
     setQueueState(result.state);
-  }, [clearPendingRetry]);
+  }, [
+    applyDeckVolume,
+    clearPendingRetry,
+    syncIsPlaying,
+    transitionToTrack,
+    triggerDeckFadeIn,
+  ]);
 
-  const seekTo = useCallback((seconds: number) => {
-    const clamped = Math.max(0, seconds);
-    pendingSeekSecRef.current = 0;
-    retryStateRef.current.resumeAtSec = clamped;
-    setCurrentTimeSec(clamped);
-    if (ytPlayerRef.current && isPlayerReadyRef.current) {
-      ytPlayerRef.current.seekTo(clamped, true);
-    }
-  }, []);
+  const seekTo = useCallback(
+    (seconds: number) => {
+      const clamped = Math.max(0, seconds);
+      pendingSeekSecRef.current = 0;
+      retryStateRef.current.resumeAtSec = clamped;
+      setCurrentTimeSec(clamped);
+
+      const deckIdx = activeDeckRef.current;
+      const currentTotal = durationSec;
+      if (currentTotal <= 0 || currentTotal - clamped > END_FADE_WINDOW_SEC) {
+        endFadeTrackKeyRef.current = null;
+        if (desiredPlayingRef.current && envelopesRef.current[deckIdx].gain < 0.99) {
+          triggerDeckFadeIn(deckIdx, FADE_IN_RESUME_MS, 'equal-power');
+        }
+      }
+
+      if (ytPlayersRef.current[deckIdx] && deckReadyRef.current[deckIdx]) {
+        ytPlayersRef.current[deckIdx].seekTo(clamped, true);
+      }
+    },
+    [durationSec, triggerDeckFadeIn],
+  );
 
   const setVolume = useCallback((nextVolume: number) => {
     const clamped = Math.max(0, Math.min(100, Math.round(nextVolume)));
+    volumeRef.current = clamped;
     setVolumeState(clamped);
     if (clamped > 0 && mutedRef.current) {
+      mutedRef.current = false;
       setIsMuted(false);
-      ytPlayerRef.current?.unMute();
     }
-    ytPlayerRef.current?.setVolume(clamped);
+    for (const deckIdx of [0, 1] as const) {
+      const player = ytPlayersRef.current[deckIdx];
+      if (!player) continue;
+      if (clamped > 0 && player.isMuted?.()) {
+        player.unMute();
+      }
+      const vol = computeEffectiveDeckVolume(clamped, false, envelopesRef.current[deckIdx].gain);
+      player.setVolume(vol);
+    }
     try {
       window.localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
     } catch {
@@ -790,9 +1425,18 @@ export function PlayerProvider({
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => {
       const nextMuted = !prev;
-      if (ytPlayerRef.current && isPlayerReadyRef.current) {
-        if (nextMuted) ytPlayerRef.current.mute();
-        else ytPlayerRef.current.unMute();
+      mutedRef.current = nextMuted;
+      for (const deckIdx of [0, 1] as const) {
+        const player = ytPlayersRef.current[deckIdx];
+        if (!player || !deckReadyRef.current[deckIdx]) continue;
+        if (nextMuted) {
+          player.mute();
+        } else {
+          player.unMute();
+          player.setVolume(
+            computeEffectiveDeckVolume(volumeRef.current, false, envelopesRef.current[deckIdx].gain),
+          );
+        }
       }
       return nextMuted;
     });
@@ -832,24 +1476,48 @@ export function PlayerProvider({
 
   const clearQueue = useCallback(() => {
     clearPendingRetry();
+    cancelAutoCue();
+    endFadeTrackKeyRef.current = null;
     retryStateRef.current = createIdleRetryState();
     resumeSeekRef.current = 0;
     pendingSeekSecRef.current = 0;
     lastCompletedKeyRef.current = null;
+    const wasPlaying = isPlayingRef.current;
     desiredPlayingRef.current = false;
     lastToggleIntentRef.current = { playing: false, at: Date.now() };
-    setIsPlaying(false);
+    syncIsPlaying(false);
     setIsBuffering(false);
     setCurrentTimeSec(0);
     setMeasuredDurationSec(0);
-    loadedVideoIdRef.current = null;
+
+    const activeIdx = activeDeckRef.current;
+    const standbyIdx: DeckIndex = activeIdx === 0 ? 1 : 0;
+
+    loadedVideoIdsRef.current[standbyIdx] = null;
+    targetVideoIdsRef.current[standbyIdx] = null;
+    envelopesRef.current[standbyIdx] = createIdleEnvelope(0);
     try {
-      ytPlayerRef.current?.stopVideo();
+      ytPlayersRef.current[standbyIdx]?.stopVideo();
     } catch {
-      // Ignore stop errors if player not ready.
+      // Ignore standby stop errors.
     }
-    setQueueState((prev) => clearAllQueue(prev));
-  }, [clearPendingRetry]);
+
+    loadedVideoIdsRef.current[activeIdx] = null;
+    targetVideoIdsRef.current[activeIdx] = null;
+    if (wasPlaying) {
+      fadeOutDeck(activeIdx, FADE_OUT_STOP_MS, 'stop', 'smoothstep');
+    } else {
+      try {
+        ytPlayersRef.current[activeIdx]?.stopVideo();
+      } catch {
+        // Ignore stop errors if player not ready.
+      }
+    }
+
+    const cleared = clearAllQueue(queueStateRef.current);
+    queueStateRef.current = cleared;
+    setQueueState(cleared);
+  }, [cancelAutoCue, clearPendingRetry, fadeOutDeck, syncIsPlaying]);
 
   // Sync browser MediaSession metadata & OS media keys.
   useEffect(() => {
@@ -871,23 +1539,21 @@ export function PlayerProvider({
         ],
       });
       navigator.mediaSession.setActionHandler('play', () => {
-        desiredPlayingRef.current = true;
-        lastToggleIntentRef.current = { playing: true, at: Date.now() };
-        setIsPlaying(true);
-        ytPlayerRef.current?.playVideo();
+        if (!isPlayingRef.current) {
+          togglePlayPause();
+        }
       });
       navigator.mediaSession.setActionHandler('pause', () => {
-        desiredPlayingRef.current = false;
-        lastToggleIntentRef.current = { playing: false, at: Date.now() };
-        setIsPlaying(false);
-        ytPlayerRef.current?.pauseVideo();
+        if (isPlayingRef.current) {
+          togglePlayPause();
+        }
       });
       navigator.mediaSession.setActionHandler('previoustrack', prev);
       navigator.mediaSession.setActionHandler('nexttrack', next);
     } catch {
       // Ignore unsupported MediaSession operations in restricted browsers.
     }
-  }, [currentTrack, prev, next]);
+  }, [currentTrack, togglePlayPause, prev, next]);
 
   const value = useMemo<PlayerContextValue>(
     () => ({
@@ -903,7 +1569,10 @@ export function PlayerProvider({
       volume,
       isMuted,
       notice,
+      activeDeck,
+      isCrossfading,
       attachPlayerHost,
+      attachDeckHost,
       playTrack,
       playQueueIndex,
       togglePlayPause,
@@ -934,7 +1603,10 @@ export function PlayerProvider({
       volume,
       isMuted,
       notice,
+      activeDeck,
+      isCrossfading,
       attachPlayerHost,
+      attachDeckHost,
       playTrack,
       playQueueIndex,
       togglePlayPause,

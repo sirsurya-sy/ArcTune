@@ -1,18 +1,76 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ChevronDown, ListMusic, Maximize2 } from 'lucide-react';
+import { ChevronDown, Heart, ListMusic, ListPlus, Maximize2, Plus } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
+import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
 import { YouTubeFrame } from '@/components/player/YouTubeFrame';
 import { QueuePanel } from '@/components/player/QueuePanel';
+import type { Track } from '@/types/music';
 
 interface NowPlayingWorkspaceProps {
   isDesktopOpen?: boolean;
   isSheetOpen?: boolean;
   onOpenSheet?: () => void;
   onCloseSheet?: () => void;
+}
+
+interface NowPlayingActionsProps {
+  track: Track;
+  compact?: boolean;
+  testId?: string;
+}
+
+function NowPlayingActions({ track, compact = false, testId }: NowPlayingActionsProps) {
+  const { addToQueue } = usePlayer();
+  const library = useOptionalLibrary();
+  const { t } = useOptionalLanguage();
+
+  const liked = library ? library.isLiked(track.id) : false;
+  const sizeClass = compact ? 'h-8 w-8' : 'h-9 w-9';
+  const iconClass = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
+  const baseButtonClass = `m3-state-layer inline-flex ${sizeClass} items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]`;
+  const neutralButtonClass = `${baseButtonClass} bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]`;
+  const activeLikeClass = `${baseButtonClass} bg-[var(--md-sys-color-primary-container)] border-[var(--arc-border-strong)] text-[var(--arc-accent-text)]`;
+
+  return (
+    <div data-testid={testId} className="flex items-center gap-1.5">
+      {library && (
+        <button
+          type="button"
+          onClick={() => library.toggleLike(track)}
+          aria-label={liked ? t.track.unlike(track.title) : t.track.like(track.title)}
+          title={liked ? t.track.unlike(track.title) : t.track.like(track.title)}
+          aria-pressed={liked}
+          className={liked ? activeLikeClass : neutralButtonClass}
+        >
+          <Heart className={`${iconClass} ${liked ? 'fill-current' : ''}`} aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => addToQueue(track)}
+        aria-label={t.track.addToQueue(track.title)}
+        title={t.track.addToQueue(track.title)}
+        className={neutralButtonClass}
+      >
+        <ListPlus className={iconClass} aria-hidden="true" />
+      </button>
+      {library && (
+        <button
+          type="button"
+          onClick={() => library.openAddToPlaylistModal(track)}
+          aria-label={t.track.saveToPlaylist(track.title)}
+          title={t.track.saveToPlaylist(track.title)}
+          className={neutralButtonClass}
+        >
+          <Plus className={iconClass} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Keeps a single compliant >=200x200px YouTubeFrame mounted across collapsible desktop rail, mobile preview, and overlay drawer. */
@@ -129,7 +187,7 @@ export function NowPlayingWorkspace({
               </div>
 
               {!isSheetOpen && currentTrack && (
-                <div className="flex flex-1 min-w-0 flex-col justify-between gap-2.5 xl:hidden">
+                <div className="flex flex-1 min-w-0 flex-col justify-between gap-2 xl:hidden">
                   <div className="min-w-0">
                     <p className="line-clamp-2 text-sm font-semibold leading-snug">
                       {currentTrack.title}
@@ -138,19 +196,22 @@ export function NowPlayingWorkspace({
                       {currentTrack.channelTitle}
                     </p>
                   </div>
-                  {onOpenSheet && (
-                    <button
-                      type="button"
-                      onClick={onOpenSheet}
-                      className="m3-state-layer inline-flex self-start min-h-10 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
-                    >
-                      <ListMusic
-                        className="h-3.5 w-3.5 text-[var(--arc-accent-text)]"
-                        aria-hidden="true"
-                      />
-                      <span>{t.queue.mobileButton(queue.length)}</span>
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <NowPlayingActions track={currentTrack} compact />
+                    {onOpenSheet && (
+                      <button
+                        type="button"
+                        onClick={onOpenSheet}
+                        className="m3-state-layer inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                      >
+                        <ListMusic
+                          className="h-3.5 w-3.5 text-[var(--arc-accent-text)]"
+                          aria-hidden="true"
+                        />
+                        <span>{t.queue.mobileButton(queue.length)}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -163,13 +224,16 @@ export function NowPlayingWorkspace({
               }
             >
               {currentTrack && (
-                <div data-testid="now-playing-info" className="px-1 space-y-1">
-                  <p className="line-clamp-2 text-sm font-semibold leading-snug">
-                    {currentTrack.title}
-                  </p>
-                  <p className="truncate text-xs text-[var(--arc-text-secondary)]">
-                    {currentTrack.channelTitle}
-                  </p>
+                <div data-testid="now-playing-info" className="px-1 space-y-2.5">
+                  <div className="space-y-1 min-w-0">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug">
+                      {currentTrack.title}
+                    </p>
+                    <p className="truncate text-xs text-[var(--arc-text-secondary)]">
+                      {currentTrack.channelTitle}
+                    </p>
+                  </div>
+                  <NowPlayingActions track={currentTrack} testId="now-playing-actions" />
                 </div>
               )}
 

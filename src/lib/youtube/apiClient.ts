@@ -343,7 +343,7 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
         status: 503,
         code: 'PLAYLIST_REQUIRES_API_KEY',
         message:
-          'Impor URL playlist YouTube membutuhkan YOUTUBE_API_KEY di server. Untuk sementara kamu bisa menempel URL video YouTube satuan.',
+          'Impor URL playlist membutuhkan API key di server. Untuk sementara kamu bisa menempel tautan lagu satuan.',
       };
     }
 
@@ -362,7 +362,7 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
         ok: false,
         status: 429,
         code: 'YOUTUBE_QUOTA_EXCEEDED',
-        message: 'Kuota harian YouTube Data API sedang penuh. Coba lagi nanti atau tempel link video satuan.',
+        message: 'Kuota harian pencarian sedang penuh. Coba lagi nanti atau tempel tautan lagu satuan.',
       };
     }
 
@@ -371,7 +371,7 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
         ok: false,
         status: 404,
         code: 'PLAYLIST_NOT_FOUND',
-        message: 'Playlist YouTube tidak ditemukan atau bersifat pribadi.',
+        message: 'Playlist tidak ditemukan atau bersifat pribadi.',
       };
     }
 
@@ -412,7 +412,7 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
           ok: false,
           status: 422,
           code: 'VIDEO_NOT_EMBEDDABLE',
-          message: 'Pemilik video menonaktifkan pemutaran embed. Buka video langsung di YouTube.',
+          message: 'Pemilik media menonaktifkan pemutaran embed. Buka tautan sumber langsung.',
         };
       }
     }
@@ -423,7 +423,7 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
         ok: false,
         status: 404,
         code: 'VIDEO_NOT_FOUND',
-        message: 'Video YouTube tidak ditemukan atau dibatasi oleh pemiliknya.',
+        message: 'Lagu tidak ditemukan atau dibatasi oleh pemiliknya.',
       };
     }
 
@@ -441,7 +441,7 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
     ok: false,
     status: 400,
     code: 'INVALID_YOUTUBE_URL',
-    message: 'URL YouTube tidak valid.',
+    message: 'Tautan lagu tidak valid.',
   };
 }
 
@@ -498,7 +498,7 @@ export async function searchYouTubeTracks(
       ok: false,
       status: 429,
       code: 'RATE_LIMITED',
-      message: 'Terlalu banyak pencarian beruntun. Tunggu sebentar atau tempel URL YouTube langsung.',
+      message: 'Terlalu banyak pencarian beruntun. Tunggu sebentar atau tempel tautan lagu langsung.',
     };
   }
 
@@ -538,7 +538,7 @@ export async function searchYouTubeTracks(
       status: 429,
       code: 'YOUTUBE_QUOTA_EXCEEDED',
       message:
-        'Kuota pencarian YouTube API hari ini penuh. Kamu masih bisa memutar lagu dengan menempel URL YouTube langsung.',
+        'Kuota pencarian harian penuh. Kamu masih bisa memutar lagu dengan menempel tautan lagu langsung.',
     };
   }
 
@@ -547,7 +547,7 @@ export async function searchYouTubeTracks(
       ok: false,
       status: 503,
       code: 'YOUTUBE_UPSTREAM_ERROR',
-      message: 'Gagal menghubungi layanan pencarian YouTube. Coba lagi sesaat lagi.',
+      message: 'Gagal menghubungi layanan pencarian musik. Coba lagi sesaat lagi.',
     };
   }
 

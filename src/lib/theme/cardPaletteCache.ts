@@ -1,0 +1,133 @@
+import { Hct, argbFromHex, hexFromArgb } from '@material/material-color-utilities';
+import { normalizeHexColor } from '@/lib/theme/m3Theme';
+import { isValidYouTubeVideoId } from '@/lib/youtube/parsers';
+
+export interface CardSurfaceColors {
+  bg: string;
+  border: string;
+}
+
+const CARD_SEEDS_STORAGE_KEY = 'arctune:v1:card-seeds';
+const MAX_STORED_SEEDS = 200;
+const MAX_CONCURRENT_PALETTE_FETCHES = 6;
+
+const DEFAULT_CARD_COLORS: CardSurfaceColors = {
+  bg: '#1E252D',
+  border: '#34404C',
+};
+
+const seedMemoryCache = new Map<string, string>();
+const inFlightRequests = new Map<string, Promise<string | null>>();
+const fetchQueue: Array<() => void> = [];
+let activeFetchCount = 0;
+let storageHydrated = false;
+
+function hydrateFromStorage(): void {
+  if (storageHydrated || typeof window === 'undefined') return;
+  storageHydrated = true;
+  try {
+    const raw = window.localStorage.getItem(CARD_SEEDS_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return;
+    for (const [id, hex] of Object.entries(parsed)) {
+      if (isValidYouTubeVideoId(id) && typeof hex === 'string') {
+        seedMemoryCache.set(id, normalizeHexColor(hex));
+      }
+    }
+  } catch {
+    // Ignore storage read issues.
+  }
+}
+
+function persistSeed(videoId: string, hex: string): void {
+  seedMemoryCache.set(videoId, hex);
+  if (typeof window === 'undefined') return;
+  try {
+    if (seedMemoryCache.size > MAX_STORED_SEEDS) {
+      const oldestKey = seedMemoryCache.keys().next().value;
+      if (oldestKey) seedMemoryCache.delete(oldestKey);
+    }
+    const payload = Object.fromEntries(seedMemoryCache.entries());
+    window.localStorage.setItem(CARD_SEEDS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota issues.
+  }
+}
+
+function pumpQueue(): void {
+  while (activeFetchCount < MAX_CONCURRENT_PALETTE_FETCHES && fetchQueue.length > 0) {
+    const task = fetchQueue.shift();
+    if (task) task();
+  }
+}
+
+function enqueuePaletteFetch<T>(runner: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const start = () => {
+      activeFetchCount += 1;
+      runner()
+        .then(resolve, reject)
+        .finally(() => {
+          activeFetchCount = Math.max(0, activeFetchCount - 1);
+          pumpQueue();
+        });
+    };
+    fetchQueue.push(start);
+    pumpQueue();
+  });
+}
+
+/** Derive rich cover-matched card background and border colors with crisp white text contrast. */
+export function deriveCardColorsFromSeed(seedHex: string | null | undefined): CardSurfaceColors {
+  if (!seedHex) return DEFAULT_CARD_COLORS;
+  const normalized = normalizeHexColor(seedHex, '');
+  if (!normalized) return DEFAULT_CARD_COLORS;
+
+  const hct = Hct.fromInt(argbFromHex(normalized));
+  const isNeutral = hct.chroma < 10;
+  const cardChroma = isNeutral ? Math.min(8, hct.chroma) : Math.max(22, Math.min(44, hct.chroma * 0.72));
+  const bg = hexFromArgb(Hct.from(hct.hue, cardChroma, 25).toInt()).toUpperCase();
+  const border = hexFromArgb(Hct.from(hct.hue, cardChroma, 37).toInt()).toUpperCase();
+  return { bg, border };
+}
+
+/** Read synchronously cached cover seed color for a track if already resolved. */
+export function getCachedTrackSeed(videoId: string): string | null {
+  hydrateFromStorage();
+  return seedMemoryCache.get(videoId) ?? null;
+}
+
+/** Fetch and cache a track's cover seed color via `/api/youtube/palette` with request deduplication. */
+export function fetchTrackSeed(videoId: string): Promise<string | null> {
+  hydrateFromStorage();
+  const cached = seedMemoryCache.get(videoId);
+  if (cached) return Promise.resolve(cached);
+  if (!isValidYouTubeVideoId(videoId) || typeof fetch !== 'function') {
+    return Promise.resolve(null);
+  }
+
+  const existing = inFlightRequests.get(videoId);
+  if (existing) return existing;
+
+  const promise = enqueuePaletteFetch(async () => {
+    try {
+      const res = await fetch(`/api/youtube/palette?videoId=${encodeURIComponent(videoId)}`);
+      if (!res?.ok) return null;
+      const json = (await res.json()) as { ok?: boolean; data?: { seedHex?: string } };
+      if (json?.ok && json.data?.seedHex) {
+        const clean = normalizeHexColor(json.data.seedHex);
+        persistSeed(videoId, clean);
+        return clean;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      inFlightRequests.delete(videoId);
+    }
+  });
+
+  inFlightRequests.set(videoId, promise);
+  return promise;
+}

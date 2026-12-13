@@ -6,14 +6,12 @@ import type { Track } from '@/types/music';
 import { TrackCard } from '@/components/music/TrackCard';
 import { useCatalog } from '@/context/CatalogContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
-import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 
 export default function CategoriesPage() {
   const { t } = useOptionalLanguage();
   const { allPoolTracks, categories } = useCatalog();
   const player = useOptionalPlayer();
-  const library = useOptionalLibrary();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('__ALL__');
 
@@ -105,11 +103,7 @@ export default function CategoriesPage() {
               priority={idx < 2}
               isActive={player?.currentTrack?.id === track.id}
               isPlaying={Boolean(player?.isPlaying && player?.currentTrack?.id === track.id)}
-              isLiked={library?.isLiked(track.id) ?? false}
               onPlay={player ? handlePlay : undefined}
-              onAddToQueue={player ? player.addToQueue : undefined}
-              onToggleLike={library ? library.toggleLike : undefined}
-              onAddToPlaylist={library ? library.openAddToPlaylistModal : undefined}
             />
           ))}
         </div>

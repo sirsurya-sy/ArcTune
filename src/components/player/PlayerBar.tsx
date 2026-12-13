@@ -19,6 +19,7 @@ import {
 import { usePlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { formatPlayerClock } from '@/lib/youtube/parsers';
+import { WavyProgressSlider } from '@/components/player/WavyProgressSlider';
 
 interface PlayerBarProps {
   isSheetOpen: boolean;
@@ -206,15 +207,13 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 <span className="w-10 text-right font-mono text-[11px] tabular-nums text-[var(--arc-text-muted)]">
                   {formatPlayerClock(currentTimeSec)}
                 </span>
-                <input
-                  type="range"
+                <WavyProgressSlider
                   min={0}
                   max={maxSeek}
                   value={clampedSeek}
-                  onChange={(event) => seekTo(Number(event.target.value))}
-                  aria-label={t.player.seekLabel}
-                  className="arc-range flex-1 cursor-pointer"
-                  style={{ '--range-progress': `${seekPercent}%` } as CSSProperties}
+                  isPlaying={isPlaying}
+                  ariaLabel={t.player.seekLabel}
+                  onChange={(nextVal) => seekTo(nextVal)}
                 />
                 <span className="w-10 font-mono text-[11px] tabular-nums text-[var(--arc-text-muted)]">
                   {durationSec > 0 ? formatPlayerClock(durationSec) : '--:--'}

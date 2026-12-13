@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
         ok: false,
         error: {
           code: 'INVALID_VIDEO_ID',
-          message: 'Parameter videoId harus berupa 11 karakter ID YouTube yang valid.',
+          message: 'Parameter videoId harus berupa 11 karakter ID video yang valid.',
         },
       },
       { status: 400 },

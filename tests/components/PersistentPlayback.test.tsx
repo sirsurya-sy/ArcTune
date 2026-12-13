@@ -192,7 +192,9 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
 
     // Pause and resume via PlayerBar still works smoothly after navigating
     fireEvent.click(screen.getByRole('button', { name: 'Pause track' }));
-    expect(pauseSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+    });
     expect(screen.getByTestId('playing-state')).toHaveTextContent('paused');
 
     fireEvent.click(screen.getByRole('button', { name: 'Play track' }));
@@ -227,7 +229,9 @@ describe('Persistent playback across navigation & host changes (Bug Reproduction
 
     // Toggle play/pause on the newly mounted player works cleanly
     fireEvent.click(screen.getByRole('button', { name: 'Toggle Play' }));
-    expect(pauseSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+    });
     expect(screen.getByTestId('remount-playing')).toHaveTextContent('paused');
   });
 
