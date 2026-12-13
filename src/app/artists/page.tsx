@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Play, Search, Users } from 'lucide-react';
+import { ArrowLeft, Play, Search } from 'lucide-react';
 import { groupTracksByArtist, useCatalog } from '@/context/CatalogContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
@@ -113,10 +113,7 @@ export default function ArtistsPage() {
   return (
     <div className="flex flex-1 flex-col space-y-6">
       <section className="space-y-4">
-        <div className="flex items-center gap-2.5">
-          <Users className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.artists.title}</h1>
-        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.artists.title}</h1>
 
         <div className="relative max-w-md">
           <Search

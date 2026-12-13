@@ -1037,6 +1037,7 @@ test.describe('ArcTune real-browser verification', () => {
         const searchEl = document.querySelector('input[role="searchbox"]');
         const cardEl = document.querySelector('.arc-card-hover');
         const spotEl = document.querySelector('.arc-spotlight-card[data-spotlight-active="true"]');
+        const shellEl = document.querySelector('aside[aria-label="Main navigation"]')?.parentElement?.parentElement ?? null;
         const readStyles = (el: Element | null) => {
           if (!el) return null;
           const cs = getComputedStyle(el);
@@ -1050,22 +1051,54 @@ test.describe('ArcTune real-browser verification', () => {
           search: readStyles(searchEl),
           card: readStyles(cardEl),
           spotlight: readStyles(spotEl),
+          shell: readStyles(shellEl),
         };
       });
 
       expect(styles.search).not.toBeNull();
       expect(styles.card).not.toBeNull();
       expect(styles.spotlight).not.toBeNull();
+      expect(styles.shell).not.toBeNull();
       expect(styles.search!.borderWidth).toBe('1px');
       expect(styles.search!.boxShadow).not.toBe('none');
       expect(styles.card!.borderWidth).toBe('1px');
       expect(styles.card!.boxShadow).not.toBe('none');
       expect(styles.spotlight!.borderWidth).toBe('1px');
       expect(styles.spotlight!.boxShadow).not.toBe('none');
+      expect(styles.shell!.boxShadow).not.toBe('none');
     }
 
+    // Sidebar nav sits moderately below ARC Tune logo without drifting toward the vertical middle
+    const navSpacing = await page.evaluate(() => {
+      const aside = document.querySelector('aside[aria-label="Main navigation"]')!;
+      const logoLink = aside.querySelector('a[href="/"]')!;
+      const nav = aside.querySelector('nav')!;
+      const asideRect = aside.getBoundingClientRect();
+      const logoRect = logoLink.getBoundingClientRect();
+      const navRect = nav.getBoundingClientRect();
+      return {
+        gapFromLogo: navRect.top - logoRect.bottom,
+        offsetInAside: navRect.top - asideRect.top,
+      };
+    });
+    expect(navSpacing.gapFromLogo).toBeGreaterThanOrEqual(40);
+    expect(navSpacing.offsetInAside).toBeLessThan(180);
+
+    // Verify Categories & Artists headings omit title icons
+    const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
+    await mainNav.getByRole('link', { name: 'Categories' }).click();
+    await expect(page).toHaveURL(/\/categories$/);
+    await expect(page.getByRole('heading', { name: 'Music Categories' })).toBeVisible();
+    expect(await page.locator('h1').evaluate((el) => el.parentElement!.querySelectorAll(':scope > svg').length)).toBe(0);
+
+    await mainNav.getByRole('link', { name: 'Artists' }).click();
+    await expect(page).toHaveURL(/\/artists$/);
+    await expect(page.getByRole('heading', { name: 'Artists' })).toBeVisible();
+    expect(await page.locator('h1').evaluate((el) => el.parentElement!.querySelectorAll(':scope > svg').length)).toBe(0);
+
     // Verify /library empty state has no wrapper box and is centered vertically & horizontally
-    await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
+    await mainNav.getByRole('link', { name: 'Playlists' }).click();
+    await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible();
     const emptyLibraryStatus = page.getByRole('status').filter({ hasText: 'No playlists created yet.' });
     await expect(emptyLibraryStatus).toBeVisible();
@@ -1090,9 +1123,11 @@ test.describe('ArcTune real-browser verification', () => {
     expect(libLayout.statusCenterY).toBeGreaterThan(libLayout.mainTop + 180);
     expect(libLayout.statusCenterY).toBeLessThan(libLayout.mainBottom - 120);
 
-    // Verify /liked empty state has no wrapper box and is centered
+    // Verify /liked empty state has no wrapper box, no heading icon, and is centered
     await page.getByRole('link', { name: 'Liked songs' }).click();
+    await expect(page).toHaveURL(/\/liked$/);
     await expect(page.getByRole('heading', { name: 'Liked Songs' })).toBeVisible();
+    expect(await page.locator('h1').evaluate((el) => el.parentElement!.querySelectorAll(':scope > svg').length)).toBe(0);
     const emptyLikedStatus = page.getByRole('status').filter({ hasText: 'No liked songs yet.' });
     await expect(emptyLikedStatus).toBeVisible();
 
@@ -1117,7 +1152,8 @@ test.describe('ArcTune real-browser verification', () => {
     expect(likedLayout.statusCenterY).toBeLessThan(likedLayout.mainBottom - 120);
 
     // Create an empty playlist and verify its empty state is also centered without a wrapper card
-    await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
+    await mainNav.getByRole('link', { name: 'Playlists' }).click();
+    await expect(page).toHaveURL(/\/library$/);
     await page.getByRole('button', { name: 'Create Playlist' }).click();
     const createDialog = page.getByRole('dialog', { name: 'Create Playlist' });
     await createDialog.getByLabel('New playlist name').fill('Empty Check');

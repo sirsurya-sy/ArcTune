@@ -1,6 +1,5 @@
 'use client';
 
-import { Heart } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
@@ -15,10 +14,7 @@ export default function LikedSongsPage() {
   return (
     <div className="flex flex-1 flex-col space-y-6">
       <header className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <Heart className="h-5 w-5 text-[var(--arc-accent-text)] fill-current" aria-hidden="true" />
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.likedPage.title}</h1>
-        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.likedPage.title}</h1>
         <span className="text-xs font-semibold text-[var(--arc-text-secondary)]">
           {t.library.songsCount(likedTracks.length)}
         </span>

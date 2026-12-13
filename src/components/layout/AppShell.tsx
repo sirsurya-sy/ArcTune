@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const libraryActive = pathname === '/library' || pathname.startsWith('/playlist/');
 
   return (
-    <div className="min-h-dvh lg:h-dvh lg:p-3 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
+    <div className="min-h-dvh lg:h-dvh lg:p-4 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
       <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-[var(--arc-border-subtle)] lg:[box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
         <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)]/95 backdrop-blur-md [box-shadow:var(--arc-shadow-control)]">
           <Link href="/" className="flex items-center min-h-11 py-1 shrink-0">
@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label={t.nav.mainLabel}
             className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] lg:[box-shadow:var(--arc-shadow-rail-left)] px-4 py-6 m3-surface-transition overflow-y-auto arc-scrollbar"
           >
-            <div className="space-y-6">
+            <div className="space-y-12">
               <Link
                 href="/"
                 className="flex items-center px-2.5 py-1.5 rounded-2xl transition-opacity duration-150 hover:opacity-85"

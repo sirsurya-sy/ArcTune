@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { LayoutGrid, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import type { Track } from '@/types/music';
 import { TrackCard } from '@/components/music/TrackCard';
 import { useCatalog } from '@/context/CatalogContext';
@@ -43,10 +43,7 @@ export default function CategoriesPage() {
     <div className="flex flex-1 flex-col space-y-6">
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <LayoutGrid className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.categories.title}</h1>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.categories.title}</h1>
 
           {player && filteredTracks.length > 0 && (
             <button
