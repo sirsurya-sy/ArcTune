@@ -37,8 +37,8 @@ export function NowPlayingWorkspace({
 
   const isDesktopCollapsed = isDesktopViewport && !isDesktopOpen && !isSheetOpen;
   const desktopRailClasses = isDesktopOpen
-    ? 'xl:w-80 xl:p-5 xl:border-l xl:border-[var(--arc-border-subtle)] xl:opacity-100 xl:translate-x-0'
-    : 'xl:w-0 xl:p-0 xl:border-l-0 xl:opacity-0 xl:translate-x-6 xl:pointer-events-none';
+    ? 'xl:w-80 xl:p-5 xl:border-l xl:border-[var(--arc-border-subtle)] xl:[box-shadow:var(--arc-shadow-rail-right)] xl:opacity-100 xl:translate-x-0'
+    : 'xl:w-0 xl:p-0 xl:border-l-0 xl:[box-shadow:none] xl:opacity-0 xl:translate-x-6 xl:pointer-events-none';
 
   const hasPlayerStage = Boolean(currentTrack || isSheetOpen);
 
@@ -62,7 +62,7 @@ export function NowPlayingWorkspace({
           !hasPlayerStage
             ? `hidden xl:flex xl:shrink-0 xl:flex-col xl:min-h-0 xl:overflow-hidden xl:bg-[var(--arc-sidebar)] arc-right-rail ${desktopRailClasses}`
             : isSheetOpen
-              ? `arc-drawer-enter fixed inset-0 z-40 flex flex-col bg-[var(--arc-shell)] p-5 pb-36 md:inset-y-0 md:left-auto md:right-0 md:w-80 md:bg-[var(--arc-sidebar)] md:border-l md:border-[var(--arc-border-subtle)] md:[box-shadow:var(--arc-shadow-elevated)] lg:pb-5 xl:static xl:z-auto xl:shrink-0 xl:min-h-0 xl:overflow-hidden xl:shadow-none xl:bg-[var(--arc-sidebar)] arc-right-rail ${desktopRailClasses}`
+              ? `arc-drawer-enter fixed inset-0 z-40 flex flex-col bg-[var(--arc-shell)] p-5 pb-36 md:inset-y-0 md:left-auto md:right-0 md:w-80 md:bg-[var(--arc-sidebar)] md:border-l md:border-[var(--arc-border-subtle)] md:[box-shadow:var(--arc-shadow-elevated)] lg:pb-5 xl:static xl:z-auto xl:shrink-0 xl:min-h-0 xl:overflow-hidden xl:[box-shadow:none] xl:bg-[var(--arc-sidebar)] arc-right-rail ${desktopRailClasses}`
               : `order-first xl:order-none px-4 pt-4 sm:px-6 lg:px-7 xl:static xl:shrink-0 xl:flex xl:flex-col xl:min-h-0 xl:overflow-hidden xl:bg-[var(--arc-sidebar)] arc-right-rail ${desktopRailClasses}`
         }
       >
@@ -98,7 +98,7 @@ export function NowPlayingWorkspace({
               className={
                 isSheetOpen
                   ? 'mx-auto w-full max-w-[360px] xl:max-w-none'
-                  : 'flex flex-col min-[460px]:flex-row xl:flex-col items-start min-[460px]:items-center xl:items-stretch gap-3.5 rounded-[22px] xl:rounded-none p-3 xl:p-0 bg-[var(--arc-card)] xl:bg-transparent border border-[var(--arc-border-subtle)] xl:border-0'
+                  : 'flex flex-col min-[460px]:flex-row xl:flex-col items-start min-[460px]:items-center xl:items-stretch gap-3.5 rounded-[22px] xl:rounded-none p-3 xl:p-0 bg-[var(--arc-card)] xl:bg-transparent border border-[var(--arc-border-subtle)] xl:border-0 [box-shadow:var(--arc-shadow-card)] xl:[box-shadow:none]'
               }
             >
               <div
@@ -111,8 +111,8 @@ export function NowPlayingWorkspace({
                 <YouTubeFrame
                   className={
                     isSheetOpen
-                      ? 'w-full h-[208px] xl:h-[200px] border border-[var(--arc-border-subtle)]'
-                      : 'w-full h-[200px] min-[460px]:w-[200px] xl:w-full xl:h-[200px] border border-[var(--arc-border-subtle)]'
+                      ? 'w-full h-[208px] xl:h-[200px] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)]'
+                      : 'w-full h-[200px] min-[460px]:w-[200px] xl:w-full xl:h-[200px] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)]'
                   }
                 />
 

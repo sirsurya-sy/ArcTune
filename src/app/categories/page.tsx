@@ -40,7 +40,7 @@ export default function CategoriesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 flex-col space-y-6">
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -73,7 +73,7 @@ export default function CategoriesPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedCategory(tab.id)}
-                className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border ${
+                className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border [box-shadow:var(--arc-shadow-control)] ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
                     : 'bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
@@ -95,7 +95,7 @@ export default function CategoriesPage() {
       {filteredTracks.length === 0 ? (
         <div
           role="status"
-          className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
+          className="flex flex-1 flex-col items-center justify-center py-8 text-center"
         >
           <p className="text-sm font-semibold">{t.categories.emptyTitle}</p>
         </div>

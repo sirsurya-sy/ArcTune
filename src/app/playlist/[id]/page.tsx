@@ -40,16 +40,18 @@ export default function PlaylistDetailPage() {
 
   if (!playlist) {
     return (
-      <div className="rounded-[24px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-4">
-        <h1 className="text-xl font-bold">{t.playlistDetail.notFoundTitle}</h1>
-        <p className="text-sm text-[var(--arc-text-muted)]">{t.playlistDetail.notFoundBody}</p>
-        <Link
-          href="/library"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t.playlistDetail.backToLibrary}
-        </Link>
+      <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+        <div className="max-w-sm space-y-4 px-4">
+          <h1 className="text-xl font-bold">{t.playlistDetail.notFoundTitle}</h1>
+          <p className="text-sm text-[var(--arc-text-muted)]">{t.playlistDetail.notFoundBody}</p>
+          <Link
+            href="/library"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t.playlistDetail.backToLibrary}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -68,7 +70,7 @@ export default function PlaylistDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 flex-col space-y-6">
       <Link
         href="/library"
         className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]"
@@ -133,7 +135,7 @@ export default function PlaylistDetailPage() {
                 type="button"
                 onClick={() => setIsCoverOpen(true)}
                 aria-label={t.playlistDetail.changeCoverAria(playlist.name)}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
               >
                 <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.playlistDetail.changeCover}
@@ -143,7 +145,7 @@ export default function PlaylistDetailPage() {
                 onClick={() => setIsShareOpen(true)}
                 disabled={playlist.tracks.length === 0}
                 aria-label={t.playlistDetail.shareAria}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)] disabled:opacity-50"
+                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] disabled:opacity-50"
               >
                 <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.playlistDetail.share}
@@ -155,7 +157,7 @@ export default function PlaylistDetailPage() {
                   setIsRenaming(true);
                 }}
                 aria-label={t.playlistDetail.renameAria}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.playlistDetail.rename}
@@ -165,7 +167,7 @@ export default function PlaylistDetailPage() {
                   type="button"
                   onClick={() => setIsBackupOpen(true)}
                   aria-label={t.playlistDetail.backupAria}
-                  className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+                  className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.playlistDetail.backup}
@@ -199,16 +201,20 @@ export default function PlaylistDetailPage() {
       {playlist.tracks.length === 0 ? (
         <div
           role="status"
-          className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] space-y-3"
+          className="flex flex-1 flex-col items-center justify-center py-8 text-center"
         >
-          <p className="text-sm font-semibold">{t.playlistDetail.emptyTitle}</p>
-          <p className="text-xs text-[var(--arc-text-muted)]">{t.playlistDetail.emptyHint}</p>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
-          >
-            {t.playlistDetail.browseHome}
-          </Link>
+          <div className="max-w-sm space-y-3 px-4">
+            <p className="text-sm font-semibold">{t.playlistDetail.emptyTitle}</p>
+            <p className="text-xs leading-relaxed text-[var(--arc-text-muted)]">
+              {t.playlistDetail.emptyHint}
+            </p>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+            >
+              {t.playlistDetail.browseHome}
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-2">
@@ -230,7 +236,7 @@ export default function PlaylistDetailPage() {
                 type="button"
                 onClick={() => removeTrackFromPlaylist(playlist.id, track.id)}
                 aria-label={t.playlistDetail.removeTrackAria(track.title, playlist.name)}
-                className="m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
+                className="m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>

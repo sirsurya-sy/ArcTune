@@ -140,7 +140,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
       {currentTrack && (
         <section
           aria-label={t.player.controlsRegion}
-          className="fixed inset-x-0 bottom-[62px] lg:static lg:inset-auto lg:bottom-auto lg:shrink-0 z-30 border-t border-[var(--arc-border-subtle)] bg-[var(--arc-player-dock)] px-3 py-2.5 sm:px-5 lg:px-6 lg:py-3 m3-surface-transition"
+          className="fixed inset-x-0 bottom-[62px] lg:static lg:inset-auto lg:bottom-auto lg:shrink-0 z-30 border-t border-[var(--arc-border-subtle)] bg-[var(--arc-player-dock)] [box-shadow:var(--arc-shadow-dock)] px-3 py-2.5 sm:px-5 lg:px-6 lg:py-3 m3-surface-transition"
         >
           <div className="mx-auto flex max-w-full items-center justify-between gap-3 lg:gap-5">
             <div className="flex min-w-0 flex-1 lg:flex-none lg:w-64 xl:w-72 items-center gap-3">

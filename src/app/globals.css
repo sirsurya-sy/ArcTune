@@ -62,12 +62,19 @@
   --arc-hover-surface: rgba(23, 33, 42, 0.05);
   --arc-focus-ring: var(--arc-accent-text);
 
-  --arc-border-subtle: #d9e0e5;
-  --arc-border-strong: #b8c4cd;
+  --arc-border-subtle: rgba(23, 33, 42, 0.14);
+  --arc-border-strong: rgba(23, 33, 42, 0.25);
   --arc-input-bg: #e5e9ec;
-  --arc-shadow-card: 0 1px 2px rgba(23, 33, 42, 0.045), 0 1px 1px rgba(23, 33, 42, 0.025);
-  --arc-shadow-card-hover: 0 4px 12px rgba(23, 33, 42, 0.065), 0 1px 3px rgba(23, 33, 42, 0.04);
-  --arc-shadow-elevated: 0 12px 30px rgba(23, 33, 42, 0.1), 0 2px 6px rgba(23, 33, 42, 0.05);
+  --arc-shadow-shell: 0 22px 52px -16px rgba(23, 33, 42, 0.14), 0 6px 18px -4px rgba(23, 33, 42, 0.06);
+  --arc-shadow-rail-left: 6px 0 18px -12px rgba(23, 33, 42, 0.1);
+  --arc-shadow-rail-right: -6px 0 18px -12px rgba(23, 33, 42, 0.1);
+  --arc-shadow-dock: 0 -6px 20px -10px rgba(23, 33, 42, 0.1);
+  --arc-shadow-control: 0 3px 10px -2px rgba(23, 33, 42, 0.07), 0 1px 3px rgba(23, 33, 42, 0.04);
+  --arc-shadow-card: 0 4px 14px -3px rgba(23, 33, 42, 0.07), 0 2px 5px -1px rgba(23, 33, 42, 0.04);
+  --arc-shadow-card-hover: 0 10px 24px -5px rgba(23, 33, 42, 0.12), 0 4px 10px -2px rgba(23, 33, 42, 0.06);
+  --arc-shadow-spotlight: 0 18px 40px -12px rgba(23, 33, 42, 0.34), 0 6px 16px -4px rgba(23, 33, 42, 0.16);
+  --arc-shadow-spotlight-side: 0 10px 24px -8px rgba(23, 33, 42, 0.22);
+  --arc-shadow-elevated: 0 18px 40px -8px rgba(23, 33, 42, 0.16), 0 4px 12px -2px rgba(23, 33, 42, 0.08);
 
   --md-sys-motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -98,18 +105,25 @@
   --arc-accent: var(--md-sys-color-primary);
   --arc-on-accent: var(--md-sys-color-on-primary);
   --arc-accent-text: #e2c45b;
-  --arc-accent-border: color-mix(in srgb, var(--md-sys-color-primary) 48%, transparent);
+  --arc-accent-border: color-mix(in srgb, var(--md-sys-color-primary) 52%, var(--arc-border-strong));
   --arc-nav-active: color-mix(in srgb, var(--md-sys-color-primary) 16%, rgba(255, 255, 255, 0.06));
   --arc-nav-active-hover: color-mix(in srgb, var(--md-sys-color-primary) 22%, rgba(255, 255, 255, 0.08));
   --arc-hover-surface: rgba(255, 255, 255, 0.06);
   --arc-focus-ring: var(--arc-accent-text);
 
-  --arc-border-subtle: rgba(255, 255, 255, 0.08);
-  --arc-border-strong: rgba(255, 255, 255, 0.16);
+  --arc-border-subtle: rgba(226, 234, 242, 0.16);
+  --arc-border-strong: rgba(226, 234, 242, 0.28);
   --arc-input-bg: #1b222a;
-  --arc-shadow-card: none;
-  --arc-shadow-card-hover: none;
-  --arc-shadow-elevated: 0 16px 36px rgba(0, 0, 0, 0.45);
+  --arc-shadow-shell: 0 24px 60px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(226, 234, 242, 0.05);
+  --arc-shadow-rail-left: 8px 0 24px -10px rgba(0, 0, 0, 0.55);
+  --arc-shadow-rail-right: -8px 0 24px -10px rgba(0, 0, 0, 0.55);
+  --arc-shadow-dock: 0 -8px 24px -8px rgba(0, 0, 0, 0.52);
+  --arc-shadow-control: 0 4px 14px -3px rgba(0, 0, 0, 0.42), 0 1px 4px rgba(0, 0, 0, 0.28);
+  --arc-shadow-card: 0 6px 18px -4px rgba(0, 0, 0, 0.46), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
+  --arc-shadow-card-hover: 0 12px 28px -6px rgba(0, 0, 0, 0.62), 0 4px 12px -2px rgba(0, 0, 0, 0.38);
+  --arc-shadow-spotlight: 0 22px 48px -12px rgba(0, 0, 0, 0.78), 0 8px 20px -4px rgba(0, 0, 0, 0.5);
+  --arc-shadow-spotlight-side: 0 12px 28px -8px rgba(0, 0, 0, 0.58);
+  --arc-shadow-elevated: 0 20px 44px -8px rgba(0, 0, 0, 0.65), 0 6px 16px -2px rgba(0, 0, 0, 0.42);
 }
 
 :root[data-theme-mode='light'] {
@@ -140,12 +154,19 @@
   --arc-hover-surface: rgba(23, 33, 42, 0.05);
   --arc-focus-ring: var(--arc-accent-text);
 
-  --arc-border-subtle: #d9e0e5;
-  --arc-border-strong: #b8c4cd;
+  --arc-border-subtle: rgba(23, 33, 42, 0.14);
+  --arc-border-strong: rgba(23, 33, 42, 0.25);
   --arc-input-bg: #e5e9ec;
-  --arc-shadow-card: 0 1px 2px rgba(23, 33, 42, 0.045), 0 1px 1px rgba(23, 33, 42, 0.025);
-  --arc-shadow-card-hover: 0 4px 12px rgba(23, 33, 42, 0.065), 0 1px 3px rgba(23, 33, 42, 0.04);
-  --arc-shadow-elevated: 0 12px 30px rgba(23, 33, 42, 0.1), 0 2px 6px rgba(23, 33, 42, 0.05);
+  --arc-shadow-shell: 0 22px 52px -16px rgba(23, 33, 42, 0.14), 0 6px 18px -4px rgba(23, 33, 42, 0.06);
+  --arc-shadow-rail-left: 6px 0 18px -12px rgba(23, 33, 42, 0.1);
+  --arc-shadow-rail-right: -6px 0 18px -12px rgba(23, 33, 42, 0.1);
+  --arc-shadow-dock: 0 -6px 20px -10px rgba(23, 33, 42, 0.1);
+  --arc-shadow-control: 0 3px 10px -2px rgba(23, 33, 42, 0.07), 0 1px 3px rgba(23, 33, 42, 0.04);
+  --arc-shadow-card: 0 4px 14px -3px rgba(23, 33, 42, 0.07), 0 2px 5px -1px rgba(23, 33, 42, 0.04);
+  --arc-shadow-card-hover: 0 10px 24px -5px rgba(23, 33, 42, 0.12), 0 4px 10px -2px rgba(23, 33, 42, 0.06);
+  --arc-shadow-spotlight: 0 18px 40px -12px rgba(23, 33, 42, 0.34), 0 6px 16px -4px rgba(23, 33, 42, 0.16);
+  --arc-shadow-spotlight-side: 0 10px 24px -8px rgba(23, 33, 42, 0.22);
+  --arc-shadow-elevated: 0 18px 40px -8px rgba(23, 33, 42, 0.16), 0 4px 12px -2px rgba(23, 33, 42, 0.08);
 }
 
 @layer base {

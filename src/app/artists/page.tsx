@@ -111,7 +111,7 @@ export default function ArtistsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 flex-col space-y-6">
       <section className="space-y-4">
         <div className="flex items-center gap-2.5">
           <Users className="h-5 w-5 text-[var(--arc-accent-text)]" aria-hidden="true" />
@@ -129,7 +129,7 @@ export default function ArtistsPage() {
             onChange={(event) => setArtistFilter(event.target.value)}
             placeholder={t.artists.searchArtistPlaceholder}
             aria-label={t.artists.searchArtistPlaceholder}
-            className="min-h-11 w-full rounded-full pl-11 pr-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] focus:border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
+            className="min-h-11 w-full rounded-full pl-11 pr-4 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] focus:border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
           />
         </div>
       </section>
@@ -137,7 +137,7 @@ export default function ArtistsPage() {
       {filteredArtists.length === 0 ? (
         <div
           role="status"
-          className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
+          className="flex flex-1 flex-col items-center justify-center py-8 text-center"
         >
           <p className="text-sm font-semibold">{t.artists.emptyTitle}</p>
         </div>

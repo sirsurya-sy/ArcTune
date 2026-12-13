@@ -50,7 +50,7 @@ export function QueuePanel() {
           return (
             <li
               key={`${track.id}-${idx}`}
-              className={`flex items-center gap-2 rounded-2xl p-1.5 border transition-colors ${
+              className={`flex items-center gap-2 rounded-2xl p-1.5 border [box-shadow:var(--arc-shadow-card)] transition-colors ${
                 active
                   ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-accent-border)]'
                   : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]'

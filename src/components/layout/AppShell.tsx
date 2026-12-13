@@ -86,8 +86,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:h-dvh lg:p-3 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
-      <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-[var(--arc-border-subtle)] m3-surface-transition">
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)]/95 backdrop-blur-md">
+      <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-[var(--arc-border-subtle)] lg:[box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)]/95 backdrop-blur-md [box-shadow:var(--arc-shadow-control)]">
           <Link href="/" className="flex items-center min-h-11 py-1 shrink-0">
             <ArcTuneLogo mode={settings.mode} className="h-6 w-auto object-contain" />
           </Link>
@@ -96,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div
               role="group"
               aria-label={t.header.languageLabel}
-              className="inline-flex rounded-full p-0.5 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
+              className="inline-flex rounded-full p-0.5 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
             >
               {(['en', 'id'] as const).map((code) => {
                 const active = lang === code;
@@ -122,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setIsSettingsOpen(true)}
               aria-label={t.header.settingsButtonLabel}
-              className="m3-spring m3-state-layer flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
+              className="m3-spring m3-state-layer flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
             >
               <Settings className="h-4 w-4 text-[var(--arc-accent-text)]" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">{t.header.mobileSettingsLabel}</span>
@@ -136,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 title={isSheetOpen ? t.header.hideRightPanel : t.header.showRightPanel}
                 aria-expanded={isSheetOpen}
                 aria-controls="arctune-right-panel"
-                className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+                className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full border [box-shadow:var(--arc-shadow-control)] transition-colors ${
                   isSheetOpen
                     ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
                     : 'bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -155,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-1 min-h-0 min-w-0">
           <aside
             aria-label={t.nav.mainLabel}
-            className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] px-4 py-6 m3-surface-transition overflow-y-auto arc-scrollbar"
+            className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:justify-between border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] lg:[box-shadow:var(--arc-shadow-rail-left)] px-4 py-6 m3-surface-transition overflow-y-auto arc-scrollbar"
           >
             <div className="space-y-6">
               <Link
@@ -178,10 +178,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                         <Link
                           href={item.href}
                           aria-current={active ? 'page' : undefined}
-                          className={`m3-spring m3-state-layer flex min-h-11 items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
+                          className={`m3-spring m3-state-layer flex min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
                             active
-                              ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                              : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
+                              ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                              : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                           }`}
                         >
                           <Icon
@@ -202,10 +202,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       href="/library"
                       aria-current={libraryActive ? 'page' : undefined}
-                      className={`m3-spring m3-state-layer flex flex-1 min-h-11 items-center gap-3.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
+                      className={`m3-spring m3-state-layer flex flex-1 min-h-11 items-center gap-3.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
                         libraryActive
-                          ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                          : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
+                          ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                          : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                       }`}
                     >
                       <ListMusic
@@ -244,10 +244,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                             key={pl.id}
                             href={plPath}
                             aria-current={plActive ? 'page' : undefined}
-                            className={`flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs transition-colors ${
+                            className={`flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-xs transition-colors ${
                               plActive
-                                ? 'bg-[var(--arc-nav-active)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                                : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
+                                ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                                : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
                             }`}
                           >
                             <PlaylistCover
@@ -288,9 +288,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <main
               ref={mainScrollRef}
-              className="flex-1 min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8"
+              className="flex flex-1 flex-col min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8"
             >
-              <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 lg:px-7 lg:py-6 space-y-6">
+              <div className="mx-auto flex w-full max-w-[1400px] grow shrink-0 flex-col gap-6 px-4 py-5 sm:px-6 lg:px-7 lg:py-6">
                 <div
                   ref={headerRowRef}
                   data-testid="header-search-row"
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       aria-label={t.header.likedSongsAria}
                       title={t.header.likedSongsAria}
                       aria-current={pathname === '/liked' ? 'page' : undefined}
-                      className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border [box-shadow:var(--arc-shadow-control)] transition-colors ${
                         pathname === '/liked'
                           ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
                           : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
@@ -344,7 +344,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <div
                         role="group"
                         aria-label={t.header.languageLabel}
-                        className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
+                        className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
                       >
                         {(['en', 'id'] as const).map((code) => {
                           const active = lang === code;
@@ -383,7 +383,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           }
                           aria-expanded={desktopToolbarPanelOpen}
                           aria-controls="arctune-right-panel"
-                          className={`m3-spring m3-state-layer inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+                          className={`m3-spring m3-state-layer inline-flex h-11 w-11 items-center justify-center rounded-full border [box-shadow:var(--arc-shadow-control)] transition-colors ${
                             desktopToolbarPanelOpen
                               ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)] hover:bg-[var(--arc-nav-active-hover)]'
                               : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
@@ -424,7 +424,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label={t.nav.mobileNav}
-        className="lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] px-1 py-1.5"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] [box-shadow:var(--arc-shadow-dock)] px-1 py-1.5"
       >
         {[
           { href: '/', label: t.nav.home, icon: Home },

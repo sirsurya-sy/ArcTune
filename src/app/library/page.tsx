@@ -26,19 +26,23 @@ export default function LibraryPage() {
   const isRightPanelOpen = shellLayout?.isRightPanelOpen ?? false;
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className={`flex flex-1 flex-col space-y-6 ${playlists.length > 0 ? 'pb-20' : 'pb-12'}`}>
       <header>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t.library.title}</h1>
       </header>
 
-      <section className="space-y-4" aria-label={t.library.tabs.playlists(playlists.length)}>
+      <section
+        className={
+          playlists.length === 0
+            ? 'flex flex-1 flex-col items-center justify-center py-8 text-center'
+            : 'space-y-4'
+        }
+        aria-label={t.library.tabs.playlists(playlists.length)}
+      >
         {playlists.length === 0 ? (
-          <div
-            role="status"
-            className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
-          >
+          <div role="status" className="max-w-sm space-y-1.5 px-4">
             <p className="text-sm font-semibold">{t.library.emptyPlaylists}</p>
-            <p className="mt-1 text-xs text-[var(--arc-text-muted)]">
+            <p className="text-xs leading-relaxed text-[var(--arc-text-muted)]">
               {t.library.emptyPlaylistsHint}
             </p>
           </div>

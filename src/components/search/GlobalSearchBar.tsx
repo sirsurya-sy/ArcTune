@@ -419,7 +419,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           }}
           placeholder={t.header.searchPlaceholder}
           aria-label={t.header.searchLabel}
-          className={`min-h-11 w-full rounded-full pl-11 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] focus:border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)] transition-colors duration-150 ${
+          className={`min-h-11 w-full rounded-full pl-11 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] focus:border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)] transition-colors duration-150 ${
             urlKind ? 'pr-36' : trimmed.length >= 2 ? 'pr-28' : query ? 'pr-12' : 'pr-4'
           }`}
         />
@@ -580,7 +580,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                           type="button"
                           onClick={() => void handleSelectSuggestion(item)}
                           disabled={resolvingKey !== null}
-                          className="m3-spring w-full flex items-center gap-3 rounded-[18px] p-2.5 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)] disabled:opacity-70"
+                          className="m3-spring w-full flex items-center gap-3 rounded-[18px] p-2.5 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)] disabled:opacity-70"
                         >
                           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)]">
                             {item.thumbnailUrl ? (

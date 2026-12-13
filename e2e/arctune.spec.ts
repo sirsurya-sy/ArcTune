@@ -1011,4 +1011,138 @@ test.describe('ArcTune real-browser verification', () => {
     expect(reducedAnims).toBe(0);
     await expect(rightControls).toBeVisible();
   });
+
+  test('light and dark modes render visible container outlines and soft shadows, and empty states sit centered without wrapper cards', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    const searchBox = page.getByRole('searchbox', { name: /Search songs, artists/i });
+    const firstCard = page.locator('.arc-card-hover').first();
+    const spotlightCenter = page.locator('.arc-spotlight-card[data-spotlight-active="true"]');
+    await expect(searchBox).toBeVisible();
+    await expect(firstCard).toBeVisible();
+    await expect(spotlightCenter).toBeVisible();
+
+    for (const mode of ['light', 'dark'] as const) {
+      if (mode === 'dark') {
+        await page.getByLabel('Main navigation').getByRole('button', { name: /Open settings/i }).click();
+        await page.getByRole('button', { name: /Dark Mode/i }).click();
+        await page.keyboard.press('Escape');
+      }
+      await expect(page.locator('html')).toHaveAttribute('data-theme-mode', mode);
+
+      const styles = await page.evaluate(() => {
+        const searchEl = document.querySelector('input[role="searchbox"]');
+        const cardEl = document.querySelector('.arc-card-hover');
+        const spotEl = document.querySelector('.arc-spotlight-card[data-spotlight-active="true"]');
+        const readStyles = (el: Element | null) => {
+          if (!el) return null;
+          const cs = getComputedStyle(el);
+          return {
+            borderColor: cs.borderTopColor,
+            borderWidth: cs.borderTopWidth,
+            boxShadow: cs.boxShadow,
+          };
+        };
+        return {
+          search: readStyles(searchEl),
+          card: readStyles(cardEl),
+          spotlight: readStyles(spotEl),
+        };
+      });
+
+      expect(styles.search).not.toBeNull();
+      expect(styles.card).not.toBeNull();
+      expect(styles.spotlight).not.toBeNull();
+      expect(styles.search!.borderWidth).toBe('1px');
+      expect(styles.search!.boxShadow).not.toBe('none');
+      expect(styles.card!.borderWidth).toBe('1px');
+      expect(styles.card!.boxShadow).not.toBe('none');
+      expect(styles.spotlight!.borderWidth).toBe('1px');
+      expect(styles.spotlight!.boxShadow).not.toBe('none');
+    }
+
+    // Verify /library empty state has no wrapper box and is centered vertically & horizontally
+    await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
+    await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible();
+    const emptyLibraryStatus = page.getByRole('status').filter({ hasText: 'No playlists created yet.' });
+    await expect(emptyLibraryStatus).toBeVisible();
+
+    const libLayout = await emptyLibraryStatus.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const mainRect = document.querySelector('main')!.getBoundingClientRect();
+      const statusRect = el.getBoundingClientRect();
+      return {
+        bg: cs.backgroundColor,
+        borderWidth: cs.borderTopWidth,
+        statusCenterX: statusRect.left + statusRect.width / 2,
+        mainCenterX: mainRect.left + mainRect.width / 2,
+        statusCenterY: statusRect.top + statusRect.height / 2,
+        mainTop: mainRect.top,
+        mainBottom: mainRect.bottom,
+      };
+    });
+    expect(libLayout.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(libLayout.borderWidth).toBe('0px');
+    expect(Math.abs(libLayout.statusCenterX - libLayout.mainCenterX)).toBeLessThan(4);
+    expect(libLayout.statusCenterY).toBeGreaterThan(libLayout.mainTop + 180);
+    expect(libLayout.statusCenterY).toBeLessThan(libLayout.mainBottom - 120);
+
+    // Verify /liked empty state has no wrapper box and is centered
+    await page.getByRole('link', { name: 'Liked songs' }).click();
+    await expect(page.getByRole('heading', { name: 'Liked Songs' })).toBeVisible();
+    const emptyLikedStatus = page.getByRole('status').filter({ hasText: 'No liked songs yet.' });
+    await expect(emptyLikedStatus).toBeVisible();
+
+    const likedLayout = await emptyLikedStatus.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const mainRect = document.querySelector('main')!.getBoundingClientRect();
+      const statusRect = el.getBoundingClientRect();
+      return {
+        bg: cs.backgroundColor,
+        borderWidth: cs.borderTopWidth,
+        statusCenterX: statusRect.left + statusRect.width / 2,
+        mainCenterX: mainRect.left + mainRect.width / 2,
+        statusCenterY: statusRect.top + statusRect.height / 2,
+        mainTop: mainRect.top,
+        mainBottom: mainRect.bottom,
+      };
+    });
+    expect(likedLayout.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(likedLayout.borderWidth).toBe('0px');
+    expect(Math.abs(likedLayout.statusCenterX - likedLayout.mainCenterX)).toBeLessThan(4);
+    expect(likedLayout.statusCenterY).toBeGreaterThan(likedLayout.mainTop + 180);
+    expect(likedLayout.statusCenterY).toBeLessThan(likedLayout.mainBottom - 120);
+
+    // Create an empty playlist and verify its empty state is also centered without a wrapper card
+    await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
+    await page.getByRole('button', { name: 'Create Playlist' }).click();
+    const createDialog = page.getByRole('dialog', { name: 'Create Playlist' });
+    await createDialog.getByLabel('New playlist name').fill('Empty Check');
+    await createDialog.locator('button[type="submit"]').click();
+    await page.getByRole('link', { name: 'Open Playlist' }).click();
+
+    const emptyPlaylistStatus = page.getByRole('status').filter({ hasText: 'This playlist is empty.' });
+    await expect(emptyPlaylistStatus).toBeVisible();
+    const playlistEmptyLayout = await emptyPlaylistStatus.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const mainRect = document.querySelector('main')!.getBoundingClientRect();
+      const statusRect = el.getBoundingClientRect();
+      return {
+        bg: cs.backgroundColor,
+        borderWidth: cs.borderTopWidth,
+        statusCenterX: statusRect.left + statusRect.width / 2,
+        mainCenterX: mainRect.left + mainRect.width / 2,
+        statusCenterY: statusRect.top + statusRect.height / 2,
+        mainTop: mainRect.top,
+        mainBottom: mainRect.bottom,
+      };
+    });
+    expect(playlistEmptyLayout.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(playlistEmptyLayout.borderWidth).toBe('0px');
+    expect(Math.abs(playlistEmptyLayout.statusCenterX - playlistEmptyLayout.mainCenterX)).toBeLessThan(4);
+    expect(playlistEmptyLayout.statusCenterY).toBeGreaterThan(playlistEmptyLayout.mainTop + 200);
+  });
 });

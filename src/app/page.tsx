@@ -38,7 +38,7 @@ export default function HomePage() {
         </h1>
 
         <div
-          className="inline-flex self-start sm:self-auto rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)]"
+          className="inline-flex self-start sm:self-auto rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
           role="group"
           aria-label={t.home.regionGroupLabel}
         >
@@ -117,10 +117,7 @@ export default function HomePage() {
             </button>
           </div>
         ) : tracks.length === 0 ? (
-          <div
-            role="status"
-            className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
-          >
+          <div role="status" className="py-12 text-center">
             <p className="text-sm font-semibold">{t.home.emptyCategory}</p>
           </div>
         ) : (

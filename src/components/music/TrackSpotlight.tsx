@@ -101,7 +101,7 @@ export function TrackSpotlight({
 
   return (
     <div
-      className="arc-spotlight-container relative w-full py-2 overflow-hidden select-none touch-pan-y"
+      className="arc-spotlight-container relative w-full py-3 overflow-x-clip overflow-y-visible select-none touch-pan-y"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrag}
@@ -111,8 +111,8 @@ export function TrackSpotlight({
       }}
     >
       <div
-        className="arc-spotlight-stage isolate relative flex items-center justify-center w-full overflow-hidden"
-        style={{ height: 'calc(var(--spot-active-h) + 8px)' }}
+        className="arc-spotlight-stage isolate relative flex items-center justify-center w-full overflow-x-clip overflow-y-visible"
+        style={{ height: 'calc(var(--spot-active-h) + 20px)' }}
       >
         {featured.map((track, idx) => {
           const delta = circularDelta(idx, safeIndex, len);
@@ -181,8 +181,8 @@ export function TrackSpotlight({
               }}
               className={`arc-spotlight-card group ${visibilityClasses} absolute overflow-hidden ${radiusClass} border ${
                 isCenter
-                  ? 'border-[var(--arc-border-strong)] cursor-grab active:cursor-grabbing'
-                  : 'border-[var(--arc-border-subtle)] cursor-pointer hover:border-[var(--arc-border-strong)]'
+                  ? 'border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-spotlight)] cursor-grab active:cursor-grabbing'
+                  : 'border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-spotlight-side)] cursor-pointer hover:border-[var(--arc-border-strong)]'
               } bg-[var(--arc-media-backdrop)]`}
               onClick={() => {
                 if (dragMovedRef.current || isCenter) return;

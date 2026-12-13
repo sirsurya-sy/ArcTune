@@ -13,7 +13,7 @@ export default function LikedSongsPage() {
   const player = useOptionalPlayer();
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 flex-col space-y-6">
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <Heart className="h-5 w-5 text-[var(--arc-accent-text)] fill-current" aria-hidden="true" />
@@ -24,14 +24,20 @@ export default function LikedSongsPage() {
         </span>
       </header>
 
-      <section className="space-y-2.5" aria-label={t.likedPage.listAria}>
+      <section
+        className={
+          likedTracks.length === 0
+            ? 'flex flex-1 flex-col items-center justify-center py-8 text-center'
+            : 'space-y-2.5'
+        }
+        aria-label={t.likedPage.listAria}
+      >
         {likedTracks.length === 0 ? (
-          <div
-            role="status"
-            className="rounded-[22px] p-8 text-center bg-[var(--arc-card)] border border-[var(--arc-border-subtle)]"
-          >
+          <div role="status" className="max-w-sm space-y-1.5 px-4">
             <p className="text-sm font-semibold">{t.library.emptyLiked}</p>
-            <p className="mt-1 text-xs text-[var(--arc-text-muted)]">{t.library.emptyLikedHint}</p>
+            <p className="text-xs leading-relaxed text-[var(--arc-text-muted)]">
+              {t.library.emptyLikedHint}
+            </p>
           </div>
         ) : (
           likedTracks.map((track, idx) => (

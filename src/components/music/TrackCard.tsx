@@ -40,7 +40,7 @@ export function TrackCard({
           : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]'
       }`}
     >
-      <div className="relative overflow-hidden rounded-[16px] bg-[var(--md-sys-color-surface-container-lowest)] aspect-square">
+      <div className="relative overflow-hidden rounded-[16px] border border-[var(--arc-border-subtle)] bg-[var(--md-sys-color-surface-container-lowest)] aspect-square">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={track.thumbnailUrl}
