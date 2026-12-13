@@ -87,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:h-dvh lg:p-4 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
-      <div className="glisse-squircle flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-[var(--arc-border-subtle)] lg:[box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
+      <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-[var(--arc-border-subtle)] lg:[box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
         <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)] glisse-glass">
           <Link href="/" className="flex items-center min-h-11 py-1 shrink-0">
             <ArcTuneLogo mode={settings.mode} className="h-6 w-auto object-contain" />

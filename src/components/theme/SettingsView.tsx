@@ -69,7 +69,7 @@ export function SettingsView() {
       </header>
 
       <div className="grid grid-cols-1 @[760px]:grid-cols-2 gap-4">
-        <section className="glisse-squircle glisse-sheen rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
+        <section className="glisse-sheen rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
           <h2 className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.displayMode}
           </h2>
@@ -112,17 +112,16 @@ export function SettingsView() {
           </SlidingSegmentedGroup>
         </section>
 
-        <section className="glisse-squircle glisse-sheen rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
+        <section className="glisse-sheen rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
           <h2 className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.colorSource}
           </h2>
           <SlidingSegmentedGroup
             activeKey={settings.colorSource === 'dynamic' ? 'dynamic' : 'preset'}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-2xl p-1 bg-[var(--arc-surface-inset)] border border-[var(--arc-border-subtle)]"
-            pillClassName="rounded-xl border glisse-squircle"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-[20px] p-1.5 bg-[var(--arc-surface-inset)] border border-[var(--arc-border-subtle)]"
+            pillClassName="rounded-[14px] [box-shadow:var(--arc-shadow-control)]"
             pillStyle={{
               backgroundColor: tokens.primaryContainer,
-              borderColor: tokens.primary,
             }}
           >
             {sourceOptions.map((option) => {
@@ -137,13 +136,12 @@ export function SettingsView() {
                   data-segment-id={option.id}
                   aria-pressed={active}
                   onClick={() => setColorSource(option.id)}
-                  className="relative z-10 flex flex-col items-start rounded-xl p-3 text-left transition-colors duration-150 border border-transparent"
+                  className="relative z-10 flex flex-col items-start rounded-[14px] p-3 text-left transition-colors duration-150"
                   style={
                     active
                       ? {
                           backgroundColor: tokens.primaryContainer,
                           color: tokens.onPrimaryContainer,
-                          borderColor: tokens.primary,
                         }
                       : {
                           color: 'var(--md-sys-color-on-surface)',
@@ -162,7 +160,7 @@ export function SettingsView() {
         </section>
       </div>
 
-      <section className="glisse-squircle rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3.5 m3-surface-transition">
+      <section className="rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3.5 m3-surface-transition">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.paletteLabel}
@@ -185,7 +183,7 @@ export function SettingsView() {
                   setEditingHex(null);
                   selectPreset(preset.id);
                 }}
-                className="glisse-squircle glisse-sheen flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-[background-color,border-color,color] duration-150 border"
+                className="glisse-sheen flex items-center gap-2.5 rounded-2xl p-2.5 text-left transition-[background-color,border-color,color] duration-150 border"
                 style={
                   isSelected
                     ? {
@@ -201,10 +199,9 @@ export function SettingsView() {
                 }
               >
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center transition-[border-radius] duration-200"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                   style={{
                     backgroundColor: preset.seedHex,
-                    borderRadius: isSelected ? '10px' : '9999px',
                     color: pickReadableInk(preset.seedHex),
                   }}
                 >
@@ -230,7 +227,7 @@ export function SettingsView() {
             type="color"
             value={normalizeHexColor(hexValue, effectiveSeedColor)}
             onChange={(event) => handleHexSubmit(event.target.value)}
-            className="h-10 w-12 cursor-pointer rounded-xl border-0 bg-transparent p-0"
+            className="h-9 w-9 cursor-pointer rounded-full border border-[var(--arc-border-subtle)] bg-transparent p-0 overflow-hidden"
             aria-label={t.settingsModal.customColorAria}
           />
           <label htmlFor="arctune-hex-input" className="sr-only">
@@ -244,23 +241,22 @@ export function SettingsView() {
             onBlur={() => setEditingHex(null)}
             placeholder={DEFAULT_SEED_COLOR}
             maxLength={7}
-            className="min-h-10 flex-1 min-w-[110px] rounded-xl px-3 py-1.5 font-mono text-xs border bg-[var(--arc-input-bg)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
+            className="min-h-10 flex-1 min-w-[110px] rounded-full px-4 py-1.5 font-mono text-xs border bg-[var(--arc-input-bg)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
           />
         </div>
       </section>
 
       <div className="grid grid-cols-1 @[760px]:grid-cols-2 gap-4">
-        <section className="glisse-squircle glisse-sheen rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
+        <section className="glisse-sheen rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
           <h2 className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.paletteCharacter}
           </h2>
           <SlidingSegmentedGroup
             activeKey={settings.variant}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-2xl p-1 bg-[var(--arc-surface-inset)] border border-[var(--arc-border-subtle)]"
-            pillClassName="rounded-xl border glisse-squircle"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-[20px] p-1.5 bg-[var(--arc-surface-inset)] border border-[var(--arc-border-subtle)]"
+            pillClassName="rounded-[14px] [box-shadow:var(--arc-shadow-control)]"
             pillStyle={{
               backgroundColor: tokens.primaryContainer,
-              borderColor: tokens.primary,
             }}
           >
             {variantOptions.map((item) => {
@@ -272,13 +268,12 @@ export function SettingsView() {
                   data-segment-id={item.id}
                   aria-pressed={active}
                   onClick={() => setVariant(item.id)}
-                  className="relative z-10 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 border border-transparent"
+                  className="relative z-10 rounded-[14px] px-3 py-2.5 text-left transition-colors duration-150"
                   style={
                     active
                       ? {
                           backgroundColor: tokens.primaryContainer,
                           color: tokens.onPrimaryContainer,
-                          borderColor: tokens.primary,
                         }
                       : {
                           color: 'var(--md-sys-color-on-surface)',
@@ -293,25 +288,25 @@ export function SettingsView() {
           </SlidingSegmentedGroup>
         </section>
 
-        <section className="glisse-squircle rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
+        <section className="rounded-[22px] p-5 border bg-[var(--arc-card)] border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] space-y-3 m3-surface-transition">
           <h2 className="text-xs font-semibold text-[var(--arc-text-secondary)]">
             {t.settingsModal.previewTitle}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-semibold text-center">
             <div
-              className="rounded-xl py-2.5 px-2"
+              className="rounded-full py-2.5 px-3"
               style={{ backgroundColor: tokens.primary, color: tokens.onPrimary }}
             >
               {t.settingsModal.previewAccent}
             </div>
             <div
-              className="rounded-xl py-2.5 px-2"
+              className="rounded-full py-2.5 px-3"
               style={{ backgroundColor: tokens.primaryContainer, color: tokens.onPrimaryContainer }}
             >
               {t.settingsModal.previewCard}
             </div>
             <div
-              className="rounded-xl py-2.5 px-2"
+              className="rounded-full py-2.5 px-3"
               style={{
                 backgroundColor: tokens.secondaryContainer,
                 color: tokens.onSecondaryContainer,
@@ -320,7 +315,7 @@ export function SettingsView() {
               {t.settingsModal.previewSecondary}
             </div>
             <div
-              className="rounded-xl py-2.5 px-2"
+              className="rounded-full py-2.5 px-3"
               style={{
                 backgroundColor: tokens.tertiaryContainer,
                 color: tokens.onTertiaryContainer,

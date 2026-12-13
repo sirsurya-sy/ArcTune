@@ -459,7 +459,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           id="instant-search-preview"
           role="region"
           aria-label={t.search.previewLabel}
-          className="arc-modal-enter glisse-glass-elevated glisse-squircle absolute left-0 right-0 top-[calc(100%+8px)] z-40 rounded-[22px] border border-[var(--arc-border-strong)] overflow-hidden"
+          className="arc-modal-enter glisse-glass-elevated absolute left-0 right-0 top-[calc(100%+8px)] z-40 rounded-[22px] border border-[var(--arc-border-strong)] overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)]">
             <span className="flex items-center gap-2 text-xs font-semibold text-[var(--arc-text-secondary)]">
@@ -565,7 +565,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                           type="button"
                           onClick={() => void handleSelectSuggestion(item)}
                           disabled={resolvingKey !== null}
-                          className="m3-spring glisse-squircle glisse-sheen w-full flex items-center gap-3 rounded-[18px] p-2.5 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)] disabled:opacity-70"
+                          className="m3-spring glisse-sheen w-full flex items-center gap-3 rounded-[18px] p-2.5 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)] disabled:opacity-70"
                         >
                           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)]">
                             {item.thumbnailUrl ? (

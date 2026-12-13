@@ -84,6 +84,28 @@ describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController'
     });
     expect(btn).not.toHaveAttribute('data-glisse-pressed');
 
+    // Centered positioned buttons (non-pull) must never have their translate overwritten when pressed
+    const centeredArrow = document.createElement('button');
+    centeredArrow.style.translate = '0px -50%';
+    document.body.appendChild(centeredArrow);
+    vi.spyOn(centeredArrow, 'getBoundingClientRect').mockReturnValue({
+      x: 100,
+      y: 100,
+      left: 100,
+      top: 100,
+      right: 144,
+      bottom: 144,
+      width: 44,
+      height: 44,
+      toJSON: () => ({}),
+    });
+    fireEvent.pointerDown(centeredArrow, { isPrimary: true, button: 0, pointerId: 2, clientX: 122, clientY: 122 });
+    expect(centeredArrow.style.translate).toBe('0px -50%');
+    act(() => {
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }));
+    });
+    centeredArrow.remove();
+
     unmount();
   });
 });

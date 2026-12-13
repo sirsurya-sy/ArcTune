@@ -308,10 +308,6 @@
     opacity: 0.14;
   }
 
-  .glisse-squircle {
-    corner-shape: squircle;
-  }
-
   .glisse-glass {
     background-color: var(--glisse-glass-bg);
     -webkit-backdrop-filter: blur(var(--glisse-blur)) saturate(var(--glisse-saturate));
@@ -342,7 +338,6 @@
     inset: 0;
     z-index: 2;
     border-radius: inherit;
-    corner-shape: inherit;
     pointer-events: none;
     opacity: 0;
     background: radial-gradient(

@@ -39,6 +39,7 @@ export function GlisseInteractionController() {
       startY: number;
       box: DOMRect;
       feel: PressFeel;
+      allowPull: boolean;
       springs: [SpringHandle, SpringHandle, SpringHandle, SpringHandle];
       values: [number, number, number, number];
       settled: boolean;
@@ -49,31 +50,37 @@ export function GlisseInteractionController() {
     let sheenRaf = 0;
     let pendingSheenCoords: { x: number; y: number } | null = null;
 
-    const cleanupPressElement = (el: HTMLElement) => {
+    const cleanupPressElement = (el: HTMLElement, allowPull: boolean) => {
       delete el.dataset.glissePressed;
       el.style.removeProperty('scale');
-      el.style.removeProperty('translate');
+      if (allowPull) {
+        el.style.removeProperty('translate');
+      }
     };
 
     const paintPress = (
       el: HTMLElement,
       values: [number, number, number, number],
       targetIdle: boolean,
+      allowPull: boolean,
     ) => {
       const atRest =
         targetIdle &&
         Math.abs(values[0] - 1) < 0.001 &&
         Math.abs(values[1] - 1) < 0.001 &&
-        Math.abs(values[2]) < 0.05 &&
-        Math.abs(values[3]) < 0.05;
+        (!allowPull || (Math.abs(values[2]) < 0.05 && Math.abs(values[3]) < 0.05));
 
       if (atRest) {
         el.style.removeProperty('scale');
-        el.style.removeProperty('translate');
+        if (allowPull) {
+          el.style.removeProperty('translate');
+        }
         return;
       }
       el.style.scale = `${values[0].toFixed(4)} ${values[1].toFixed(4)}`;
-      el.style.translate = `${values[2].toFixed(2)}px ${values[3].toFixed(2)}px`;
+      if (allowPull && (Math.abs(values[2]) >= 0.05 || Math.abs(values[3]) >= 0.05)) {
+        el.style.translate = `${values[2].toFixed(2)}px ${values[3].toFixed(2)}px`;
+      }
     };
 
     const releasePress = (event?: PointerEvent) => {
@@ -111,7 +118,9 @@ export function GlisseInteractionController() {
         box.height,
         feel.grow,
       );
-      const targets = [stretch.scaleX, stretch.scaleY, stretch.translateX, stretch.translateY];
+      const targets = activePress.allowPull
+        ? [stretch.scaleX, stretch.scaleY, stretch.translateX, stretch.translateY]
+        : [stretch.scaleX, stretch.scaleY, 0, 0];
       activePress.springs.forEach((spring, idx) => {
         spring.tune(feel.press[0], feel.press[1]);
         spring.set(targets[idx]);
@@ -128,13 +137,16 @@ export function GlisseInteractionController() {
 
       if (activePress) {
         activePress.springs.forEach((s) => s.stop());
-        cleanupPressElement(activePress.el);
+        cleanupPressElement(activePress.el, activePress.allowPull);
         activePress = null;
       }
 
       const box = target.getBoundingClientRect();
       if (box.width <= 0 || box.height <= 0) return;
 
+      const allowPull =
+        target.hasAttribute('data-glisse-pull') &&
+        window.getComputedStyle(target).translate === 'none';
       const feel = event.pointerType === 'mouse' ? MOUSE_PRESS : TOUCH_PRESS;
       const values: [number, number, number, number] = [1, 1, 0, 0];
       const pressRecord = {
@@ -144,6 +156,7 @@ export function GlisseInteractionController() {
         startY: event.clientY,
         box,
         feel,
+        allowPull,
         values,
         settled: false,
         springs: [] as unknown as [SpringHandle, SpringHandle, SpringHandle, SpringHandle],
@@ -152,7 +165,7 @@ export function GlisseInteractionController() {
       pressRecord.springs = [0, 1, 2, 3].map((idx) =>
         createSpring(values[idx], feel.press[0], feel.press[1], (nextVal) => {
           pressRecord.values[idx] = nextVal;
-          paintPress(pressRecord.el, pressRecord.values, pressRecord.settled);
+          paintPress(pressRecord.el, pressRecord.values, pressRecord.settled, pressRecord.allowPull);
         }),
       ) as [SpringHandle, SpringHandle, SpringHandle, SpringHandle];
 
@@ -237,7 +250,7 @@ export function GlisseInteractionController() {
       if (sheenRaf) window.cancelAnimationFrame(sheenRaf);
       if (activePress) {
         activePress.springs.forEach((s) => s.stop());
-        cleanupPressElement(activePress.el);
+        cleanupPressElement(activePress.el, activePress.allowPull);
       }
       clearActiveSheen();
     };

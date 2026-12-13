@@ -30,7 +30,7 @@ export function YouTubeFrame({ className = '' }: YouTubeFrameProps) {
   return (
     <div
       data-testid="youtube-player-frame-container"
-      className={`glisse-squircle relative overflow-hidden rounded-2xl bg-[var(--arc-media-backdrop)] min-w-[200px] min-h-[200px] ${className}`}
+      className={`relative overflow-hidden rounded-2xl bg-[var(--arc-media-backdrop)] min-w-[200px] min-h-[200px] ${className}`}
     >
       {currentTrack && (
         <>

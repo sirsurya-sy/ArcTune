@@ -70,7 +70,26 @@ test.describe('ArcTune real-browser verification', () => {
       .evaluate((el) => Number.parseFloat(getComputedStyle(el).opacity));
     expect(sideCardOpacity).toBe(1);
 
-    await page.getByRole('button', { name: 'Next highlight' }).click();
+    const nextSpotlightBtn = page.getByRole('button', { name: 'Next highlight' });
+    const nextBtnBefore = await nextSpotlightBtn.boundingBox();
+    expect(nextBtnBefore).not.toBeNull();
+    await page.mouse.move(
+      nextBtnBefore!.x + nextBtnBefore!.width / 2,
+      nextBtnBefore!.y + nextBtnBefore!.height / 2,
+    );
+    await page.mouse.down();
+    await page.waitForTimeout(80);
+    const nextBtnWhileDown = await nextSpotlightBtn.boundingBox();
+    expect(nextBtnWhileDown).not.toBeNull();
+    // Clicking centered spotlight arrow must never lose its vertical centering
+    expect(
+      Math.abs(
+        nextBtnWhileDown!.y +
+          nextBtnWhileDown!.height / 2 -
+          (nextBtnBefore!.y + nextBtnBefore!.height / 2),
+      ),
+    ).toBeLessThan(2);
+    await page.mouse.up();
     const secondBannerTitle = await page
       .locator('[data-spotlight-active="true"] img')
       .getAttribute('alt');

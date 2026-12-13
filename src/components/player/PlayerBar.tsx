@@ -110,7 +110,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
         <div className="pointer-events-none fixed inset-x-4 bottom-[142px] lg:bottom-24 z-50 flex justify-center">
           <div
             role="status"
-            className="pointer-events-auto arc-toast-enter glisse-glass-elevated glisse-squircle w-full max-w-md flex items-center justify-between gap-3 rounded-2xl p-3.5 border text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
+            className="pointer-events-auto arc-toast-enter glisse-glass-elevated w-full max-w-md flex items-center justify-between gap-3 rounded-2xl p-3.5 border text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
           >
             <div className="flex-1 text-center space-y-1 text-xs pl-8">
               <p className="font-semibold">{notice.message}</p>
@@ -145,7 +145,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
         >
           <div className="mx-auto flex max-w-full items-center justify-between gap-3 lg:gap-5">
             <div className="flex min-w-0 flex-1 lg:flex-none lg:w-64 xl:w-72 items-center gap-3">
-              <div className="glisse-squircle relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={currentTrack.thumbnailUrl}
