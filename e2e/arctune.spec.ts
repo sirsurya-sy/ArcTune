@@ -28,6 +28,11 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(
       page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-light.svg"]').first(),
     ).toBeVisible();
+    await expect(page.locator('head link[rel="icon"]')).toHaveAttribute(
+      'href',
+      '/brand/arctune-mark-dark.svg',
+    );
+    expect((await page.request.get('/brand/arctune-mark-dark.svg')).status()).toBe(200);
     await expect(page.getByText(/Putar langsung tangga lagu YouTube/i)).toHaveCount(0);
 
     // Search bar is centered inside <main> with icon-only Liked Songs heart button immediately to its left

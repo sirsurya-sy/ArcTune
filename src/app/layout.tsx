@@ -18,6 +18,9 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'ARC Tune | Ad-Free Music Streaming',
   description: 'Ad-free YouTube music streaming with adaptive cover colors and local playlists.',
+  icons: {
+    icon: [{ url: '/brand/arctune-mark-dark.svg', type: 'image/svg+xml', sizes: 'any' }],
+  },
 };
 
 export default function RootLayout({
