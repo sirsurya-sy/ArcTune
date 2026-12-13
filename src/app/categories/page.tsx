@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
 import type { Track } from '@/types/music';
 import { TrackCard } from '@/components/music/TrackCard';
+import { SlidingSegmentedGroup } from '@/components/motion/SlidingSegmentedGroup';
 import { useCatalog } from '@/context/CatalogContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
@@ -55,10 +56,12 @@ export default function CategoriesPage() {
           )}
         </div>
 
-        <div
-          className="flex flex-wrap gap-2"
+        <SlidingSegmentedGroup
+          activeKey={selectedCategory}
           role="group"
-          aria-label={t.home.filterGroupLabel}
+          ariaLabel={t.home.filterGroupLabel}
+          className="flex flex-wrap gap-2"
+          pillClassName="rounded-full bg-[var(--md-sys-color-primary)] [box-shadow:var(--arc-shadow-control)]"
         >
           {categoryTabs.map((tab) => {
             const active = selectedCategory === tab.id;
@@ -66,9 +69,10 @@ export default function CategoriesPage() {
               <button
                 key={tab.id}
                 type="button"
+                data-segment-id={tab.id}
                 aria-pressed={active}
                 onClick={() => setSelectedCategory(tab.id)}
-                className={`m3-spring m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border [box-shadow:var(--arc-shadow-control)] ${
+                className={`relative z-10 m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border [box-shadow:var(--arc-shadow-control)] transition-colors ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
                     : 'bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
@@ -78,7 +82,7 @@ export default function CategoriesPage() {
               </button>
             );
           })}
-        </div>
+        </SlidingSegmentedGroup>
       </section>
 
       <div className="flex items-center justify-between">

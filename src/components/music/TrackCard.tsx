@@ -51,7 +51,7 @@ export function TrackCard({
 
   return (
     <article
-      className={`arc-card-hover group rounded-[20px] p-2.5 border transition-[background-color,border-color,box-shadow,transform] duration-300 ${
+      className={`arc-card-hover glisse-squircle glisse-sheen group rounded-[20px] p-2.5 border transition-[background-color,border-color,box-shadow,transform] duration-300 ${
         isActive
           ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-2 ring-offset-[var(--arc-shell)]'
           : ''
@@ -71,7 +71,7 @@ export function TrackCard({
         aria-pressed={isActive ? true : undefined}
         className="flex h-full w-full flex-col items-center text-center focus-visible:outline-none"
       >
-        <div className="relative aspect-square w-full overflow-hidden rounded-[14px] bg-black/25">
+        <div className="glisse-squircle relative aspect-square w-full overflow-hidden rounded-[14px] bg-black/25">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={track.thumbnailUrl}

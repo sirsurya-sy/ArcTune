@@ -179,9 +179,9 @@ export function TrackSpotlight({
                     ? 'none'
                     : 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1), width 480ms cubic-bezier(0.22, 1, 0.36, 1), height 480ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 480ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease',
               }}
-              className={`arc-spotlight-card group ${visibilityClasses} absolute overflow-hidden ${radiusClass} border ${
+              className={`arc-spotlight-card glisse-squircle group ${visibilityClasses} absolute overflow-hidden ${radiusClass} border ${
                 isCenter
-                  ? 'border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-spotlight)] cursor-grab active:cursor-grabbing'
+                  ? 'glisse-sheen border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-spotlight)] cursor-grab active:cursor-grabbing'
                   : 'border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-spotlight-side)] cursor-pointer hover:border-[var(--arc-border-strong)]'
               } bg-[var(--arc-media-backdrop)]`}
               onClick={() => {
@@ -280,7 +280,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepPrev}
               aria-label={t.spotlight.previous}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 left-1 sm:left-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
+              className="m3-state-layer glisse-glass-elevated glisse-sheen absolute top-1/2 -translate-y-1/2 left-1 sm:left-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -289,7 +289,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepNext}
               aria-label={t.spotlight.next}
-              className="m3-state-layer absolute top-1/2 -translate-y-1/2 right-1 sm:right-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-elevated)]/95 border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [box-shadow:var(--arc-shadow-elevated)] active:scale-[0.97]"
+              className="m3-state-layer glisse-glass-elevated glisse-sheen absolute top-1/2 -translate-y-1/2 right-1 sm:right-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>

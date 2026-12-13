@@ -32,7 +32,7 @@ export function TrackRow({
   const { t } = useOptionalLanguage();
   return (
     <div
-      className={`m3-spring flex items-center gap-3 rounded-[18px] p-2.5 border [box-shadow:var(--arc-shadow-card)] transition-colors ${
+      className={`m3-spring glisse-squircle glisse-sheen flex items-center gap-3 rounded-[18px] p-2.5 border [box-shadow:var(--arc-shadow-card)] transition-colors ${
         isActive
           ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border-[var(--arc-accent-border)]'
           : 'bg-[var(--arc-card)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]'

@@ -131,9 +131,21 @@ test.describe('ArcTune real-browser verification', () => {
     );
     expect(desktopOverflow).toBe(false);
 
-    // Language toggle switches EN <-> ID live
-    await page.getByRole('group', { name: /Website language/i }).getByRole('button', { name: 'ID' }).click();
+    // Language toggle switches EN <-> ID live with spring sliding pill active
+    const langGroup = page.getByRole('group', { name: /Website language/i });
+    const pillBefore = await langGroup.locator('[data-glisse-pill="true"]').boundingBox();
+    expect(pillBefore).not.toBeNull();
+    expect(pillBefore!.width).toBeGreaterThan(24);
+    await langGroup.getByRole('button', { name: 'ID' }).click();
     await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
+    await expect(async () => {
+      const pillAfter = await page
+        .getByRole('group', { name: /Bahasa tampilan/i })
+        .locator('[data-glisse-pill="true"]')
+        .boundingBox();
+      expect(pillAfter).not.toBeNull();
+      expect(pillAfter!.x).toBeGreaterThan(pillBefore!.x + 12);
+    }).toPass({ timeout: 2000 });
     await page.getByRole('group', { name: /Bahasa tampilan/i }).getByRole('button', { name: 'EN' }).click();
     await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
 
@@ -168,6 +180,10 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByTestId('desktop-right-panel-toggle').click();
     await expect(page.locator('#arctune-right-panel')).toHaveAttribute('data-panel-state', 'expanded');
     await expect(page.getByTestId('wavy-progress-slider')).toHaveAttribute('data-playing', 'true');
+    const playerDockGlass = await page
+      .getByRole('region', { name: 'Music player controls' })
+      .evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(playerDockGlass).toContain('blur(');
     await expect
       .poll(
         async () => {

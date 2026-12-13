@@ -65,7 +65,7 @@ function PlaylistModalContent({
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="arc-modal-enter w-full max-w-md rounded-[24px] p-6 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)]"
+        className="arc-modal-enter glisse-glass-elevated glisse-squircle w-full max-w-md rounded-[24px] p-6 border text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

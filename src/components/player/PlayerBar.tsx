@@ -110,7 +110,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
         <div className="pointer-events-none fixed inset-x-4 bottom-[142px] lg:bottom-24 z-50 flex justify-center">
           <div
             role="status"
-            className="pointer-events-auto arc-toast-enter w-full max-w-md flex items-center justify-between gap-3 rounded-2xl p-3.5 border bg-[var(--arc-surface-elevated)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-elevated)]"
+            className="pointer-events-auto arc-toast-enter glisse-glass-elevated glisse-squircle w-full max-w-md flex items-center justify-between gap-3 rounded-2xl p-3.5 border text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
           >
             <div className="flex-1 text-center space-y-1 text-xs pl-8">
               <p className="font-semibold">{notice.message}</p>
@@ -141,11 +141,11 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
       {currentTrack && (
         <section
           aria-label={t.player.controlsRegion}
-          className="fixed inset-x-0 bottom-[62px] lg:static lg:inset-auto lg:bottom-auto lg:shrink-0 z-30 border-t border-[var(--arc-border-subtle)] bg-[var(--arc-player-dock)] [box-shadow:var(--arc-shadow-dock)] px-3 py-2.5 sm:px-5 lg:px-6 lg:py-3 m3-surface-transition"
+          className="fixed inset-x-0 bottom-[62px] lg:static lg:inset-auto lg:bottom-auto lg:shrink-0 z-30 border-t border-[var(--arc-border-subtle)] glisse-glass px-3 py-2.5 sm:px-5 lg:px-6 lg:py-3 m3-surface-transition"
         >
           <div className="mx-auto flex max-w-full items-center justify-between gap-3 lg:gap-5">
             <div className="flex min-w-0 flex-1 lg:flex-none lg:w-64 xl:w-72 items-center gap-3">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
+              <div className="glisse-squircle relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={currentTrack.thumbnailUrl}

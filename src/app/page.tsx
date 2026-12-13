@@ -5,6 +5,7 @@ import type { RegionCode, Track } from '@/types/music';
 import { TrackCard } from '@/components/music/TrackCard';
 import { TrackSpotlight } from '@/components/music/TrackSpotlight';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
+import { SlidingSegmentedGroup } from '@/components/motion/SlidingSegmentedGroup';
 import { useCatalog } from '@/context/CatalogContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
@@ -37,10 +38,12 @@ export default function HomePage() {
           {region === 'US' ? t.home.headingGlobal : t.home.headingIndonesia}
         </h1>
 
-        <div
-          className="inline-flex self-start sm:self-auto rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
+        <SlidingSegmentedGroup
+          activeKey={region}
           role="group"
-          aria-label={t.home.regionGroupLabel}
+          ariaLabel={t.home.regionGroupLabel}
+          className="inline-flex self-start sm:self-auto rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
+          pillClassName="rounded-full bg-[var(--md-sys-color-primary)] shadow-sm"
         >
           {regionOptions.map((item) => {
             const active = region === item.code;
@@ -48,9 +51,10 @@ export default function HomePage() {
               <button
                 key={item.code}
                 type="button"
+                data-segment-id={item.code}
                 aria-pressed={active}
                 onClick={() => setRegion(item.code)}
-                className={`m3-spring flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold active:scale-[0.98] ${
+                className={`relative z-10 flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                     : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -61,7 +65,7 @@ export default function HomePage() {
               </button>
             );
           })}
-        </div>
+        </SlidingSegmentedGroup>
       </header>
 
       {!loading && !error && tracks.length > 0 && (
