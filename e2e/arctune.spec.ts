@@ -315,9 +315,18 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(page.getByRole('heading', { name: 'Roadtrip E2E' })).toBeVisible();
     await expect(page.locator('main [data-cover-state="custom"] img').first()).toBeVisible();
 
+    const playlistActions = page.getByTestId('playlist-actions');
+    const detailMainBox = await page.locator('main').boundingBox();
+    const actionsBox = await playlistActions.boundingBox();
+    expect(detailMainBox).not.toBeNull();
+    expect(actionsBox).not.toBeNull();
+    expect(actionsBox!.x + actionsBox!.width).toBeGreaterThan(detailMainBox!.x + detailMainBox!.width * 0.85);
+
     const backupBtn = page.getByRole('button', { name: /Backup and restore library/i });
     const deleteBtn = page.getByRole('button', { name: 'Delete playlist' });
     await expect(backupBtn).toBeVisible();
+    expect((await backupBtn.textContent())?.trim()).toBe('');
+    expect((await deleteBtn.textContent())?.trim()).toBe('');
     const backupBox = await backupBtn.boundingBox();
     const deleteBox = await deleteBtn.boundingBox();
     expect(backupBox).not.toBeNull();

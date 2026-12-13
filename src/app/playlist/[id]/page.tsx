@@ -39,7 +39,10 @@ export default function PlaylistDetailPage() {
   const [isBackupOpen, setIsBackupOpen] = useState(false);
 
   if (!playlist) {
-    return (
+    const iconBtnClass =
+    'm3-state-layer inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] disabled:opacity-50';
+
+  return (
       <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
         <div className="max-w-sm space-y-4 px-4">
           <h1 className="text-xl font-bold">{t.playlistDetail.notFoundTitle}</h1>
@@ -68,6 +71,9 @@ export default function PlaylistDetailPage() {
     deletePlaylist(playlist.id);
     router.push('/library');
   };
+
+  const iconBtnClass =
+    'm3-state-layer inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] disabled:opacity-50';
 
   return (
     <div className="flex flex-1 flex-col space-y-6">
@@ -102,8 +108,8 @@ export default function PlaylistDetailPage() {
             </button>
           </form>
         ) : (
-          <div className="flex flex-col @[840px]:flex-row @[840px]:items-center justify-between gap-5">
-            <div className="flex items-center gap-4 min-w-0">
+          <div className="flex flex-col @[580px]:flex-row @[580px]:items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0 flex-1">
               <PlaylistCover
                 coverUrl={playlist.coverUrl}
                 name={playlist.name}
@@ -120,14 +126,17 @@ export default function PlaylistDetailPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              data-testid="playlist-actions"
+              className="ml-auto flex flex-wrap items-center justify-end gap-1.5 shrink-0"
+            >
               {player && playlist.tracks.length > 0 && (
                 <button
                   type="button"
                   onClick={() => player.playTrack(playlist.tracks[0], playlist.tracks)}
-                  className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
+                  className="m3-spring inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]"
                 >
-                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   {t.playlistDetail.playAll}
                 </button>
               )}
@@ -135,20 +144,20 @@ export default function PlaylistDetailPage() {
                 type="button"
                 onClick={() => setIsCoverOpen(true)}
                 aria-label={t.playlistDetail.changeCoverAria(playlist.name)}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
+                title={t.playlistDetail.changeCover}
+                className={iconBtnClass}
               >
-                <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.playlistDetail.changeCover}
+                <ImagePlus className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setIsShareOpen(true)}
                 disabled={playlist.tracks.length === 0}
                 aria-label={t.playlistDetail.shareAria}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] disabled:opacity-50"
+                title={t.playlistDetail.share}
+                className={iconBtnClass}
               >
-                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.playlistDetail.share}
+                <Share2 className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -157,42 +166,40 @@ export default function PlaylistDetailPage() {
                   setIsRenaming(true);
                 }}
                 aria-label={t.playlistDetail.renameAria}
-                className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
+                title={t.playlistDetail.rename}
+                className={iconBtnClass}
               >
-                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.playlistDetail.rename}
+                <Pencil className="h-4 w-4" aria-hidden="true" />
               </button>
-              <div className="inline-flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsBackupOpen(true)}
+                aria-label={t.playlistDetail.backupAria}
+                title={t.playlistDetail.backup}
+                className={iconBtnClass}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              {!confirmDelete ? (
                 <button
                   type="button"
-                  onClick={() => setIsBackupOpen(true)}
-                  aria-label={t.playlistDetail.backupAria}
-                  className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)]"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label={t.playlistDetail.deleteAria}
+                  title={t.playlistDetail.delete}
+                  className="m3-state-layer inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-error)]"
                 >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t.playlistDetail.backup}
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
-
-                {!confirmDelete ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    aria-label={t.playlistDetail.deleteAria}
-                    className="m3-state-layer inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold bg-[var(--md-sys-color-error-container)] text-[var(--md-sys-color-on-error-container)]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t.playlistDetail.delete}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleDeletePlaylist}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]"
-                  >
-                    {t.playlistDetail.confirmDelete}
-                  </button>
-                )}
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleDeletePlaylist}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold bg-[var(--md-sys-color-error)] text-[var(--md-sys-color-on-error)]"
+                >
+                  {t.playlistDetail.confirmDelete}
+                </button>
+              )}
             </div>
           </div>
         )}
