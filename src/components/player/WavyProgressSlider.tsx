@@ -7,6 +7,7 @@ interface WavyProgressSliderProps {
   max: number;
   value: number;
   isPlaying: boolean;
+  wavy?: boolean;
   ariaLabel: string;
   onChange: (nextValue: number) => void;
 }
@@ -51,13 +52,14 @@ export function WavyProgressSlider({
   max,
   value,
   isPlaying,
+  wavy = true,
   ariaLabel,
   onChange,
 }: WavyProgressSliderProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(360);
   const [phase, setPhase] = useState(0);
-  const [amplitude, setAmplitude] = useState(isPlaying ? WAVE_AMPLITUDE : 0);
+  const [amplitude, setAmplitude] = useState(isPlaying && wavy ? WAVE_AMPLITUDE : 0);
   const [isInteracting, setIsInteracting] = useState(false);
 
   const amplitudeRef = useRef(amplitude);
@@ -84,7 +86,7 @@ export function WavyProgressSlider({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const targetAmp = isPlaying ? WAVE_AMPLITUDE : 0;
+    const targetAmp = isPlaying && wavy ? WAVE_AMPLITUDE : 0;
 
     if (prefersReducedMotion) {
       const frame = requestAnimationFrame(() => setAmplitude(targetAmp));
@@ -104,7 +106,7 @@ export function WavyProgressSlider({
       amplitudeRef.current = settledAmp;
       setAmplitude(settledAmp);
 
-      if (isPlaying || settledAmp > 0.05) {
+      if ((isPlaying && wavy) || settledAmp > 0.05) {
         setPhase((prev) => (prev + dt * WAVE_PHASE_SPEED) % (Math.PI * 2));
         rafId = requestAnimationFrame(tick);
       }
@@ -112,7 +114,7 @@ export function WavyProgressSlider({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying]);
+  }, [isPlaying, wavy]);
 
   const span = Math.max(1, max - min);
   const ratio = Math.min(1, Math.max(0, (value - min) / span));

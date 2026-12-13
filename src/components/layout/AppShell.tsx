@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ChevronDown,
-  ChevronUp,
   Heart,
   Home,
   LayoutGrid,
@@ -255,43 +254,67 @@ export function AppShell({ children }: { children: ReactNode }) {
                         aria-label={playlistsExpanded ? t.nav.collapsePlaylists : t.nav.openPlaylists}
                         className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]"
                       >
-                        {playlistsExpanded ? (
-                          <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                        )}
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-350 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                            playlistsExpanded ? 'rotate-180' : 'rotate-0'
+                          }`}
+                          aria-hidden="true"
+                        />
                       </button>
                     )}
                   </div>
                 </SlidingSegmentedGroup>
 
-                {playlists.length > 0 && playlistsExpanded && (
-                  <div className="mt-1.5 pl-3 space-y-1">
-                    {playlists.map((pl) => {
-                      const plPath = `/playlist/${encodeURIComponent(pl.id)}`;
-                      const plActive = pathname === plPath;
-                      return (
-                        <Link
-                          key={pl.id}
-                          href={plPath}
-                          aria-current={plActive ? 'page' : undefined}
-                          className={`flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-xs transition-colors ${
-                            plActive
-                              ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)] font-semibold'
-                              : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
-                          }`}
-                        >
-                          <PlaylistCover
-                            coverUrl={pl.coverUrl}
-                            name={pl.name}
-                            size="xs"
-                            decorative
-                            className="h-5 w-5 shrink-0 rounded-md border border-[var(--arc-border-subtle)]"
-                          />
-                          <span className="truncate">{pl.name}</span>
-                        </Link>
-                      );
-                    })}
+                {playlists.length > 0 && (
+                  <div
+                    data-testid="sidebar-playlists-drawer"
+                    data-expanded={playlistsExpanded ? 'true' : 'false'}
+                    aria-hidden={!playlistsExpanded}
+                    className={`grid transition-[grid-template-rows,opacity,margin] duration-350 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                      playlistsExpanded
+                        ? 'mt-1.5 grid-rows-[1fr] opacity-100'
+                        : 'mt-0 grid-rows-[0fr] opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    <div className={playlistsExpanded ? 'overflow-visible' : 'overflow-hidden'}>
+                      <div className={`pl-3 space-y-1 ${playlistsExpanded ? '' : 'invisible'}`}>
+                        {playlists.map((pl, idx) => {
+                          const plPath = `/playlist/${encodeURIComponent(pl.id)}`;
+                          const plActive = pathname === plPath;
+                          return (
+                            <Link
+                              key={pl.id}
+                              href={plPath}
+                              tabIndex={playlistsExpanded ? undefined : -1}
+                              aria-current={plActive ? 'page' : undefined}
+                              style={
+                                playlistsExpanded
+                                  ? { animationDelay: `${Math.min(idx, 8) * 45}ms` }
+                                  : undefined
+                              }
+                              className={`flex min-h-9 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-xs transition-colors ${
+                                playlistsExpanded
+                                  ? 'arc-playlist-bounce-item'
+                                  : 'opacity-0 -translate-y-2 scale-95'
+                              } ${
+                                plActive
+                                  ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)] font-semibold'
+                                  : 'border-transparent text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-hover-surface)]'
+                              }`}
+                            >
+                              <PlaylistCover
+                                coverUrl={pl.coverUrl}
+                                name={pl.name}
+                                size="xs"
+                                decorative
+                                className="h-5 w-5 shrink-0 rounded-md border border-[var(--arc-border-subtle)]"
+                              />
+                              <span className="truncate">{pl.name}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 )}
               </nav>

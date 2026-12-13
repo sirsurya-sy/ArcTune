@@ -22,8 +22,11 @@ const activeSprings = new Set<{
 let rafId = 0;
 let lastFrameMs = 0;
 
-/** Returns true when the user prefers reduced motion. */
+/** Returns true when the user prefers reduced motion or explicitly disabled glass motion. */
 export function prefersReducedMotion(): boolean {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.glisseMotion === 'off') {
+    return true;
+  }
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
   }

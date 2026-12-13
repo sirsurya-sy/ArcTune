@@ -168,6 +168,14 @@ test.describe('ArcTune real-browser verification', () => {
     );
     await page.mouse.down();
     await expect(langGroup).toHaveAttribute('data-lifted', 'true');
+    const langGroupBox = await langGroup.boundingBox();
+    expect(langGroupBox).not.toBeNull();
+    // Lifted toggle capsule visibly expands out beyond the resting pill container height
+    await expect(async () => {
+      const liftedLangPillBox = await langGroup.locator('[data-glisse-pill="true"]').boundingBox();
+      expect(liftedLangPillBox).not.toBeNull();
+      expect(liftedLangPillBox!.height).toBeGreaterThan(langGroupBox!.height + 4);
+    }).toPass({ timeout: 1500 });
     const lensGlass = await langGroup
       .locator('[data-glisse-pill="true"]')
       .evaluate((el) => getComputedStyle(el).backdropFilter);
@@ -193,18 +201,43 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByRole('group', { name: /Bahasa tampilan/i }).getByRole('button', { name: 'EN' }).click();
     await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
 
-    // Open Settings page from separated bottom-left footer and switch color + Dark Mode (verifying logo switches cleanly to white)
+    // Open Settings page: open switch list without card boxes, right-aligned switches, custom pipette color, and Dark Mode drag
     const sidebarAside = page.locator('aside[aria-label="Main navigation"]');
     const navMenu = page.getByRole('navigation', { name: 'Main navigation' });
     await expect(navMenu.getByRole('link', { name: 'Settings' })).toHaveCount(0);
     await sidebarAside.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Coral Pulse/i })).toHaveCount(0);
+    const settingsCardCheck = await page.locator('main section').first().evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundColor, border: cs.borderTopWidth };
+    });
+    expect(settingsCardCheck.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(settingsCardCheck.border).toBe('0px');
+
     const initialPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
-    await page.getByRole('button', { name: /Coral Pulse/i }).click();
-    await page.getByRole('button', { name: /Dark Mode/i }).click();
+    await page.locator('#arctune-hex-input').fill('#FF5252');
+
+    const darkSwitch = page.getByRole('switch', { name: /Dark Mode/i });
+    const darkSwitchBox = await darkSwitch.boundingBox();
+    expect(darkSwitchBox).not.toBeNull();
+    // Switch aligns near the right edge of Settings row
+    expect(darkSwitchBox!.x + darkSwitchBox!.width).toBeGreaterThan(mainBox!.x + mainBox!.width * 0.65);
+
+    await page.mouse.move(darkSwitchBox!.x + 14, darkSwitchBox!.y + darkSwitchBox!.height / 2);
+    await page.mouse.down();
+    await expect(darkSwitch).toHaveAttribute('data-switch-lifted', 'true');
+    await expect(async () => {
+      const liftedThumbBox = await darkSwitch.locator('[data-switch-thumb="true"]').boundingBox();
+      expect(liftedThumbBox).not.toBeNull();
+      expect(liftedThumbBox!.height).toBeGreaterThan(darkSwitchBox!.height + 4);
+    }).toPass({ timeout: 1500 });
+    await page.mouse.move(darkSwitchBox!.x + darkSwitchBox!.width - 10, darkSwitchBox!.y + darkSwitchBox!.height / 2, { steps: 6 });
+    await page.mouse.up();
+
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
     await expect(
       page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.svg"]').first(),
@@ -213,7 +246,8 @@ test.describe('ArcTune real-browser verification', () => {
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
     expect(updatedPrimary).not.toBe(initialPrimary);
-    await page.getByRole('button', { name: /Light Mode/i }).click();
+    await darkSwitch.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
     await navMenu.getByRole('link', { name: 'Home' }).click();
     await expect(page).toHaveURL(/\/$/);
 
@@ -310,12 +344,17 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByLabel('Or create a new playlist').fill('Roadtrip E2E');
     await page.getByRole('button', { name: 'Create' }).click();
 
-    // Playlist appears in sidebar Playlists drawer with light ArcTune A SVG placeholder & Library persists after reload
+    // Playlist appears in sidebar Playlists drawer with light ArcTune A SVG placeholder & bounce expand animation
     const sidebarPlaylistLink = page
       .getByLabel('Main navigation')
       .getByRole('link', { name: 'Roadtrip E2E' });
     await expect(sidebarPlaylistLink).toBeVisible();
     await expect(sidebarPlaylistLink.locator('[data-cover-state="placeholder"] img[src*="arctune-mark-light.svg"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Hide playlists' }).click();
+    await expect(page.getByTestId('sidebar-playlists-drawer')).toHaveAttribute('data-expanded', 'false');
+    await page.getByRole('button', { name: 'Show playlists' }).click();
+    await expect(page.getByTestId('sidebar-playlists-drawer')).toHaveAttribute('data-expanded', 'true');
+    await expect(sidebarPlaylistLink).toHaveClass(/arc-playlist-bounce-item/);
 
     await page.getByLabel('Main navigation').getByRole('link', { name: 'Playlists' }).click();
     await expect(page.getByRole('heading', { name: 'My Library' })).toBeVisible();
@@ -361,7 +400,7 @@ test.describe('ArcTune real-browser verification', () => {
     // Switching to Dark Mode on /settings updates both the brand SVG logo and playlist placeholder SVG to white variants
     await sidebarAside.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);
-    await page.getByRole('button', { name: /Dark Mode/i }).click();
+    await page.getByRole('switch', { name: /Dark Mode/i }).click();
     await navMenu.getByRole('link', { name: 'Playlists' }).click();
     await expect(page).toHaveURL(/\/library$/);
     await expect(
@@ -372,7 +411,7 @@ test.describe('ArcTune real-browser verification', () => {
     ).toBeVisible();
     await sidebarAside.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);
-    await page.getByRole('button', { name: /Light Mode/i }).click();
+    await page.getByRole('switch', { name: /Dark Mode/i }).click();
     await navMenu.getByRole('link', { name: 'Playlists' }).click();
     await expect(page).toHaveURL(/\/library$/);
     await expect(
@@ -1155,7 +1194,7 @@ test.describe('ArcTune real-browser verification', () => {
       if (mode === 'dark') {
         await sidebarAside.getByRole('link', { name: 'Settings' }).click();
         await expect(page).toHaveURL(/\/settings$/);
-        await page.getByRole('button', { name: /Dark Mode/i }).click();
+        await page.getByRole('switch', { name: /Dark Mode/i }).click();
         await mainNav.getByRole('link', { name: 'Home' }).click();
         await expect(page).toHaveURL(/\/$/);
       }

@@ -28,6 +28,12 @@ export interface ThemeSettings {
   presetId: string;
   seedColor: string;
   variant: ThemeVariant;
+  crossfadeEnabled: boolean;
+  audioFadeEnabled: boolean;
+  autoRecommendEnabled: boolean;
+  glassMotionEnabled: boolean;
+  smoothScrollEnabled: boolean;
+  wavyProgressEnabled: boolean;
 }
 
 const THEME_STORAGE_KEY = 'arctune:v1:theme';
@@ -38,6 +44,12 @@ const DEFAULT_SETTINGS: ThemeSettings = {
   presetId: THEME_PRESETS[0].id,
   seedColor: DEFAULT_SEED_COLOR,
   variant: 'tonal',
+  crossfadeEnabled: true,
+  audioFadeEnabled: true,
+  autoRecommendEnabled: true,
+  glassMotionEnabled: true,
+  smoothScrollEnabled: true,
+  wavyProgressEnabled: true,
 };
 
 function parseThemeSettings(raw: string | null): ThemeSettings {
@@ -62,6 +74,12 @@ function parseThemeSettings(raw: string | null): ThemeSettings {
         parsed.variant === 'expressive' || parsed.variant === 'vibrant'
           ? parsed.variant
           : 'tonal',
+      crossfadeEnabled: parsed.crossfadeEnabled !== false,
+      audioFadeEnabled: parsed.audioFadeEnabled !== false,
+      autoRecommendEnabled: parsed.autoRecommendEnabled !== false,
+      glassMotionEnabled: parsed.glassMotionEnabled !== false,
+      smoothScrollEnabled: parsed.smoothScrollEnabled !== false,
+      wavyProgressEnabled: parsed.wavyProgressEnabled !== false,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -135,6 +153,12 @@ interface ThemeContextValue {
   selectPreset: (presetId: string) => void;
   setCustomColor: (hex: string) => void;
   applyTrackSeed: (hex: string | null) => void;
+  setCrossfadeEnabled: (enabled: boolean) => void;
+  setAudioFadeEnabled: (enabled: boolean) => void;
+  setAutoRecommendEnabled: (enabled: boolean) => void;
+  setGlassMotionEnabled: (enabled: boolean) => void;
+  setSmoothScrollEnabled: (enabled: boolean) => void;
+  setWavyProgressEnabled: (enabled: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -168,7 +192,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     root.style.colorScheme = settings.mode;
     root.dataset.themeMode = settings.mode;
-  }, [tokens, settings.mode]);
+    root.dataset.glisseMotion = settings.glassMotionEnabled ? 'on' : 'off';
+  }, [tokens, settings.mode, settings.glassMotionEnabled]);
 
   const setMode = useCallback((mode: ThemeMode) => {
     updateStoredTheme((prev) => ({ ...prev, mode }));
@@ -206,6 +231,30 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTrackSeedHex(hex ? normalizeHexColor(hex) : null);
   }, []);
 
+  const setCrossfadeEnabled = useCallback((crossfadeEnabled: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, crossfadeEnabled }));
+  }, []);
+
+  const setAudioFadeEnabled = useCallback((audioFadeEnabled: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, audioFadeEnabled }));
+  }, []);
+
+  const setAutoRecommendEnabled = useCallback((autoRecommendEnabled: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, autoRecommendEnabled }));
+  }, []);
+
+  const setGlassMotionEnabled = useCallback((glassMotionEnabled: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, glassMotionEnabled }));
+  }, []);
+
+  const setSmoothScrollEnabled = useCallback((smoothScrollEnabled: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, smoothScrollEnabled }));
+  }, []);
+
+  const setWavyProgressEnabled = useCallback((wavyProgressEnabled: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, wavyProgressEnabled }));
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       settings,
@@ -218,6 +267,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       selectPreset,
       setCustomColor,
       applyTrackSeed,
+      setCrossfadeEnabled,
+      setAudioFadeEnabled,
+      setAutoRecommendEnabled,
+      setGlassMotionEnabled,
+      setSmoothScrollEnabled,
+      setWavyProgressEnabled,
     }),
     [
       settings,
@@ -230,6 +285,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       selectPreset,
       setCustomColor,
       applyTrackSeed,
+      setCrossfadeEnabled,
+      setAudioFadeEnabled,
+      setAutoRecommendEnabled,
+      setGlassMotionEnabled,
+      setSmoothScrollEnabled,
+      setWavyProgressEnabled,
     ],
   );
 

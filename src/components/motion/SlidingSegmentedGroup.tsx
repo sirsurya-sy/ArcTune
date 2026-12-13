@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createSpring, prefersReducedMotion, type SpringHandle } from '@/lib/motion/glisseSpring';
+import { GlisseLensDefs, useGlisseLensFilter } from '@/components/motion/GlisseLensDefs';
 
 export type SegmentOrientation = 'horizontal' | 'vertical' | 'grid';
 export type SegmentVariant = 'segmented' | 'tab-bar';
@@ -36,10 +37,11 @@ interface SlotBox {
   cy: number;
 }
 
-const REST_SLIDE: readonly [number, number] = [1024, 58.9];
-const REST_LIFT: readonly [number, number] = [676, 47.8];
-const DRAG_SLIDE: readonly [number, number] = [2500, 94];
-const DRAG_LIFT: readonly [number, number] = [576, 44.2];
+// Medium-paced underdamped springs with distinct elastic bounce on settle.
+const REST_SLIDE: readonly [number, number] = [310, 18.2];
+const REST_LIFT: readonly [number, number] = [330, 17.5];
+const DRAG_SLIDE: readonly [number, number] = [1700, 68];
+const DRAG_LIFT: readonly [number, number] = [420, 22];
 
 function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
@@ -120,6 +122,7 @@ export function SlidingSegmentedGroup({
   const orientationRef = useRef(orientation);
   const variantRef = useRef(variant);
 
+  const { filterId, feImageRef, syncLensFilter } = useGlisseLensFilter();
   const [pillReady, setPillReady] = useState(false);
 
   useEffect(() => {
@@ -144,8 +147,9 @@ export function SlidingSegmentedGroup({
       const safeW = Math.max(1, w);
       const safeH = Math.max(1, h);
 
-      const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 12 : 20) : 14;
-      const growY = variantRef.current === 'tab-bar' ? 14 : 10;
+      // Expand noticeably outside the container layout during hold & drag.
+      const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 28 : 30) : 34;
+      const growY = variantRef.current === 'tab-bar' ? 24 : 28;
       const sx = 1 + (growX / safeW) * lift;
       const sy = 1 + (growY / safeH) * lift;
 
@@ -155,8 +159,15 @@ export function SlidingSegmentedGroup({
 
       if (lift > 0.06) {
         container.dataset.lifted = 'true';
+        const cornerRadius = variantRef.current === 'tab-bar' ? 18 : h / 2;
+        if (syncLensFilter(w, h, cornerRadius)) {
+          pill.style.backdropFilter = `url(#${filterId}) blur(0.4px) saturate(1.4)`;
+          pill.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.4px) saturate(1.4)`);
+        }
       } else {
         delete container.dataset.lifted;
+        pill.style.removeProperty('backdrop-filter');
+        pill.style.removeProperty('-webkit-backdrop-filter');
       }
     };
 
@@ -191,7 +202,7 @@ export function SlidingSegmentedGroup({
       Object.values(springs).forEach((s) => s.stop());
       springsRef.current = null;
     };
-  }, []);
+  }, [filterId, syncLensFilter]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -226,14 +237,14 @@ export function SlidingSegmentedGroup({
 
       if (keyChanged && !instant) {
         if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
-        springs.lift.set(0.85, false);
+        springs.lift.set(0.9, false);
         pulseTimerRef.current = window.setTimeout(() => {
           pulseTimerRef.current = null;
           if (!gestureActiveRef.current) {
             springsRef.current?.lift.tune(REST_LIFT[0], REST_LIFT[1]);
             springsRef.current?.lift.set(0);
           }
-        }, 90);
+        }, 140);
       } else if (instant) {
         springs.lift.set(0, true);
       }
@@ -584,8 +595,9 @@ export function SlidingSegmentedGroup({
       aria-label={ariaLabel}
       data-glisse-ready={pillReady ? 'true' : 'false'}
       data-glisse-orientation={orientation}
-      className={`relative select-none touch-pan-y ${className}`}
+      className={`relative select-none touch-pan-y overflow-visible ${className}`}
     >
+      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={28} />
       <span
         ref={pillRef}
         aria-hidden="true"

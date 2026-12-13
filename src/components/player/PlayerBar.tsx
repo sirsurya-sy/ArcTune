@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
+import { useOptionalTheme } from '@/context/ThemeContext';
 import { formatPlayerClock } from '@/lib/youtube/parsers';
 import { WavyProgressSlider } from '@/components/player/WavyProgressSlider';
 
@@ -40,6 +41,8 @@ function isEditableTarget(target: EventTarget | null): boolean {
 /** Docked Material You playback bar preserving Play/Pause shape-morphing, seek progress, volume, and keyboard shortcuts. */
 export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
   const { t } = useOptionalLanguage();
+  const theme = useOptionalTheme();
+  const wavyProgress = theme?.settings.wavyProgressEnabled ?? true;
   const {
     currentTrack,
     isPlaying,
@@ -212,6 +215,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   max={maxSeek}
                   value={clampedSeek}
                   isPlaying={isPlaying}
+                  wavy={wavyProgress}
                   ariaLabel={t.player.seekLabel}
                   onChange={(nextVal) => seekTo(nextVal)}
                 />

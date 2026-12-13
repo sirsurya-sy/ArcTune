@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SlidingSegmentedGroup } from '@/components/motion/SlidingSegmentedGroup';
+import { LiquidGlassSwitch } from '@/components/motion/LiquidGlassSwitch';
 import { GlisseInteractionController } from '@/components/motion/GlisseInteractionController';
 
 describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController', () => {
@@ -173,5 +174,33 @@ describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController'
       window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, clientX: 85, clientY: 20 }));
     });
     expect(onSelect).toHaveBeenCalledWith('id');
+  });
+
+  it('supports binary LiquidGlassSwitch click and horizontal drag across threshold', () => {
+    const onCheckedChange = vi.fn();
+    render(
+      <LiquidGlassSwitch
+        checked={false}
+        onCheckedChange={onCheckedChange}
+        ariaLabel="Enable dark theme"
+      />,
+    );
+
+    const sw = screen.getByRole('switch', { name: 'Enable dark theme' });
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.pointerDown(sw, { isPrimary: true, button: 0, pointerId: 5, clientX: 10, clientY: 16 });
+
+    act(() => {
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: 44, clientY: 16 }));
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 5, clientX: 44, clientY: 16 }));
+    });
+    expect(onCheckedChange).toHaveBeenCalledWith(true);
+
+    // Next fresh pointer interaction + click must toggle cleanly without being suppressed by prior drag
+    fireEvent.pointerDown(sw, { isPrimary: true, button: 0, pointerId: 6, clientX: 44, clientY: 16 });
+    fireEvent.pointerUp(sw, { pointerId: 6, clientX: 44, clientY: 16 });
+    fireEvent.click(sw);
+    expect(onCheckedChange).toHaveBeenCalledTimes(2);
   });
 });

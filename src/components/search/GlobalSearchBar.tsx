@@ -24,6 +24,7 @@ import { TrackRow } from '@/components/music/TrackRow';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
+import { useOptionalTheme } from '@/context/ThemeContext';
 import { useCatalog } from '@/context/CatalogContext';
 
 interface SearchResponse {
@@ -40,6 +41,7 @@ interface SearchResponse {
 /** Header search bar using local pool + browser cache + free iTunes suggestions while typing, calling YouTube Search only on explicit submit or URL paste. */
 export function GlobalSearchBar({ className }: { className?: string }) {
   const { t } = useOptionalLanguage();
+  const theme = useOptionalTheme();
   const { allPoolTracks } = useCatalog();
   const player = useOptionalPlayer();
   const library = useOptionalLibrary();
@@ -287,6 +289,12 @@ export function GlobalSearchBar({ className }: { className?: string }) {
     if (!player) return;
     if (player.currentTrack?.id === track.id) {
       player.togglePlayPause();
+      return;
+    }
+
+    if (theme?.settings.autoRecommendEnabled === false) {
+      player.playTrack(track, [track]);
+      setIsOpen(false);
       return;
     }
 

@@ -269,9 +269,13 @@ export interface Messages {
   settingsModal: {
     title: string;
     closeAria: string;
+    appearanceSection: string;
+    audioSection: string;
+    interactionSection: string;
     displayMode: string;
     lightMode: string;
     darkMode: string;
+    darkModeHint: string;
     colorSource: string;
     dynamicTitle: string;
     dynamicHint: string;
@@ -279,8 +283,21 @@ export interface Messages {
     presetHint: string;
     paletteLabel: string;
     customColor: string;
+    customColorHint: string;
     customColorAria: string;
     hexLabel: string;
+    crossfadeTitle: string;
+    crossfadeHint: string;
+    audioFadeTitle: string;
+    audioFadeHint: string;
+    autoRecommendTitle: string;
+    autoRecommendHint: string;
+    glassMotionTitle: string;
+    glassMotionHint: string;
+    smoothScrollTitle: string;
+    smoothScrollHint: string;
+    wavyProgressTitle: string;
+    wavyProgressHint: string;
     paletteCharacter: string;
     variants: {
       tonal: { label: string; hint: string };
@@ -570,18 +587,35 @@ const EN_MESSAGES: Messages = {
   settingsModal: {
     title: 'Settings',
     closeAria: 'Close settings dialog',
+    appearanceSection: 'Appearance',
+    audioSection: 'Playback & Audio',
+    interactionSection: 'Motion & Visuals',
     displayMode: 'Appearance Mode',
     lightMode: 'Light Mode',
     darkMode: 'Dark Mode',
+    darkModeHint: 'Switch between clean daylight and low-light dark theme',
     colorSource: 'Color Source',
     dynamicTitle: 'Follow Cover Art',
-    dynamicHint: 'Accent shifts with song artwork',
+    dynamicHint: 'Adapt accent colors dynamically from the active track artwork',
     presetTitle: 'Selected Color',
     presetHint: 'Lock one custom palette',
     paletteLabel: 'Color Palette',
-    customColor: 'Custom Color',
+    customColor: 'Custom Accent Color',
+    customColorHint: 'Active when cover art color matching is turned off',
     customColorAria: 'Pick custom color',
     hexLabel: 'Color Hex Code',
+    crossfadeTitle: 'Crossfade Tracks',
+    crossfadeHint: 'Blend smoothly between ending and incoming songs',
+    audioFadeTitle: 'Audio Fade In / Out',
+    audioFadeHint: 'Gradually soften volume on play, pause, stop, and track end',
+    autoRecommendTitle: 'Auto-Play Recommendations',
+    autoRecommendHint: 'Append matching songs automatically from search playback',
+    glassMotionTitle: 'Liquid Glass & Bounce',
+    glassMotionHint: 'Optical lens refraction, elastic bounce, and tactile press physics',
+    smoothScrollTitle: 'Smooth Scrolling',
+    smoothScrollHint: 'Use fluid wheel and touchpad inertia across pages',
+    wavyProgressTitle: 'Wavy Progress Bar',
+    wavyProgressHint: 'Animate soundwave ripples along the active playback seek bar',
     paletteCharacter: 'Palette Character',
     variants: {
       tonal: { label: 'Tonal', hint: 'Balanced & calm' },
@@ -890,18 +924,35 @@ const ID_MESSAGES: Messages = {
   settingsModal: {
     title: 'Pengaturan',
     closeAria: 'Tutup pengaturan',
+    appearanceSection: 'Tampilan',
+    audioSection: 'Pemutaran & Audio',
+    interactionSection: 'Animasi & Interaksi',
     displayMode: 'Mode Layar',
     lightMode: 'Light Mode',
     darkMode: 'Dark Mode',
+    darkModeHint: 'Ganti antara tema terang dan mode gelap nyaman di mata',
     colorSource: 'Sumber Warna',
     dynamicTitle: 'Ikuti Sampul Lagu',
-    dynamicHint: 'Aksen adaptif lagu aktif',
+    dynamicHint: 'Sesuaikan warna aksen otomatis mengikuti sampul lagu aktif',
     presetTitle: 'Warna Pilihan',
     presetHint: 'Kunci palet tetap',
     paletteLabel: 'Palet Warna',
     customColor: 'Warna Kustom',
+    customColorHint: 'Dipakai ketika mode ikuti sampul dimatikan',
     customColorAria: 'Pilih warna kustom',
     hexLabel: 'Kode Hex Warna',
+    crossfadeTitle: 'Crossfade Antar Lagu',
+    crossfadeHint: 'Transisi pudar silang halus saat berpindah lagu',
+    audioFadeTitle: 'Efek Audio Fade In & Out',
+    audioFadeHint: 'Naikkan dan turunkan volume perlahan saat play, pause, stop, dan akhir lagu',
+    autoRecommendTitle: 'Rekomendasi Otomatis',
+    autoRecommendHint: 'Tambahkan antrean lagu serupa secara otomatis dari pencarian',
+    glassMotionTitle: 'Efek Liquid Glass & Bounce',
+    glassMotionHint: 'Refraksi lensa kaca cair, pantulan pegas, dan respons sentuhan',
+    smoothScrollTitle: 'Scroll Halus',
+    smoothScrollHint: 'Inersia gulir halus untuk mouse wheel dan touchpad',
+    wavyProgressTitle: 'Gelombang Progres Putar',
+    wavyProgressHint: 'Tampilkan animasi gelombang riak pada progress bar saat lagu diputar',
     paletteCharacter: 'Karakter Palet',
     variants: {
       tonal: { label: 'Tonal', hint: 'Seimbang & natural' },

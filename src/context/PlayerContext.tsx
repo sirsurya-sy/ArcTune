@@ -154,7 +154,15 @@ export function PlayerProvider({
   children: ReactNode;
   onTrackStarted?: (track: Track) => void;
 }) {
-  const { applyTrackSeed } = useTheme();
+  const { settings: themeSettings, applyTrackSeed } = useTheme();
+  const crossfadeEnabledRef = useRef(themeSettings.crossfadeEnabled);
+  const audioFadeEnabledRef = useRef(themeSettings.audioFadeEnabled);
+  useEffect(() => {
+    crossfadeEnabledRef.current = themeSettings.crossfadeEnabled;
+  }, [themeSettings.crossfadeEnabled]);
+  useEffect(() => {
+    audioFadeEnabledRef.current = themeSettings.audioFadeEnabled;
+  }, [themeSettings.audioFadeEnabled]);
   const { t } = useOptionalLanguage();
   const tRef = useRef(t);
   useEffect(() => {
@@ -343,7 +351,8 @@ export function PlayerProvider({
   const triggerDeckFadeIn = useCallback(
     (deckIdx: DeckIndex, durationMs?: number, curve: FadeCurve = 'equal-power') => {
       shouldFadeInOnPlayRef.current[deckIdx] = false;
-      const dur = durationMs ?? deckFadeInDurationRef.current[deckIdx] ?? FADE_IN_PLAY_MS;
+      const rawDur = durationMs ?? deckFadeInDurationRef.current[deckIdx] ?? FADE_IN_PLAY_MS;
+      const dur = audioFadeEnabledRef.current ? rawDur : 0;
       const prevEnv = envelopesRef.current[deckIdx];
       const startGain = prevEnv.active || prevEnv.gain < 0.99 ? prevEnv.gain : 0;
       envelopesRef.current[deckIdx] = startEnvelope(
@@ -374,8 +383,9 @@ export function PlayerProvider({
       const player = ytPlayersRef.current[deckIdx];
       if (!player || !deckReadyRef.current[deckIdx]) return;
 
+      const effectiveDur = audioFadeEnabledRef.current ? durationMs : 0;
       const currentGain = envelopesRef.current[deckIdx].gain;
-      if (mutedRef.current || volumeRef.current <= 0 || currentGain <= 0.02 || durationMs <= 0) {
+      if (mutedRef.current || volumeRef.current <= 0 || currentGain <= 0.02 || effectiveDur <= 0) {
         envelopesRef.current[deckIdx] = createIdleEnvelope(0);
         try {
           player.setVolume(0);
@@ -390,7 +400,7 @@ export function PlayerProvider({
       envelopesRef.current[deckIdx] = startEnvelope(
         currentGain,
         0,
-        durationMs,
+        effectiveDur,
         Date.now(),
         curve,
         action,
@@ -1009,6 +1019,7 @@ export function PlayerProvider({
 
           // Auto-crossfade into the next different track near the end when dual decks are mounted.
           if (
+            crossfadeEnabledRef.current &&
             activeItem &&
             desiredPlayingRef.current &&
             ytState === 1 &&
@@ -1045,6 +1056,7 @@ export function PlayerProvider({
 
           // Smooth Fade Out near track end when not auto-crossfading (end of queue, repeat-one, or single-deck).
           if (
+            audioFadeEnabledRef.current &&
             activeItem &&
             desiredPlayingRef.current &&
             ytState === 1 &&
@@ -1058,6 +1070,7 @@ export function PlayerProvider({
               const peek = advanceNextTrack(activeState, { manual: false });
               const standbyDeck: DeckIndex = deckIdx === 0 ? 1 : 0;
               const willCrossfade =
+                crossfadeEnabledRef.current &&
                 activeState.repeat !== 'one' &&
                 !peek.reachedEnd &&
                 getCurrentTrack(peek.state)?.id !== activeItem.id &&
@@ -1138,6 +1151,7 @@ export function PlayerProvider({
       const wasPlaying = isPlayingRef.current || desiredPlayingRef.current;
 
       const canCrossfade =
+        crossfadeEnabledRef.current &&
         allowCrossfade &&
         wasPlaying &&
         Boolean(outgoingTrack && outgoingTrack.id !== targetTrack.id) &&

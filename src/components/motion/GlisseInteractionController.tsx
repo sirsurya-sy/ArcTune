@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useOptionalTheme } from '@/context/ThemeContext';
 import {
   computePressStretch,
   createSpring,
@@ -25,8 +26,11 @@ const TOUCH_PRESS: PressFeel = { grow: 6, press: [480, 27], release: [250, 15.5]
  * Delegates efficiently via document listeners so controls feel fluid without per-button React hooks.
  */
 export function GlisseInteractionController() {
+  const theme = useOptionalTheme();
+  const glassMotionEnabled = theme?.settings.glassMotionEnabled ?? true;
+
   useEffect(() => {
-    if (typeof window === 'undefined' || prefersReducedMotion()) return;
+    if (typeof window === 'undefined' || !glassMotionEnabled || prefersReducedMotion()) return;
 
     const supportsFineHover =
       typeof window.matchMedia === 'function' &&
@@ -254,7 +258,7 @@ export function GlisseInteractionController() {
       }
       clearActiveSheen();
     };
-  }, []);
+  }, [glassMotionEnabled]);
 
   return null;
 }

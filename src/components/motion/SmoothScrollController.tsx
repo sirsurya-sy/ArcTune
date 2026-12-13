@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import { usePathname } from 'next/navigation';
+import { useOptionalTheme } from '@/context/ThemeContext';
 import {
   applyBoundaryDeceleration,
   classifyWheelInput,
@@ -127,11 +128,14 @@ export function SmoothScrollController({
 }: SmoothScrollControllerProps) {
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
+  const theme = useOptionalTheme();
+  const smoothScrollEnabled = theme?.settings.smoothScrollEnabled ?? true;
 
   const statesRef = useRef<WeakMap<HTMLElement, ContainerScrollState>>(new WeakMap());
   const activeContainersRef = useRef<Set<HTMLElement>>(new Set());
 
   useEffect(() => {
+    if (!smoothScrollEnabled) return;
     const states = statesRef.current;
     const activeContainers = activeContainersRef.current;
     let lastWheelTimestamp = 0;
@@ -336,7 +340,7 @@ export function SmoothScrollController({
       motionQuery?.removeEventListener?.('change', handleMotionChange);
       stopAllAnimations();
     };
-  }, []);
+  }, [smoothScrollEnabled]);
 
   useEffect(() => {
     if (prevPathnameRef.current === pathname) return;
