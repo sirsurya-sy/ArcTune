@@ -1,4 +1,5 @@
 import type { RepeatMode, Track } from '@/types/music';
+import { buildYouTubeThumbnailUrl } from '@/lib/youtube/parsers';
 
 export interface QueueState {
   queue: Track[];
@@ -281,6 +282,45 @@ export function markTrackFailedAndAdvance(
   }
 
   return { state: updated, exhausted: true };
+}
+
+/** Substitute a failed track ID with a playable alternate video ID of the same song. */
+export function replaceTrackVideoWithFallback(
+  state: QueueState,
+  failedVideoId: string,
+  fallbackVideoId: string,
+): QueueState {
+  const failedIds = state.failedIds.includes(failedVideoId)
+    ? state.failedIds
+    : [...state.failedIds, failedVideoId];
+
+  const swapTrack = (item: Track): Track => {
+    if (item.id !== failedVideoId) return item;
+    const remaining = (item.fallbackIds ?? []).filter(
+      (id) => id !== fallbackVideoId && id !== failedVideoId && !failedIds.includes(id),
+    );
+    const updatedThumb = item.thumbnailUrl.includes(`/vi/${failedVideoId}/`)
+      ? buildYouTubeThumbnailUrl(fallbackVideoId)
+      : item.thumbnailUrl;
+    const nextTrack: Track = {
+      ...item,
+      id: fallbackVideoId,
+      thumbnailUrl: updatedThumb,
+    };
+    if (remaining.length > 0) {
+      nextTrack.fallbackIds = remaining;
+    } else {
+      delete nextTrack.fallbackIds;
+    }
+    return nextTrack;
+  };
+
+  return {
+    ...state,
+    queue: state.queue.map(swapTrack),
+    originalQueue: state.originalQueue.map(swapTrack),
+    failedIds,
+  };
 }
 
 /** Replace tracks after the active track with deduplicated recommendations without interrupting playback. */

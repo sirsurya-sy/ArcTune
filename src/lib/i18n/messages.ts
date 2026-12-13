@@ -138,6 +138,9 @@ export interface Messages {
     playNextNotice: (title: string) => string;
     embedBlockedNext: (title: string) => string;
     embedBlockedOnly: (title: string) => string;
+    switchedFallback: (title: string) => string;
+    html5ErrorNext: (title: string) => string;
+    html5ErrorOnly: (title: string) => string;
     playFailedCode: (title: string, code: number) => string;
     youtubeApiFailed: string;
   };
@@ -433,6 +436,11 @@ const EN_MESSAGES: Messages = {
     playNextNotice: (title) => `"${title}" will play next.`,
     embedBlockedNext: (title) => `"${title}" cannot be embedded. Skipping to the next track.`,
     embedBlockedOnly: (title) => `"${title}" cannot be embedded. Open directly on YouTube.`,
+    switchedFallback: (title) => `Stream interrupted — switched to an alternate version of "${title}".`,
+    html5ErrorNext: (title) =>
+      `"${title}" hit an HTML5 player error (code 5). Skipping to the next track.`,
+    html5ErrorOnly: (title) =>
+      `Playback interrupted on "${title}" (code 5). Check any ad-blocker or open on YouTube.`,
     playFailedCode: (title, code) => `Could not play "${title}" (code ${code}).`,
     youtubeApiFailed: 'Could not load the YouTube Player API.',
   },
@@ -748,6 +756,11 @@ const ID_MESSAGES: Messages = {
     playNextNotice: (title) => `"${title}" akan diputar berikutnya.`,
     embedBlockedNext: (title) => `"${title}" tidak mengizinkan pemutaran embed. Melompat ke lagu berikutnya.`,
     embedBlockedOnly: (title) => `"${title}" tidak mengizinkan pemutaran embed. Buka langsung di YouTube.`,
+    switchedFallback: (title) => `Stream terganggu — beralih ke versi alternatif "${title}".`,
+    html5ErrorNext: (title) =>
+      `"${title}" mengalami gangguan pemutar HTML5 (kode 5). Beralih ke lagu berikutnya.`,
+    html5ErrorOnly: (title) =>
+      `Pemutaran "${title}" terhenti (kode 5). Cek ekstensi ad-blocker atau buka langsung di YouTube.`,
     playFailedCode: (title, code) => `Gagal memutar "${title}" (kode ${code}).`,
     youtubeApiFailed: 'Gagal memuat YouTube Player API.',
   },

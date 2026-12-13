@@ -97,5 +97,48 @@ describe('recommendations & accurate search filtering', () => {
     expect(ranked.map((t) => t.id)).not.toContain('spam0000001');
     expect(ranked.filter((t) => t.title.toLowerCase().includes('hannah montana'))).toHaveLength(1);
     expect(ranked[0]?.id).toBe('rexHannah01');
+    expect(ranked[0]?.fallbackIds).toEqual(['rexHannah03']);
+  });
+
+  it('prefers Topic / Official Audio over Official Music Video for standard song queries and stores alternates as fallbacks', () => {
+    const akonMv: Track = {
+      id: 'JWA5hJl4Dv0',
+      title: "Akon - Don't Matter (Official Music Video)",
+      channelTitle: 'AkonVEVO',
+      thumbnailUrl: 'https://i.ytimg.com/vi/JWA5hJl4Dv0/hqdefault.jpg',
+      durationSec: 250,
+    };
+    const akonTopic: Track = {
+      id: 'akonTopic01',
+      title: "Don't Matter",
+      channelTitle: 'Akon - Topic',
+      thumbnailUrl: 'https://i.ytimg.com/vi/akonTopic01/hqdefault.jpg',
+      durationSec: 294,
+    };
+    const akonAudio: Track = {
+      id: 'akonAudio02',
+      title: "Akon - Don't Matter (Official Audio)",
+      channelTitle: 'Akon',
+      thumbnailUrl: 'https://i.ytimg.com/vi/akonAudio02/hqdefault.jpg',
+      durationSec: 294,
+    };
+
+    const standardRanked = filterAndRankSearchTracks(
+      "Akon Don't Matter",
+      [akonMv, akonTopic, akonAudio],
+      10,
+    );
+    expect(standardRanked).toHaveLength(1);
+    expect(standardRanked[0]?.id).not.toBe(akonMv.id);
+    expect(standardRanked[0]?.fallbackIds).toContain(akonMv.id);
+
+    const videoRanked = filterAndRankSearchTracks(
+      "Akon Don't Matter official music video",
+      [akonTopic, akonMv],
+      10,
+    );
+    expect(videoRanked).toHaveLength(1);
+    expect(videoRanked[0]?.id).toBe(akonMv.id);
+    expect(videoRanked[0]?.fallbackIds).toEqual(['akonTopic01']);
   });
 });

@@ -8,6 +8,7 @@ export interface Track {
   thumbnailUrl: string;
   durationSec: number;
   category?: string;
+  fallbackIds?: string[];
 }
 
 export interface Playlist {

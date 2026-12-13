@@ -195,4 +195,127 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     expect(toastNotice).toHaveTextContent(/cannot be embedded/i);
     expect(toastNotice.parentElement?.className).toContain('justify-center');
   });
+
+  it('auto-recovers mid-playback HTML5 error code 5 at elapsed seconds and switches to alternate upload if retries fail', async () => {
+    const AKON_MV: Track = {
+      id: 'JWA5hJl4Dv0',
+      title: "Akon - Don't Matter (Official Music Video)",
+      channelTitle: 'AkonVEVO',
+      thumbnailUrl: 'https://i.ytimg.com/vi/JWA5hJl4Dv0/hqdefault.jpg',
+      durationSec: 250,
+      fallbackIds: ['akonTopic01'],
+    };
+    const NEXT_TRACK = SAMPLE_TRACKS[1];
+
+    let elapsedSec = 48;
+    let constructCount = 0;
+    const loadVideoByIdMock = vi.fn();
+    const seekToMock = vi.fn();
+    const destroyMock = vi.fn();
+    mockPlayerInstance = {
+      ...mockPlayerInstance,
+      loadVideoById: loadVideoByIdMock,
+      seekTo: seekToMock,
+      destroy: destroyMock,
+      getCurrentTime: () => elapsedSec,
+      getDuration: () => 250,
+    };
+
+    window.YT = {
+      Player: function MockRecoveryPlayer(
+        _el: HTMLElement,
+        opts: { events?: typeof capturedEvents },
+      ) {
+        constructCount += 1;
+        capturedEvents = opts.events ?? {};
+        queueMicrotask(() => capturedEvents.onReady?.({ target: mockPlayerInstance }));
+        return mockPlayerInstance;
+      } as unknown as NonNullable<typeof window.YT>['Player'],
+      PlayerState: {
+        UNSTARTED: -1,
+        ENDED: 0,
+        PLAYING: 1,
+        PAUSED: 2,
+        BUFFERING: 3,
+        CUED: 5,
+      },
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 404 }));
+
+    function RecoveryHarness() {
+      const { playTrack, currentTrack } = usePlayer();
+      return (
+        <div>
+          <button
+            type="button"
+            onClick={() => playTrack(AKON_MV, [AKON_MV, NEXT_TRACK])}
+          >
+            Putar Akon
+          </button>
+          <span data-testid="recovery-active-id">{currentTrack?.id ?? 'none'}</span>
+          <NowPlayingWorkspace />
+          <PlayerBar onOpenSheet={() => {}} isSheetOpen={false} />
+        </div>
+      );
+    }
+
+    render(
+      <ThemeProvider>
+        <PlayerProvider>
+          <RecoveryHarness />
+        </PlayerProvider>
+      </ThemeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Putar Akon' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('recovery-active-id')).toHaveTextContent(AKON_MV.id);
+    });
+
+    // Advance into mid-playback (48s) so polling updates currentTimeRef
+    act(() => {
+      capturedEvents.onStateChange?.({ data: 1, target: mockPlayerInstance });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 560));
+    });
+
+    // 1st error code 5 -> soft retry at 48s without kicking user off the song
+    act(() => {
+      capturedEvents.onError?.({ data: 5, target: mockPlayerInstance });
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(loadVideoByIdMock).toHaveBeenCalledWith(AKON_MV.id, 48);
+      },
+      { timeout: 1500 },
+    );
+    expect(screen.getByTestId('recovery-active-id')).toHaveTextContent(AKON_MV.id);
+
+    // Suppose player resets internal clock to 0 right before 2nd error code 5 -> hard remount still preserves 48s!
+    elapsedSec = 0;
+    act(() => {
+      capturedEvents.onError?.({ data: 5, target: mockPlayerInstance });
+    });
+    await waitFor(
+      () => {
+        expect(destroyMock).toHaveBeenCalled();
+        expect(constructCount).toBe(2);
+        expect(seekToMock).toHaveBeenCalledWith(48, true);
+      },
+      { timeout: 1500 },
+    );
+
+    // 3rd error code 5 -> switches seamlessly to alternate upload of same song at 48s!
+    act(() => {
+      capturedEvents.onError?.({ data: 5, target: mockPlayerInstance });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('recovery-active-id')).toHaveTextContent('akonTopic01');
+      expect(loadVideoByIdMock).toHaveBeenCalledWith('akonTopic01', 48);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(/alternate version/i);
+  });
 });

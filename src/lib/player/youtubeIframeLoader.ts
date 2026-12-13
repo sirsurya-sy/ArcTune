@@ -1,5 +1,5 @@
 export interface YTPlayer {
-  loadVideoById: (videoId: string) => void;
+  loadVideoById: (videoId: string, startSeconds?: number) => void;
   cueVideoById: (videoId: string) => void;
   playVideo: () => void;
   pauseVideo: () => void;

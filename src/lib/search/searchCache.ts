@@ -1,5 +1,9 @@
 import type { Track } from '@/types/music';
-import { normalizeSearchQuery } from '@/lib/youtube/parsers';
+import {
+  isValidYouTubeVideoId,
+  normalizeSearchQuery,
+  sanitizeFallbackVideoIds,
+} from '@/lib/youtube/parsers';
 
 export const SEARCH_CACHE_STORAGE_KEY = 'arctune:v1:search-cache';
 export const CLIENT_SEARCH_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -16,8 +20,7 @@ function isValidCachedTrack(value: unknown): value is Track {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Record<string, unknown>;
   return (
-    typeof candidate.id === 'string' &&
-    /^[a-zA-Z0-9_-]{11}$/.test(candidate.id) &&
+    isValidYouTubeVideoId(candidate.id) &&
     typeof candidate.title === 'string' &&
     candidate.title.trim().length > 0 &&
     typeof candidate.channelTitle === 'string' &&
@@ -26,6 +29,17 @@ function isValidCachedTrack(value: unknown): value is Track {
     Number.isFinite(candidate.durationSec) &&
     candidate.durationSec >= 0
   );
+}
+
+function sanitizeCachedTrack(track: Track): Track {
+  const clean: Track = { ...track };
+  const fallbackIds = sanitizeFallbackVideoIds(clean.fallbackIds, clean.id);
+  if (fallbackIds) {
+    clean.fallbackIds = fallbackIds;
+  } else {
+    delete clean.fallbackIds;
+  }
+  return clean;
 }
 
 function readSearchCacheMap(): StoredSearchMap {
@@ -45,7 +59,7 @@ function readSearchCacheMap(): StoredSearchMap {
         continue;
       }
       if (!Array.isArray(candidate.tracks)) continue;
-      const tracks = candidate.tracks.filter(isValidCachedTrack);
+      const tracks = candidate.tracks.filter(isValidCachedTrack).map(sanitizeCachedTrack);
       if (tracks.length > 0) {
         cleaned[key] = { tracks, savedAt: candidate.savedAt };
       }
@@ -78,7 +92,7 @@ export function saveCachedSearchTracks(rawQuery: string, tracks: readonly Track[
   const key = normalizeSearchQuery(rawQuery);
   if (key.length < 2 || tracks.length === 0) return;
 
-  const validTracks = tracks.filter(isValidCachedTrack);
+  const validTracks = tracks.filter(isValidCachedTrack).map(sanitizeCachedTrack);
   if (validTracks.length === 0) return;
 
   const map = readSearchCacheMap();

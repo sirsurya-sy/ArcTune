@@ -96,6 +96,29 @@ export function formatPlayerClock(seconds: number): string {
   return formatDuration(seconds);
 }
 
+/** Validate that a value is a 11-character YouTube video ID. */
+export function isValidYouTubeVideoId(value: unknown): value is string {
+  return typeof value === 'string' && VIDEO_ID_REGEX.test(value);
+}
+
+/** Deduplicate and validate up to `limit` alternate YouTube video IDs excluding the primary ID. */
+export function sanitizeFallbackVideoIds(
+  raw: unknown,
+  primaryId: string,
+  limit = 3,
+): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const seen = new Set<string>([primaryId]);
+  const clean: string[] = [];
+  for (const item of raw) {
+    if (!isValidYouTubeVideoId(item) || seen.has(item)) continue;
+    seen.add(item);
+    clean.push(item);
+    if (clean.length >= limit) break;
+  }
+  return clean.length > 0 ? clean : undefined;
+}
+
 /** Normalize user search text so equivalent queries share server cache entries. */
 export function normalizeSearchQuery(query: string): string {
   return query.trim().toLowerCase().replace(/\s+/g, ' ');

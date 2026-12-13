@@ -1,4 +1,5 @@
 import type { Playlist, Track } from '@/types/music';
+import { isValidYouTubeVideoId, sanitizeFallbackVideoIds } from '@/lib/youtube/parsers';
 
 export const LIBRARY_STORAGE_KEY = 'arctune:v1:library';
 const MAX_RECENTLY_PLAYED = 50;
@@ -27,8 +28,7 @@ function isValidTrack(value: unknown): value is Track {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Record<string, unknown>;
   return (
-    typeof candidate.id === 'string' &&
-    /^[a-zA-Z0-9_-]{11}$/.test(candidate.id) &&
+    isValidYouTubeVideoId(candidate.id) &&
     typeof candidate.title === 'string' &&
     candidate.title.trim().length > 0 &&
     typeof candidate.channelTitle === 'string' &&
@@ -41,6 +41,7 @@ function isValidTrack(value: unknown): value is Track {
 
 function sanitizeTrack(value: unknown): Track | null {
   if (!isValidTrack(value)) return null;
+  const fallbackIds = sanitizeFallbackVideoIds(value.fallbackIds, value.id);
   return {
     id: value.id,
     title: value.title.trim(),
@@ -48,6 +49,7 @@ function sanitizeTrack(value: unknown): Track | null {
     thumbnailUrl: value.thumbnailUrl,
     durationSec: value.durationSec,
     ...(typeof value.category === 'string' ? { category: value.category } : {}),
+    ...(fallbackIds ? { fallbackIds } : {}),
   };
 }
 

@@ -1,4 +1,5 @@
 import type { Track } from '@/types/music';
+import { sanitizeFallbackVideoIds } from '@/lib/youtube/parsers';
 
 export type MoodGenre =
   | 'Electronic'
@@ -96,8 +97,12 @@ export function isSameUnderlyingSong(a: Track, b: Track): boolean {
 
 const SPAM_NON_MUSIC_RE = /\b(?:unboxing|tutorial|walkthrough|gameplay|reaction|review|podcast|interview|trailer|minecraft|roblox|asmr|mukbang|#shorts)\b/i;
 const ALT_VERSION_PENALTY_RE = /\b(?:lyrics?|karoke|karaoke|slowed|reverb|sped\s*up|nightcore|8d\s+audio|cover\s+by|piano\s+cover|guitar\s+cover|instrumental\s+cover)\b/i;
+const VIDEO_INTENT_RE = /\b(?:video|mv|music\s+video|clip|live)\b/i;
+const TOPIC_OR_AUDIO_RE = /- Topic$/i;
+const OFFICIAL_AUDIO_RE = /\b(?:official\s+audio|audio\s+only)\b/i;
+const OFFICIAL_VIDEO_RE = /\bofficial\s*(?:music\s*)?video\b/i;
 
-/** Score, filter non-music clutter, and deduplicate YouTube search tracks so instant search is accurate. */
+/** Score, filter non-music clutter, deduplicate same-song results, and retain alternate playable IDs as fallbacks. */
 export function filterAndRankSearchTracks(
   rawQuery: string,
   candidates: readonly Track[],
@@ -109,6 +114,7 @@ export function filterAndRankSearchTracks(
 
   const allowNonMusicTerm = SPAM_NON_MUSIC_RE.test(normalizedQuery);
   const allowAltVersion = ALT_VERSION_PENALTY_RE.test(normalizedQuery);
+  const prefersVideoUpload = VIDEO_INTENT_RE.test(normalizedQuery);
 
   const scored: Array<{ track: Track; score: number }> = [];
 
@@ -142,8 +148,10 @@ export function filterAndRankSearchTracks(
     if (titleNorm.startsWith(queryTerms[0] ?? '')) {
       score += 10;
     }
-    if (/official\s*(?:music\s*)?(?:video|audio)/i.test(track.title) || /- Topic$/i.test(track.channelTitle)) {
-      score += 10;
+    if (TOPIC_OR_AUDIO_RE.test(track.channelTitle) || OFFICIAL_AUDIO_RE.test(track.title)) {
+      score += prefersVideoUpload ? 10 : 18;
+    } else if (OFFICIAL_VIDEO_RE.test(track.title)) {
+      score += prefersVideoUpload ? 18 : 8;
     }
     if (!allowAltVersion && ALT_VERSION_PENALTY_RE.test(track.title)) {
       score -= 18;
@@ -156,10 +164,19 @@ export function filterAndRankSearchTracks(
 
   const picked: Track[] = [];
   for (const item of scored) {
-    if (picked.some((existing) => isSameUnderlyingSong(existing, item.track))) {
+    const duplicate = picked.find((existing) => isSameUnderlyingSong(existing, item.track));
+    if (duplicate) {
+      const merged = sanitizeFallbackVideoIds(
+        [...(duplicate.fallbackIds ?? []), item.track.id, ...(item.track.fallbackIds ?? [])],
+        duplicate.id,
+      );
+      if (merged) duplicate.fallbackIds = merged;
       continue;
     }
-    picked.push(item.track);
+    const existingFallbacks = sanitizeFallbackVideoIds(item.track.fallbackIds, item.track.id);
+    picked.push(
+      existingFallbacks ? { ...item.track, fallbackIds: existingFallbacks } : { ...item.track },
+    );
     if (picked.length >= limit) break;
   }
 

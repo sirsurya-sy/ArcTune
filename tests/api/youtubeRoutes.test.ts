@@ -246,4 +246,77 @@ describe('YouTube Gateway API Routes', () => {
     expect(body.data.quotaLimited).toBe(true);
     expect(body.data.tracks.length).toBeGreaterThan(0);
   });
+
+  it('requests videoEmbeddable=true, excludes non-embeddable videos from /search, and rejects non-embeddable URLs on /resolve', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              { id: { videoId: 'blockedVid1' }, snippet: { title: "Akon - Don't Matter (MV)", channelTitle: 'AkonVEVO' } },
+              { id: { videoId: 'playableTp1' }, snippet: { title: "Don't Matter", channelTitle: 'Akon - Topic' } },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'blockedVid1',
+                snippet: { title: "Akon - Don't Matter (MV)", channelTitle: 'AkonVEVO' },
+                contentDetails: { duration: 'PT4M10S' },
+                status: { embeddable: false, privacyStatus: 'public' },
+              },
+              {
+                id: 'playableTp1',
+                snippet: { title: "Don't Matter", channelTitle: 'Akon - Topic' },
+                contentDetails: { duration: 'PT4M54S' },
+                status: { embeddable: true, privacyStatus: 'public' },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const searchRes = await getSearch(
+      new NextRequest('http://localhost/api/youtube/search?q=Akon%20Dont%20Matter'),
+    );
+    const searchBody = (await searchRes.json()) as {
+      ok: boolean;
+      data: { tracks: Array<{ id: string }> };
+    };
+    expect(searchRes.status).toBe(200);
+    expect(fetchSpy.mock.calls[0]?.[0]).toContain('videoEmbeddable=true');
+    expect(fetchSpy.mock.calls[1]?.[0]).toContain('part=snippet%2CcontentDetails%2Cstatus');
+    expect(searchBody.data.tracks.map((t) => t.id)).toEqual(['playableTp1']);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          items: [
+            {
+              id: 'blockedUrl1',
+              snippet: { title: 'Blocked Video', channelTitle: 'Label' },
+              contentDetails: { duration: 'PT3M10S' },
+              status: { embeddable: false, privacyStatus: 'public' },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    const resolveRes = await getResolve(
+      new NextRequest('http://localhost/api/youtube/resolve?url=https%3A%2F%2Fyoutu.be%2FblockedUrl1'),
+    );
+    const resolveBody = (await resolveRes.json()) as { ok: boolean; error: { code: string } };
+    expect(resolveRes.status).toBe(422);
+    expect(resolveBody.ok).toBe(false);
+    expect(resolveBody.error.code).toBe('VIDEO_NOT_EMBEDDABLE');
+  });
 });

@@ -110,6 +110,22 @@ interface RawYouTubeVideoItem {
   contentDetails?: {
     duration?: string;
   };
+  status?: {
+    embeddable?: boolean;
+    privacyStatus?: string;
+  };
+}
+
+function isPlayableEmbeddableItem(item: RawYouTubeVideoItem): boolean {
+  if (item.status?.embeddable === false) return false;
+  if (
+    item.status?.privacyStatus &&
+    item.status.privacyStatus !== 'public' &&
+    item.status.privacyStatus !== 'unlisted'
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function extractItemVideoId(item: RawYouTubeVideoItem): string | null {
@@ -168,18 +184,30 @@ async function fetchJsonSafe<T>(url: string): Promise<{ status: number; data: T 
   }
 }
 
-async function enrichVideoDurations(videoIds: string[], apiKey: string): Promise<Track[]> {
-  if (videoIds.length === 0) return [];
+async function enrichVideoDurations(
+  videoIds: string[],
+  apiKey: string,
+): Promise<{ apiResponded: boolean; hadUnembeddable: boolean; tracks: Track[] }> {
+  if (videoIds.length === 0) {
+    return { apiResponded: false, hadUnembeddable: false, tracks: [] };
+  }
   const params = new URLSearchParams({
-    part: 'snippet,contentDetails',
+    part: 'snippet,contentDetails,status',
     id: videoIds.slice(0, 50).join(','),
     key: apiKey,
   });
   const res = await fetchJsonSafe<{ items?: RawYouTubeVideoItem[] }>(
     `${YOUTUBE_API_BASE}/videos?${params.toString()}`,
   );
-  if (!res.data?.items) return [];
-  return res.data.items.map(mapRawVideoToTrack).filter((t): t is Track => t !== null);
+  if (!res.data?.items) {
+    return { apiResponded: false, hadUnembeddable: false, tracks: [] };
+  }
+  const embeddableItems = res.data.items.filter(isPlayableEmbeddableItem);
+  return {
+    apiResponded: true,
+    hadUnembeddable: embeddableItems.length < res.data.items.length,
+    tracks: embeddableItems.map(mapRawVideoToTrack).filter((t): t is Track => t !== null),
+  };
 }
 
 async function resolveVideoViaOEmbed(videoId: string): Promise<Track | null> {
@@ -232,7 +260,7 @@ export async function getDiscoverTracks(region: RegionCode = 'US'): Promise<{
   }
 
   const params = new URLSearchParams({
-    part: 'snippet,contentDetails',
+    part: 'snippet,contentDetails,status',
     chart: 'mostPopular',
     videoCategoryId: '10',
     regionCode: region,
@@ -258,7 +286,10 @@ export async function getDiscoverTracks(region: RegionCode = 'US'): Promise<{
     };
   }
 
-  const tracks = res.data.items.map(mapRawVideoToTrack).filter((t): t is Track => t !== null);
+  const tracks = res.data.items
+    .filter(isPlayableEmbeddableItem)
+    .map(mapRawVideoToTrack)
+    .filter((t): t is Track => t !== null);
   const payload: DiscoverPayload = {
     region,
     tracks: tracks.length > 0 ? tracks : [...CURATED_GLOBAL_TRACKS],
@@ -351,7 +382,7 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
     const fallbackTracks = plRes.data.items
       .map(mapRawVideoToTrack)
       .filter((t): t is Track => t !== null);
-    const tracks = enriched.length > 0 ? enriched : fallbackTracks;
+    const tracks = enriched.apiResponded ? enriched.tracks : fallbackTracks;
 
     const payload: SearchPayload = {
       query: rawUrl,
@@ -365,16 +396,24 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
 
   if (videoId) {
     if (apiKey) {
-      const tracks = await enrichVideoDurations([videoId], apiKey);
-      if (tracks.length > 0) {
+      const enriched = await enrichVideoDurations([videoId], apiKey);
+      if (enriched.tracks.length > 0) {
         const payload: SearchPayload = {
           query: rawUrl,
-          tracks,
+          tracks: enriched.tracks,
           apiKeyConfigured: true,
           mode: 'url-video',
         };
         setCachedValue(cacheKey, payload, RESOLVE_CACHE_TTL_MS);
         return { ok: true, data: payload, cached: false, source: 'youtube-api' };
+      }
+      if (enriched.apiResponded && enriched.hadUnembeddable) {
+        return {
+          ok: false,
+          status: 422,
+          code: 'VIDEO_NOT_EMBEDDABLE',
+          message: 'Pemilik video menonaktifkan pemutaran embed. Buka video langsung di YouTube.',
+        };
       }
     }
 
@@ -467,6 +506,7 @@ export async function searchYouTubeTracks(
     part: 'snippet',
     type: 'video',
     videoCategoryId: '10',
+    videoEmbeddable: 'true',
     maxResults: '16',
     q: normalized,
     key: apiKey,
@@ -519,7 +559,7 @@ export async function searchYouTubeTracks(
     .map(mapRawVideoToTrack)
     .filter((t): t is Track => t !== null);
 
-  const rawTracks = enriched.length > 0 ? enriched : fallbackMapped;
+  const rawTracks = enriched.apiResponded ? enriched.tracks : fallbackMapped;
   const rankedTracks = filterAndRankSearchTracks(trimmed, rawTracks, 16);
   const dedupedFallback = rawTracks.filter(
     (item, idx, arr) => !arr.slice(0, idx).some((prev) => isSameUnderlyingSong(prev, item)),

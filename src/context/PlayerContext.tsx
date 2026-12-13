@@ -24,15 +24,22 @@ import {
   playTrack as playTrackInQueue,
   prevTrack as rewindPrevTrack,
   removeFromQueue as removeQueueItem,
+  replaceTrackVideoWithFallback,
   replaceUpcomingQueue,
   toggleShuffle as toggleQueueShuffle,
   type QueueState,
 } from '@/lib/player/queueReducer';
+import { getAllCachedSearchTracks } from '@/lib/search/searchCache';
+import { isSameUnderlyingSong } from '@/lib/music/recommendations';
 import { loadYouTubeIframeApi, type YTPlayer } from '@/lib/player/youtubeIframeLoader';
 import { useTheme } from '@/context/ThemeContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 
 const VOLUME_STORAGE_KEY = 'arctune:v1:volume';
+const CODE_5_RETRY_LIMIT = 2;
+const CODE_5_RETRY_WINDOW_MS = 20_000;
+const CODE_5_SOFT_RETRY_DELAY_MS = 450;
+const CODE_5_REMOUNT_RETRY_DELAY_MS = 600;
 
 export interface PlayerNotice {
   id: number;
@@ -87,6 +94,27 @@ function loadInitialVolume(): number {
   return 80;
 }
 
+interface RetryState {
+  trackId: string;
+  count: number;
+  lastErrorAt: number;
+  resumeAtSec: number;
+  timerId: number | null;
+}
+
+function createIdleRetryState(trackId = ''): RetryState {
+  return { trackId, count: 0, lastErrorAt: 0, resumeAtSec: 0, timerId: null };
+}
+
+function findFallbackTrackId(state: QueueState, failedTrack: Track): string | undefined {
+  const failedSet = new Set([...state.failedIds, failedTrack.id]);
+  const direct = (failedTrack.fallbackIds ?? []).find((id) => !failedSet.has(id));
+  if (direct) return direct;
+  return getAllCachedSearchTracks().find(
+    (candidate) => !failedSet.has(candidate.id) && isSameUnderlyingSong(candidate, failedTrack),
+  )?.id;
+}
+
 /** Coordinates official YouTube IFrame playback, queue state, MediaSession controls, and Material You track theming. */
 export function PlayerProvider({
   children,
@@ -110,6 +138,7 @@ export function PlayerProvider({
   const [isMuted, setIsMuted] = useState(false);
   const [notice, setNotice] = useState<PlayerNotice | null>(null);
   const [playerHost, setPlayerHost] = useState<HTMLElement | null>(null);
+  const [remountNonce, setRemountNonce] = useState(0);
 
   const ytPlayerRef = useRef<YTPlayer | null>(null);
   const mountedHostRef = useRef<HTMLElement | null>(null);
@@ -117,9 +146,11 @@ export function PlayerProvider({
   const isPlayerReadyRef = useRef(false);
   const loadedVideoIdRef = useRef<string | null>(null);
   const resumeSeekRef = useRef<number>(0);
+  const pendingSeekSecRef = useRef<number>(0);
   const desiredPlayingRef = useRef<boolean>(false);
   const lastToggleIntentRef = useRef<{ playing: boolean; at: number } | null>(null);
   const lastCompletedKeyRef = useRef<string | null>(null);
+  const retryStateRef = useRef<RetryState>(createIdleRetryState());
   const queueStateRef = useRef(queueState);
   const onTrackStartedRef = useRef(onTrackStarted);
   const currentTimeRef = useRef(currentTimeSec);
@@ -162,6 +193,13 @@ export function PlayerProvider({
 
   const attachPlayerHost = useCallback((element: HTMLElement | null) => {
     setPlayerHost(element);
+  }, []);
+
+  const clearPendingRetry = useCallback(() => {
+    if (retryStateRef.current.timerId !== null) {
+      window.clearTimeout(retryStateRef.current.timerId);
+      retryStateRef.current.timerId = null;
+    }
   }, []);
 
   const handleTrackCompleted = useCallback((playerTarget: YTPlayer | null) => {
@@ -308,6 +346,14 @@ export function PlayerProvider({
                 desiredPlayingRef.current = true;
                 setIsPlaying(true);
                 setIsBuffering(false);
+                if (pendingSeekSecRef.current > 1) {
+                  const targetSeek = pendingSeekSecRef.current;
+                  pendingSeekSecRef.current = 0;
+                  const currentSec = event.target?.getCurrentTime?.() ?? 0;
+                  if (Math.abs(currentSec - targetSeek) > 3) {
+                    event.target?.seekTo?.(targetSeek, true);
+                  }
+                }
                 const active = getCurrentTrack(queueStateRef.current);
                 if (active) onTrackStartedRef.current?.(active);
                 const realDuration = Math.floor(event.target?.getDuration?.() ?? 0);
@@ -330,14 +376,111 @@ export function PlayerProvider({
             },
             onError: (event) => {
               if (playerTokenRef.current !== instanceToken) return;
+              const failedTrack = getCurrentTrack(queueStateRef.current);
+              if (!failedTrack) {
+                setIsPlaying(false);
+                setIsBuffering(false);
+                return;
+              }
+
+              const errorCode = event.data;
+              const playerText = tRef.current.player;
+              const now = Date.now();
+              const inSameBurst =
+                retryStateRef.current.trackId === failedTrack.id &&
+                now - retryStateRef.current.lastErrorAt < CODE_5_RETRY_WINDOW_MS;
+              const resumeAt =
+                errorCode === 5
+                  ? Math.max(
+                      inSameBurst ? retryStateRef.current.resumeAtSec : 0,
+                      Math.floor(currentTimeRef.current),
+                    )
+                  : 0;
+
+              // Transient HTML5/MSE errors (code 5) often happen mid-stream; retry cleanly at current timestamp first.
+              if (errorCode === 5) {
+                const nextAttempt = inSameBurst ? retryStateRef.current.count + 1 : 1;
+
+                if (nextAttempt <= CODE_5_RETRY_LIMIT) {
+                  clearPendingRetry();
+                  desiredPlayingRef.current = true;
+                  setIsBuffering(true);
+                  retryStateRef.current = {
+                    trackId: failedTrack.id,
+                    count: nextAttempt,
+                    lastErrorAt: now,
+                    resumeAtSec: resumeAt,
+                    timerId: null,
+                  };
+
+                  const delayMs =
+                    nextAttempt === 1
+                      ? CODE_5_SOFT_RETRY_DELAY_MS
+                      : CODE_5_REMOUNT_RETRY_DELAY_MS;
+
+                  retryStateRef.current.timerId = window.setTimeout(() => {
+                    retryStateRef.current.timerId = null;
+                    if (playerTokenRef.current !== instanceToken || !desiredPlayingRef.current) {
+                      return;
+                    }
+                    const activeNow = getCurrentTrack(queueStateRef.current);
+                    if (!activeNow || activeNow.id !== failedTrack.id) return;
+
+                    if (nextAttempt === 1 && ytPlayerRef.current && isPlayerReadyRef.current) {
+                      pendingSeekSecRef.current = resumeAt > 1 ? resumeAt : 0;
+                      setIsPlaying(true);
+                      ytPlayerRef.current.loadVideoById(
+                        failedTrack.id,
+                        resumeAt > 1 ? resumeAt : undefined,
+                      );
+                      return;
+                    }
+
+                    // Attempt 2: destroy wedged YT.Player iframe and remount fresh at resumeAt.
+                    resumeSeekRef.current = resumeAt > 1 ? resumeAt : 0;
+                    pendingSeekSecRef.current = 0;
+                    playerTokenRef.current += 1;
+                    try {
+                      ytPlayerRef.current?.destroy();
+                    } catch {
+                      // Ignore teardown errors during recovery remount.
+                    }
+                    mountedHostRef.current?.replaceChildren();
+                    ytPlayerRef.current = null;
+                    mountedHostRef.current = null;
+                    isPlayerReadyRef.current = false;
+                    loadedVideoIdRef.current = null;
+                    setIsPlaying(true);
+                    setRemountNonce((n) => n + 1);
+                  }, delayMs);
+                  return;
+                }
+              }
+
+              clearPendingRetry();
+              retryStateRef.current = createIdleRetryState();
+
+              // Before skipping to another artist/song, try another playable upload of the same song.
+              const fallbackId = findFallbackTrackId(queueStateRef.current, failedTrack);
+
+              if (fallbackId) {
+                resumeSeekRef.current = resumeAt > 1 ? resumeAt : 0;
+                pendingSeekSecRef.current = 0;
+                desiredPlayingRef.current = true;
+                setIsPlaying(true);
+                setIsBuffering(true);
+                pushNotice('info', playerText.switchedFallback(failedTrack.title));
+                setQueueState((prev) =>
+                  replaceTrackVideoWithFallback(prev, failedTrack.id, fallbackId),
+                );
+                return;
+              }
+
               setIsPlaying(false);
               setIsBuffering(false);
-              const failedTrack = getCurrentTrack(queueStateRef.current);
-              if (!failedTrack) return;
-
-              const isEmbedBlocked = event.data === 101 || event.data === 150 || event.data === 100;
+              const isEmbedBlocked = errorCode === 101 || errorCode === 150 || errorCode === 100;
               const result = markTrackFailedAndAdvance(queueStateRef.current, failedTrack.id);
-              const playerText = tRef.current.player;
+              const watchUrl = `https://www.youtube.com/watch?v=${failedTrack.id}`;
 
               if (isEmbedBlocked) {
                 pushNotice(
@@ -345,13 +488,27 @@ export function PlayerProvider({
                   result.exhausted
                     ? playerText.embedBlockedOnly(failedTrack.title)
                     : playerText.embedBlockedNext(failedTrack.title),
-                  `https://www.youtube.com/watch?v=${failedTrack.id}`,
+                  watchUrl,
+                );
+              } else if (errorCode === 5) {
+                pushNotice(
+                  'warning',
+                  result.exhausted
+                    ? playerText.html5ErrorOnly(failedTrack.title)
+                    : playerText.html5ErrorNext(failedTrack.title),
+                  watchUrl,
                 );
               } else {
-                pushNotice('warning', playerText.playFailedCode(failedTrack.title, event.data));
+                pushNotice(
+                  'warning',
+                  playerText.playFailedCode(failedTrack.title, errorCode),
+                  watchUrl,
+                );
               }
 
               if (!result.exhausted) {
+                resumeSeekRef.current = 0;
+                pendingSeekSecRef.current = 0;
                 desiredPlayingRef.current = true;
                 setQueueState(result.state);
               }
@@ -372,20 +529,23 @@ export function PlayerProvider({
     if (!ytPlayerRef.current) {
       void mountPlayer();
     } else if (isPlayerReadyRef.current && loadedVideoIdRef.current !== activeTrackId) {
+      const seekStart = resumeSeekRef.current > 1 ? Math.floor(resumeSeekRef.current) : 0;
       resumeSeekRef.current = 0;
+      pendingSeekSecRef.current = seekStart;
       lastCompletedKeyRef.current = null;
       loadedVideoIdRef.current = activeTrackId;
-      ytPlayerRef.current.loadVideoById(activeTrackId);
+      ytPlayerRef.current.loadVideoById(activeTrackId, seekStart > 0 ? seekStart : undefined);
     }
 
     return () => {
       effectCancelled = true;
     };
-  }, [playerHost, activeTrackId, pushNotice, handleTrackCompleted]);
+  }, [playerHost, activeTrackId, remountNonce, pushNotice, handleTrackCompleted, clearPendingRetry]);
 
   // Cleanup player instance when provider unmounts.
   useEffect(() => {
     return () => {
+      clearPendingRetry();
       playerTokenRef.current += 1;
       try {
         ytPlayerRef.current?.destroy();
@@ -397,7 +557,7 @@ export function PlayerProvider({
       isPlayerReadyRef.current = false;
       loadedVideoIdRef.current = null;
     };
-  }, []);
+  }, [clearPendingRetry]);
 
   // Poll playback progress and fallback end-of-track completion while playing.
   useEffect(() => {
@@ -416,7 +576,11 @@ export function PlayerProvider({
         }
         const elapsed = player.getCurrentTime();
         const total = player.getDuration();
-        if (Number.isFinite(elapsed)) setCurrentTimeSec(elapsed);
+        const awaitingRecoverySeek =
+          retryStateRef.current.timerId !== null || pendingSeekSecRef.current > 1;
+        if (Number.isFinite(elapsed) && (!awaitingRecoverySeek || elapsed > 1)) {
+          setCurrentTimeSec(elapsed);
+        }
         if (Number.isFinite(total) && total > 0) {
           setMeasuredDurationSec(Math.floor(total));
           if (ytState !== 1 && ytState !== 3 && total > 3 && elapsed >= total - 0.35) {
@@ -456,50 +620,67 @@ export function PlayerProvider({
     };
   }, [activeTrackId, applyTrackSeed]);
 
-  const playTrack = useCallback((track: Track, contextList?: readonly Track[]) => {
-    lastCompletedKeyRef.current = null;
-    setCurrentTimeSec(0);
-    setMeasuredDurationSec(track.durationSec);
-    setIsBuffering(!isPlayerReadyRef.current);
-    desiredPlayingRef.current = true;
-    lastToggleIntentRef.current = { playing: true, at: Date.now() };
-    setIsPlaying(true);
-    onTrackStartedRef.current?.(track);
-    setQueueState((prev) => playTrackInQueue(prev, track, contextList));
-    if (ytPlayerRef.current && isPlayerReadyRef.current && loadedVideoIdRef.current === track.id) {
-      setIsBuffering(false);
-      ytPlayerRef.current.seekTo(0, true);
-      ytPlayerRef.current.playVideo();
-    }
-  }, []);
+  const playTrack = useCallback(
+    (track: Track, contextList?: readonly Track[]) => {
+      clearPendingRetry();
+      retryStateRef.current = createIdleRetryState(track.id);
+      resumeSeekRef.current = 0;
+      pendingSeekSecRef.current = 0;
+      lastCompletedKeyRef.current = null;
+      setCurrentTimeSec(0);
+      setMeasuredDurationSec(track.durationSec);
+      setIsBuffering(!isPlayerReadyRef.current);
+      desiredPlayingRef.current = true;
+      lastToggleIntentRef.current = { playing: true, at: Date.now() };
+      setIsPlaying(true);
+      onTrackStartedRef.current?.(track);
+      setQueueState((prev) => playTrackInQueue(prev, track, contextList));
+      if (ytPlayerRef.current && isPlayerReadyRef.current && loadedVideoIdRef.current === track.id) {
+        setIsBuffering(false);
+        ytPlayerRef.current.seekTo(0, true);
+        ytPlayerRef.current.playVideo();
+      }
+    },
+    [clearPendingRetry],
+  );
 
-  const playQueueIndex = useCallback((index: number) => {
-    const targetTrack = queueStateRef.current.queue[index];
-    lastCompletedKeyRef.current = null;
-    setCurrentTimeSec(0);
-    setMeasuredDurationSec(targetTrack?.durationSec ?? 0);
-    setIsBuffering(!isPlayerReadyRef.current);
-    desiredPlayingRef.current = true;
-    lastToggleIntentRef.current = { playing: true, at: Date.now() };
-    setIsPlaying(true);
-    if (targetTrack) {
-      onTrackStartedRef.current?.(targetTrack);
-    }
-    setQueueState((prev) => selectQueueIndex(prev, index));
-    if (
-      targetTrack &&
-      ytPlayerRef.current &&
-      isPlayerReadyRef.current &&
-      loadedVideoIdRef.current === targetTrack.id
-    ) {
-      setIsBuffering(false);
-      ytPlayerRef.current.seekTo(0, true);
-      ytPlayerRef.current.playVideo();
-    }
-  }, []);
+  const playQueueIndex = useCallback(
+    (index: number) => {
+      const targetTrack = queueStateRef.current.queue[index];
+      clearPendingRetry();
+      retryStateRef.current = createIdleRetryState(targetTrack?.id ?? '');
+      resumeSeekRef.current = 0;
+      pendingSeekSecRef.current = 0;
+      lastCompletedKeyRef.current = null;
+      setCurrentTimeSec(0);
+      setMeasuredDurationSec(targetTrack?.durationSec ?? 0);
+      setIsBuffering(!isPlayerReadyRef.current);
+      desiredPlayingRef.current = true;
+      lastToggleIntentRef.current = { playing: true, at: Date.now() };
+      setIsPlaying(true);
+      if (targetTrack) {
+        onTrackStartedRef.current?.(targetTrack);
+      }
+      setQueueState((prev) => selectQueueIndex(prev, index));
+      if (
+        targetTrack &&
+        ytPlayerRef.current &&
+        isPlayerReadyRef.current &&
+        loadedVideoIdRef.current === targetTrack.id
+      ) {
+        setIsBuffering(false);
+        ytPlayerRef.current.seekTo(0, true);
+        ytPlayerRef.current.playVideo();
+      }
+    },
+    [clearPendingRetry],
+  );
 
   const togglePlayPause = useCallback(() => {
     const nextPlaying = !isPlaying;
+    if (!nextPlaying) {
+      clearPendingRetry();
+    }
     desiredPlayingRef.current = nextPlaying;
     lastToggleIntentRef.current = { playing: nextPlaying, at: Date.now() };
     setIsPlaying(nextPlaying);
@@ -512,14 +693,18 @@ export function PlayerProvider({
     } else {
       player.pauseVideo();
     }
-  }, [isPlaying]);
+  }, [isPlaying, clearPendingRetry]);
 
   const next = useCallback(() => {
+    clearPendingRetry();
+    resumeSeekRef.current = 0;
+    pendingSeekSecRef.current = 0;
     const activeState = queueStateRef.current;
     const result = advanceNextTrack(activeState, { manual: true });
     lastCompletedKeyRef.current = null;
     setCurrentTimeSec(0);
     if (result.reachedEnd) {
+      retryStateRef.current = createIdleRetryState();
       desiredPlayingRef.current = false;
       setIsPlaying(false);
       setIsBuffering(false);
@@ -527,6 +712,7 @@ export function PlayerProvider({
     }
 
     const nextItem = getCurrentTrack(result.state);
+    retryStateRef.current = createIdleRetryState(nextItem?.id ?? '');
     setMeasuredDurationSec(nextItem?.durationSec ?? 0);
     desiredPlayingRef.current = true;
     lastToggleIntentRef.current = { playing: true, at: Date.now() };
@@ -546,9 +732,12 @@ export function PlayerProvider({
       ytPlayerRef.current.seekTo(0, true);
       ytPlayerRef.current.playVideo();
     }
-  }, []);
+  }, [clearPendingRetry]);
 
   const prev = useCallback(() => {
+    clearPendingRetry();
+    resumeSeekRef.current = 0;
+    pendingSeekSecRef.current = 0;
     const result = rewindPrevTrack(queueStateRef.current, currentTimeRef.current);
     desiredPlayingRef.current = true;
     lastToggleIntentRef.current = { playing: true, at: Date.now() };
@@ -561,6 +750,7 @@ export function PlayerProvider({
       return;
     }
     const prevItem = getCurrentTrack(result.state);
+    retryStateRef.current = createIdleRetryState(prevItem?.id ?? '');
     lastCompletedKeyRef.current = null;
     setCurrentTimeSec(0);
     setMeasuredDurationSec(prevItem?.durationSec ?? 0);
@@ -569,10 +759,12 @@ export function PlayerProvider({
       onTrackStartedRef.current?.(prevItem);
     }
     setQueueState(result.state);
-  }, []);
+  }, [clearPendingRetry]);
 
   const seekTo = useCallback((seconds: number) => {
     const clamped = Math.max(0, seconds);
+    pendingSeekSecRef.current = 0;
+    retryStateRef.current.resumeAtSec = clamped;
     setCurrentTimeSec(clamped);
     if (ytPlayerRef.current && isPlayerReadyRef.current) {
       ytPlayerRef.current.seekTo(clamped, true);
@@ -638,6 +830,10 @@ export function PlayerProvider({
   }, []);
 
   const clearQueue = useCallback(() => {
+    clearPendingRetry();
+    retryStateRef.current = createIdleRetryState();
+    resumeSeekRef.current = 0;
+    pendingSeekSecRef.current = 0;
     lastCompletedKeyRef.current = null;
     desiredPlayingRef.current = false;
     lastToggleIntentRef.current = { playing: false, at: Date.now() };
@@ -652,7 +848,7 @@ export function PlayerProvider({
       // Ignore stop errors if player not ready.
     }
     setQueueState((prev) => clearAllQueue(prev));
-  }, []);
+  }, [clearPendingRetry]);
 
   // Sync browser MediaSession metadata & OS media keys.
   useEffect(() => {

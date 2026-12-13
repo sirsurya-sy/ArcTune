@@ -12,6 +12,7 @@ import {
   playTrack,
   prevTrack,
   removeFromQueue,
+  replaceTrackVideoWithFallback,
   replaceUpcomingQueue,
   toggleShuffle,
 } from '@/lib/player/queueReducer';
@@ -127,5 +128,23 @@ describe('queueReducer pure state machine', () => {
     expect(getCurrentTrack(updated)?.id).toBe(T1.id);
     expect(updated.currentIndex).toBe(0);
     expect(updated.queue.map((item) => item.id)).toEqual([T1.id, T2.id, T3.id]);
+  });
+
+  it('substitutes a failed video ID with an alternate fallback ID while keeping active queue position', () => {
+    const withFallbacks: Track = {
+      ...T1,
+      fallbackIds: ['altTrack001', 'altTrack002'],
+    };
+    const initial = playTrack(createInitialQueueState(), withFallbacks, [withFallbacks, T2]);
+    const swapped = replaceTrackVideoWithFallback(initial, T1.id, 'altTrack001');
+
+    expect(swapped.currentIndex).toBe(0);
+    expect(swapped.failedIds).toContain(T1.id);
+    expect(getCurrentTrack(swapped)?.id).toBe('altTrack001');
+    expect(getCurrentTrack(swapped)?.thumbnailUrl).toBe(
+      'https://i.ytimg.com/vi/altTrack001/hqdefault.jpg',
+    );
+    expect(getCurrentTrack(swapped)?.fallbackIds).toEqual(['altTrack002']);
+    expect(swapped.queue.map((t) => t.id)).toEqual(['altTrack001', T2.id]);
   });
 });
