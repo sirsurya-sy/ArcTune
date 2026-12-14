@@ -237,15 +237,17 @@ export function generateM3Tokens(
   const onPrimary = pick(() => mdc.onPrimary());
   const primaryContainer = pick(() => mdc.primaryContainer());
   const onPrimaryContainer = pick(() => mdc.onPrimaryContainer());
+  // Anchor lyrics surfaces to primaryHue so they always harmonize with buttons, progress bars, and nav pills.
+  const primaryHue = Hct.fromInt(argbFromHex(primary)).hue;
   const lyricsChroma = hct.chroma >= 8 ? Math.max(16, Math.min(36, hct.chroma * 0.65)) : hct.chroma;
   const lyricsBg = hexFromArgb(
-    Hct.from(hct.hue, lyricsChroma * (isDark ? 0.68 : 0.52), isDark ? 19 : 93).toInt(),
+    Hct.from(primaryHue, lyricsChroma * (isDark ? 0.68 : 0.52), isDark ? 19 : 93).toInt(),
   ).toUpperCase();
   const lyricsFullscreenBg = hexFromArgb(
-    Hct.from(hct.hue, lyricsChroma * (isDark ? 0.56 : 0.36), isDark ? 10 : 97).toInt(),
+    Hct.from(primaryHue, lyricsChroma * (isDark ? 0.56 : 0.36), isDark ? 10 : 97).toInt(),
   ).toUpperCase();
   const lyricsBorder = hexFromArgb(
-    Hct.from(hct.hue, lyricsChroma * (isDark ? 0.65 : 0.48), isDark ? 31 : 82).toInt(),
+    Hct.from(primaryHue, lyricsChroma * (isDark ? 0.65 : 0.48), isDark ? 31 : 82).toInt(),
   ).toUpperCase();
 
   return {

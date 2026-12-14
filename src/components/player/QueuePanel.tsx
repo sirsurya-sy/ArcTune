@@ -34,7 +34,7 @@ export function NextInQueueCard({ onOpenQueue }: { onOpenQueue: () => void }) {
     <section
       aria-label={t.queue.nextInQueueTitle}
       data-testid="next-in-queue-preview"
-      className="rounded-2xl border border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)]/55 p-3.5 space-y-2.5"
+      className="shrink-0 rounded-2xl border border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)]/55 p-3 space-y-2"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-bold tracking-wide text-[var(--md-sys-color-on-surface)]">

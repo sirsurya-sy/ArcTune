@@ -179,24 +179,26 @@ describe('FullscreenLyricsModal, vocal timestamp sync, and unified dynamic palet
       expect(screen.getByTestId('lyrics-preview-card')).toHaveTextContent('Transport motorways and tramlines');
     });
 
-    // Lyrics preview uses the single CSS custom property source of truth from ThemeContext
+    // Lyrics preview uses the single CSS custom property source of truth and expands via flex-1 without pill background
     const previewCard = screen.getByTestId('lyrics-preview-card');
     expect(previewCard.style.backgroundColor).toBe('var(--arc-lyrics-bg)');
-    expect(previewCard.className).toContain('h-[168px]');
+    expect(previewCard.className).toContain('min-h-[168px]');
+    expect(previewCard.className).toContain('flex-1');
 
-    // Open Fullscreen Lyrics and verify it mounts as a full-viewport dialog on document.body
+    // Open Fullscreen Lyrics and verify it mounts as a full-viewport dialog on document.body without sync badge or active line box background
     fireEvent.click(screen.getByTestId('expand-lyrics-button'));
     const fsDialog = screen.getByTestId('fullscreen-lyrics-view');
     expect(fsDialog.parentElement).toBe(document.body);
-    expect(screen.getByTestId('fullscreen-lyrics-sync-badge')).toHaveTextContent('Synced lyrics');
+    expect(screen.queryByTestId('fullscreen-lyrics-sync-badge')).toBeNull();
 
-    // Seek updates active line accurately
+    // Seek updates active line accurately without a background pill box
     fireEvent.click(screen.getByRole('button', { name: 'Seek 14s' }));
     await waitFor(() => {
       const activeLine = within(fsDialog)
         .getAllByRole('button')
         .find((btn) => btn.getAttribute('data-active-lyric') === 'true');
       expect(activeLine).toHaveTextContent('Clinging onto bottles');
+      expect(activeLine?.style.backgroundColor).toBe('transparent');
     });
 
     // Switching to dark mode updates theme tokens immediately without unmounting fullscreen view
@@ -207,11 +209,11 @@ describe('FullscreenLyricsModal, vocal timestamp sync, and unified dynamic palet
       expect(screen.getByTestId('theme-lyrics-bg').textContent).not.toBe(lightBg);
     });
 
-    // Switching tracks updates dynamic accent seed & switches to real word-level sync badge when provided
+    // Switching tracks updates dynamic accent seed & switches to real word-level sync when provided
     fireEvent.click(screen.getByRole('button', { name: 'Play Track Two' }));
     await waitFor(() => {
       expect(screen.getByTestId('theme-seed')).toHaveTextContent('#E040FB');
-      expect(screen.getByTestId('fullscreen-lyrics-sync-badge')).toHaveTextContent('Word-level synced lyrics');
+      expect(within(fsDialog).getByText('We')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Seek 14s' }));

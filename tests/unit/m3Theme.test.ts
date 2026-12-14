@@ -99,5 +99,12 @@ describe('m3Theme engine', () => {
     expect(vars['--arc-lyrics-ink']).toBe(tokens.lyricsInk);
     expect(computeContrastRatio(tokens.lyricsInk, tokens.lyricsBg)).toBeGreaterThanOrEqual(4.5);
     expect(computeContrastRatio(tokens.lyricsInk, tokens.lyricsFullscreenBg)).toBeGreaterThanOrEqual(4.5);
+
+    // Pink cover stays pink on primary & lyrics tokens under vibrant and harmonizes even under expressive
+    const pinkVibrant = generateM3Tokens('#C2185B', 'light', 'vibrant');
+    expect(pinkVibrant.primary).toBe('#BB0055');
+    expect(pinkVibrant.primaryContainer).toBe('#FFD9DF');
+    const pinkExpressive = generateM3Tokens('#C2185B', 'light', 'expressive');
+    expect(pinkExpressive.lyricsBg.slice(1, 3)).not.toBe('FF'); // Anchored to expressive blue primary hue
   });
 });

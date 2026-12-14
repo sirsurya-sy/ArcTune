@@ -1171,8 +1171,8 @@ export function PlayerProvider({
 
     let cancelled = false;
     void fetchTrackSeed(activeTrackId).then((seedHex) => {
-      if (!cancelled && seedHex) {
-        applyTrackSeed(seedHex);
+      if (!cancelled) {
+        applyTrackSeed(seedHex ?? null);
       }
     });
     return () => {

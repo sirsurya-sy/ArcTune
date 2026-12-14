@@ -97,7 +97,7 @@ export function NowPlayingWorkspace({
 
   const isDesktopCollapsed = isDesktopViewport && !isDesktopOpen && !isSheetOpen;
   const desktopRailClasses = isDesktopOpen
-    ? 'xl:w-80 xl:p-5 xl:border-l xl:border-[var(--arc-border-subtle)] xl:[box-shadow:var(--arc-shadow-rail-right)] xl:opacity-100 xl:translate-x-0'
+    ? 'xl:w-80 xl:p-4 xl:border-l xl:border-[var(--arc-border-subtle)] xl:[box-shadow:var(--arc-shadow-rail-right)] xl:opacity-100 xl:translate-x-0'
     : 'xl:w-0 xl:p-0 xl:border-l-0 xl:[box-shadow:none] xl:opacity-0 xl:translate-x-6 xl:pointer-events-none';
 
   const hasPlayerStage = Boolean(currentTrack || isSheetOpen);
@@ -224,16 +224,16 @@ export function NowPlayingWorkspace({
             <div
               className={
                 isSheetOpen
-                  ? 'mt-2.5 flex flex-1 min-h-0 flex-col space-y-2.5'
-                  : 'hidden xl:mt-2.5 xl:flex xl:flex-1 xl:min-h-0 xl:flex-col xl:space-y-2.5'
+                  ? 'mt-2 flex flex-1 min-h-0 flex-col'
+                  : 'hidden xl:mt-2 xl:flex xl:flex-1 xl:min-h-0 xl:flex-col'
               }
             >
               {queueOpen ? (
                 <QueuePanel onClose={() => setQueueOpen(false)} />
               ) : (
-                <div className="min-h-0 flex-1 overflow-y-auto arc-scrollbar pr-0.5 space-y-2.5">
+                <div className="min-h-0 flex-1 flex flex-col gap-2 overflow-y-auto arc-scrollbar pr-0.5">
                   {currentTrack && (
-                    <div data-testid="now-playing-info" className="px-0.5">
+                    <div data-testid="now-playing-info" className="shrink-0 px-0.5">
                       <div className="flex items-start justify-between gap-2 min-w-0">
                         <div className="space-y-0.5 min-w-0 flex-1">
                           <p className="line-clamp-2 text-sm font-semibold leading-snug">

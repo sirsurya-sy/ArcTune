@@ -59,23 +59,37 @@ function parseEnhancedWords(body: string): LyricWord[] | undefined {
   return words.length > 0 ? words : undefined;
 }
 
-/** Parse standard or Enhanced LRC (`<mm:ss.xx>`) lyrics into sorted lines, preserving genuine word timestamps when present. */
+/** Parse standard or Enhanced LRC (`<mm:ss.xx>`, `[offset:ms]`) lyrics into sorted lines, preserving genuine word timestamps when present. */
 export function parseLrcLines(rawLrc: string): LyricLine[] {
+  let offsetSec = 0;
+  const rawLines = rawLrc.split(/\r?\n/);
+  for (const rawLine of rawLines) {
+    const offsetMatch = rawLine.match(/\[offset:\s*([+-]?\d+)\s*\]/i);
+    if (offsetMatch) {
+      const ms = Number(offsetMatch[1]);
+      if (Number.isFinite(ms)) offsetSec = ms / 1000;
+      break;
+    }
+  }
+
   const entries: LyricLine[] = [];
-  for (const rawLine of rawLrc.split(/\r?\n/)) {
+  for (const rawLine of rawLines) {
     const timestamps: number[] = [];
     LRC_TIME_TAG_RE.lastIndex = 0;
     let match: RegExpExecArray | null = LRC_TIME_TAG_RE.exec(rawLine);
     while (match !== null) {
       const parsedSec = parseClockMatch(match[1], match[2], match[3]);
       if (parsedSec !== null) {
-        timestamps.push(parsedSec);
+        timestamps.push(Math.max(0, parsedSec + offsetSec));
       }
       match = LRC_TIME_TAG_RE.exec(rawLine);
     }
 
     const bodyWithoutLineTags = rawLine.replace(LRC_TIME_TAG_RE, '').trim();
-    const words = parseEnhancedWords(bodyWithoutLineTags);
+    const words = parseEnhancedWords(bodyWithoutLineTags)?.map((word) => ({
+      ...word,
+      timeSec: Math.max(0, word.timeSec + offsetSec),
+    }));
     const cleanedText = bodyWithoutLineTags.replace(LRC_WORD_TAG_RE, '').replace(/\s+/g, ' ').trim();
     if (!cleanedText || timestamps.length === 0) continue;
 
@@ -115,6 +129,52 @@ export function findActiveWordIndex(words: readonly LyricWord[], currentTimeSec:
     }
   }
   return active;
+}
+
+/** Smoothly center the active lyric element inside its scroll container using cubic ease-out RAF animation. */
+export function animateScrollLyricToCenter(
+  container: HTMLElement,
+  activeEl: HTMLElement,
+  instant: boolean,
+  durationMs = 420,
+): () => void {
+  const containerRect = container.getBoundingClientRect();
+  const activeRect = activeEl.getBoundingClientRect();
+  const hasLayoutRects = containerRect.height > 0 && activeRect.height > 0;
+  const relativeTop = hasLayoutRects
+    ? activeRect.top - containerRect.top + container.scrollTop
+    : activeEl.offsetTop;
+  const activeHeight = hasLayoutRects ? activeRect.height : activeEl.clientHeight;
+  const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+  const rawTarget = relativeTop - container.clientHeight / 2 + activeHeight / 2;
+  const targetTop = maxScroll > 0 ? Math.max(0, Math.min(maxScroll, rawTarget)) : Math.max(0, rawTarget);
+
+  if (instant || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+    if (typeof container.scrollTo === 'function') {
+      container.scrollTo({ top: targetTop, behavior: 'auto' });
+    } else {
+      container.scrollTop = targetTop;
+    }
+    return () => {};
+  }
+
+  const startTop = container.scrollTop;
+  const delta = targetTop - startTop;
+  if (Math.abs(delta) < 1) return () => {};
+
+  let rafId = 0;
+  const startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const step = (now: number) => {
+    const elapsed = Math.max(0, now - startMs);
+    const progress = Math.min(1, elapsed / durationMs);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    container.scrollTop = startTop + delta * eased;
+    if (progress < 1) {
+      rafId = window.requestAnimationFrame(step);
+    }
+  };
+  rafId = window.requestAnimationFrame(step);
+  return () => window.cancelAnimationFrame(rafId);
 }
 
 /** Clean edition/remaster noise before querying lyrics providers so tracks like "Let Down (Remastered)" match accurately. */

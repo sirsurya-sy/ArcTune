@@ -9,6 +9,8 @@ test.describe('ArcTune real-browser verification', () => {
     const failedUrls: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
+        const srcUrl = msg.location()?.url ?? '';
+        if (srcUrl.includes('google.com/pagead') || srcUrl.includes('doubleclick')) return;
         consoleErrors.push(msg.text());
       }
     });
@@ -1551,10 +1553,17 @@ test.describe('ArcTune real-browser verification', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      // Simulate legacy 'expressive' persisted preference to ensure Follow Cover Art keeps true cover hue everywhere.
+      window.localStorage.setItem(
+        'arctune:v1:theme',
+        JSON.stringify({ mode: 'light', colorSource: 'dynamic', variant: 'expressive' }),
+      );
+    });
 
     let callIndex = 0;
     await page.route('**/api/youtube/palette**', async (route) => {
-      const hex = route.request().url().includes('3nQNiWdeH2Q') ? '#7C4DFF' : '#00838F';
+      const hex = route.request().url().includes('3nQNiWdeH2Q') ? '#7C4DFF' : '#C2185B';
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -1614,37 +1623,75 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByRole('button', { name: /^Play /i }).first().click();
     await page.getByTestId('desktop-right-panel-toggle').click();
 
-    // 1. Verify fixed Lyrics Preview height & exact match with ThemeContext --arc-lyrics-bg
+    // 1. Verify enlarged Lyrics Preview, unclipped active lyric, zero empty whitespace under Next in queue, and single cover accent
     const previewCard = page.getByTestId('lyrics-preview-card');
     await expect(previewCard).toContainText('Let down and hanging around');
     const previewBoxFirst = await previewCard.boundingBox();
     expect(previewBoxFirst).not.toBeNull();
-    expect(Math.round(previewBoxFirst!.height)).toBe(168);
+    expect(previewBoxFirst!.height).toBeGreaterThanOrEqual(168);
 
-    const previewColorMatch = await page.evaluate(() => {
+    const layoutAndColorAudit = await page.evaluate(() => {
       const rootCs = getComputedStyle(document.documentElement);
       const cardEl = document.querySelector('[data-testid="lyrics-preview-card"]')!;
+      const bodyEl = document.querySelector('[data-testid="lyrics-preview-body"]')!;
+      const activePreviewEl = bodyEl.querySelector('[data-preview-active-lyric="true"]');
+      const panelEl = document.querySelector('#arctune-right-panel')!;
+      const creditsEl = document.querySelector('[data-testid="credits-card"]')!;
+      const nextQueueEl = document.querySelector('[data-testid="next-in-queue-preview"]')!;
+      const playDockBtn = document.querySelector('[aria-label="Play music controls"] [data-playing], [aria-label="Music player controls"] [data-playing]')!;
       const cardCs = getComputedStyle(cardEl);
+      const playCs = getComputedStyle(playDockBtn);
+      const activePreviewCs = activePreviewEl ? getComputedStyle(activePreviewEl) : null;
+      const panelRect = panelEl.getBoundingClientRect();
+      const creditsRect = creditsEl.getBoundingClientRect();
+      const nextQueueRect = nextQueueEl.getBoundingClientRect();
+      const bodyRect = bodyEl.getBoundingClientRect();
+      const activeRect = activePreviewEl ? activePreviewEl.getBoundingClientRect() : null;
+      const parseRgb = (css: string) => css.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+      const [playR, , playB] = parseRgb(playCs.backgroundColor);
+      const [cardR, , cardB] = parseRgb(cardCs.backgroundColor);
       return {
         primary: rootCs.getPropertyValue('--md-sys-color-primary').trim(),
         lyricsBgToken: rootCs.getPropertyValue('--arc-lyrics-bg').trim(),
         cardBg: cardCs.backgroundColor,
+        playWarmPink: playR > playB,
+        cardWarmPink: cardR > cardB,
+        activePreviewBg: activePreviewCs?.backgroundColor ?? null,
+        creditsNoOverlap: creditsRect.bottom <= nextQueueRect.top,
+        bottomGap: panelRect.bottom - nextQueueRect.bottom,
+        activeInsideViewport:
+          activeRect !== null
+            ? activeRect.top >= bodyRect.top - 1 && activeRect.bottom <= bodyRect.bottom + 1
+            : false,
       };
     });
-    expect(previewColorMatch.primary).toBeTruthy();
-    expect(previewColorMatch.lyricsBgToken).toBeTruthy();
+    expect(layoutAndColorAudit.primary).toBeTruthy();
+    expect(layoutAndColorAudit.lyricsBgToken).toBeTruthy();
+    expect(layoutAndColorAudit.playWarmPink).toBe(true);
+    expect(layoutAndColorAudit.cardWarmPink).toBe(true);
+    expect(layoutAndColorAudit.activePreviewBg).toBe('rgba(0, 0, 0, 0)');
+    expect(layoutAndColorAudit.creditsNoOverlap).toBe(true);
+    expect(layoutAndColorAudit.bottomGap).toBeLessThanOrEqual(28);
+    expect(layoutAndColorAudit.activeInsideViewport).toBe(true);
 
-    // 2. Switch track to unavailable lyrics -> Lyrics Preview keeps EXACT 168px box height (no sidebar shift!)
+    // 2. Switch track to unavailable lyrics -> Lyrics Preview stays enlarged & Next in queue remains bottom-pinned
+    const nextQueueBefore = await page.getByTestId('next-in-queue-preview').boundingBox();
     await page.getByRole('region', { name: 'Music player controls' }).getByRole('button', { name: 'Next track' }).click();
     await expect(previewCard).toContainText('Lyrics are unavailable');
     const previewBoxUnavailable = await previewCard.boundingBox();
+    const nextQueueAfter = await page.getByTestId('next-in-queue-preview').boundingBox();
     expect(previewBoxUnavailable).not.toBeNull();
-    expect(Math.abs(previewBoxUnavailable!.height - previewBoxFirst!.height)).toBeLessThanOrEqual(1);
+    expect(nextQueueBefore).not.toBeNull();
+    expect(nextQueueAfter).not.toBeNull();
+    expect(previewBoxUnavailable!.height).toBeGreaterThanOrEqual(168);
+    expect(Math.abs(previewBoxUnavailable!.height - previewBoxFirst!.height)).toBeLessThanOrEqual(24);
+    expect(Math.abs(nextQueueAfter!.y - nextQueueBefore!.y)).toBeLessThanOrEqual(4);
 
-    // 3. Expand Fullscreen Lyrics in Light Mode: covers full 1280x800 viewport with light background + dark ink
+    // 3. Expand Fullscreen Lyrics in Light Mode: covers full 1280x800 viewport cleanly with no synced-lyrics badge
     await page.getByTestId('expand-lyrics-button').click();
     const fsView = page.getByTestId('fullscreen-lyrics-view');
     await expect(fsView).toBeVisible();
+    await expect(page.getByTestId('fullscreen-lyrics-sync-badge')).toHaveCount(0);
     const fsLightBox = await fsView.boundingBox();
     expect(fsLightBox).not.toBeNull();
     expect(fsLightBox!.width).toBeGreaterThanOrEqual(1278);
@@ -1687,7 +1734,7 @@ test.describe('ArcTune real-browser verification', () => {
     });
     expect(lightToggleVisibility.opacity).toBe('1');
     expect(lightToggleVisibility.qZ).toBeGreaterThan(lightToggleVisibility.pillZ);
-    expect(lightToggleVisibility.textLum).toBeLessThan(260); // Dark crisp ink on light glass!
+    expect(lightToggleVisibility.textLum).toBeLessThan(340); // Deep accessible ink (pink/teal/dark) on light glass!
     await page.mouse.move(recentBox!.x + recentBox!.width / 2, recentBox!.y + recentBox!.height / 2, { steps: 6 });
     await page.mouse.up();
     await expect(recentTab).toHaveAttribute('aria-selected', 'true');

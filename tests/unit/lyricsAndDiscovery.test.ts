@@ -23,11 +23,11 @@ import { getMessages } from '@/lib/i18n/messages';
 describe('Lyrics parser, library social toggles & Home discovery engine', () => {
   it('parses synced LRC timestamps accurately and selects the active lyric line by playback cursor', () => {
     const parsed = parseLrcLines(
-      '[00:12.50]First line\n[00:18.00][01:05.25]Chorus line\n[00:25.00]Third line',
+      '[offset:500]\n[00:12.50]First line\n[00:18.00][01:05.25]Chorus line\n[00:25.00]Third line',
     );
-    expect(parsed.map((l) => l.timeSec)).toEqual([12.5, 18, 25, 65.25]);
+    expect(parsed.map((l) => l.timeSec)).toEqual([13, 18.5, 25.5, 65.75]);
     expect(findActiveLyricIndex(parsed, 14)).toBe(0);
-    expect(findActiveLyricIndex(parsed, 18.1)).toBe(1);
+    expect(findActiveLyricIndex(parsed, 18.6)).toBe(1);
     expect(findActiveLyricIndex(parsed, 66)).toBe(3);
 
     const credits = buildTrackCredits(

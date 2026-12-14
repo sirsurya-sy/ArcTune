@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Compass,
@@ -26,6 +26,7 @@ import { useOptionalTheme } from '@/context/ThemeContext';
 import { WavyProgressSlider } from '@/components/player/WavyProgressSlider';
 import { formatPlayerClock } from '@/lib/youtube/parsers';
 import {
+  animateScrollLyricToCenter,
   buildTrackCredits,
   findActiveLyricIndex,
   findActiveWordIndex,
@@ -131,7 +132,7 @@ export function FullscreenLyricsModal({
     return findActiveLyricIndex(lines, effectiveTimeSec);
   }, [syncMode, lines, effectiveTimeSec]);
 
-  // Smoothly auto-center active line inside lyrics scroll viewport whenever vocal line advances.
+  // Smoothly glide active LRC line into vertical center inside lyrics scroll viewport whenever vocal line advances.
   useEffect(() => {
     if (!open || activeLineIdx < 0 || syncMode === 'plain') return;
     if (Date.now() < manualPauseUntilRef.current) return;
@@ -140,13 +141,7 @@ export function FullscreenLyricsModal({
     const activeEl = lineRefs.current[activeLineIdx];
     if (!container || !activeEl) return;
 
-    const targetTop =
-      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
-    const clampedTop = Math.max(0, targetTop);
-    const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
-    if (typeof container.scrollTo === 'function') {
-      container.scrollTo({ top: clampedTop, behavior });
-    }
+    return animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 450);
   }, [open, activeLineIdx, syncMode, track.id]);
 
   // Reset manual scroll lock timer on track change without triggering synchronous state cascades.
@@ -163,13 +158,6 @@ export function FullscreenLyricsModal({
   const volumePercent = isMuted ? 0 : Math.min(100, Math.max(0, volume));
   const liked = library?.isLiked(track.id) ?? false;
 
-  const syncLabel =
-    syncMode === 'word'
-      ? t.queue.lyricsWordSynced
-      : syncMode === 'line'
-        ? t.queue.lyricsLineSynced
-        : t.queue.lyricsPlainLabel;
-
   const markManualScroll = () => {
     if (syncMode === 'plain' || lines.length === 0) return;
     manualPauseUntilRef.current = Date.now() + 4500;
@@ -181,13 +169,8 @@ export function FullscreenLyricsModal({
     setScrollOverride(null);
     const container = lyricsScrollRef.current;
     const activeEl = activeLineIdx >= 0 ? lineRefs.current[activeLineIdx] : null;
-    if (container && activeEl && typeof container.scrollTo === 'function') {
-      const targetTop =
-        activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
-      container.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      });
+    if (container && activeEl) {
+      animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 420);
     }
   };
 
@@ -206,22 +189,7 @@ export function FullscreenLyricsModal({
       }}
     >
       {/* Top Bar */}
-      <header className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 border-b border-[var(--arc-lyrics-border)]/70">
-        <div className="flex items-center gap-2 min-w-0">
-          {lyrics && lyrics.source !== 'none' && (
-            <span
-              data-testid="fullscreen-lyrics-sync-badge"
-              className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold tracking-wide"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary-container)',
-                color: 'var(--md-sys-color-on-primary-container)',
-              }}
-            >
-              {syncLabel}
-            </span>
-          )}
-        </div>
-
+      <header className="shrink-0 flex items-center justify-end gap-2 px-4 sm:px-8 py-3.5 border-b border-[var(--arc-lyrics-border)]/70">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -436,7 +404,7 @@ export function FullscreenLyricsModal({
             onWheel={markManualScroll}
             onTouchMove={markManualScroll}
             data-testid="fullscreen-lyrics-scroll"
-            className="min-h-0 flex-1 overflow-y-auto arc-scrollbar px-2 sm:px-6 lg:px-8 py-[22vh] space-y-5 sm:space-y-6"
+            className="relative min-h-0 flex-1 overflow-y-auto arc-scrollbar px-2 sm:px-6 lg:px-8 py-[22vh] space-y-5 sm:space-y-6"
           >
             {loading ? (
               <div className="flex h-full items-center justify-center">
@@ -474,36 +442,31 @@ export function FullscreenLyricsModal({
                           ? 'text-xl sm:text-2xl font-bold leading-snug opacity-40 hover:opacity-75'
                           : 'text-xl sm:text-2xl font-bold leading-snug opacity-55 hover:opacity-85'
                     }`}
-                    style={
-                      isActive
-                        ? {
-                            color: 'var(--arc-lyrics-ink)',
-                            backgroundColor:
-                              syncMode === 'line'
-                                ? 'color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent)'
-                                : 'transparent',
-                          }
-                        : { color: 'var(--arc-lyrics-ink)' }
-                    }
+                    style={{
+                      color: 'var(--arc-lyrics-ink)',
+                      backgroundColor: 'transparent',
+                    }}
                   >
                     {isActive && syncMode === 'word' && Array.isArray(line.words) ? (
-                      <span className="inline-flex flex-wrap gap-x-2">
+                      <span>
                         {line.words.map((word, wIdx) => {
                           const spokenOrActive = wIdx <= activeWordIdx;
                           return (
-                            <span
-                              key={`${word.timeSec}-${wIdx}`}
-                              data-word-active={wIdx === activeWordIdx ? 'true' : 'false'}
-                              className="transition-colors duration-150"
-                              style={{
-                                color: spokenOrActive
-                                  ? 'var(--arc-lyrics-ink)'
-                                  : 'var(--arc-lyrics-ink-muted)',
-                                opacity: spokenOrActive ? 1 : 0.65,
-                              }}
-                            >
-                              {word.text}
-                            </span>
+                            <Fragment key={`${word.timeSec}-${wIdx}`}>
+                              <span
+                                data-word-active={wIdx === activeWordIdx ? 'true' : 'false'}
+                                className="transition-colors duration-150"
+                                style={{
+                                  color: spokenOrActive
+                                    ? 'var(--arc-lyrics-ink)'
+                                    : 'var(--arc-lyrics-ink-muted)',
+                                  opacity: spokenOrActive ? 1 : 0.65,
+                                }}
+                              >
+                                {word.text}
+                              </span>
+                              {wIdx < line.words!.length - 1 ? ' ' : null}
+                            </Fragment>
                           );
                         })}
                       </span>

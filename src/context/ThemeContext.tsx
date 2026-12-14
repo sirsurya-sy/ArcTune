@@ -43,7 +43,7 @@ const DEFAULT_SETTINGS: ThemeSettings = {
   colorSource: 'dynamic',
   presetId: THEME_PRESETS[0].id,
   seedColor: DEFAULT_SEED_COLOR,
-  variant: 'tonal',
+  variant: 'vibrant',
   crossfadeEnabled: true,
   audioFadeEnabled: true,
   autoRecommendEnabled: true,
@@ -70,10 +70,8 @@ function parseThemeSettings(raw: string | null): ThemeSettings {
         typeof parsed.seedColor === 'string'
           ? normalizeHexColor(parsed.seedColor)
           : DEFAULT_SEED_COLOR,
-      variant:
-        parsed.variant === 'expressive' || parsed.variant === 'vibrant'
-          ? parsed.variant
-          : 'tonal',
+      // Keep cover-matched hues faithful (never load legacy 'expressive' hue rotation).
+      variant: parsed.variant === 'tonal' ? 'tonal' : 'vibrant',
       crossfadeEnabled: parsed.crossfadeEnabled !== false,
       audioFadeEnabled: parsed.audioFadeEnabled !== false,
       autoRecommendEnabled: parsed.autoRecommendEnabled !== false,
