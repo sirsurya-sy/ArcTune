@@ -104,7 +104,7 @@ export default function HomePage() {
                   data-segment-id={item.code}
                   aria-pressed={active}
                   onClick={() => setRegion(item.code)}
-                  className={`relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`relative z-10 inline-flex min-h-9 items-center justify-center leading-none gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                     active
                       ? 'text-[var(--md-sys-color-on-primary)]'
                       : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'

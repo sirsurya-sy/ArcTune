@@ -23,11 +23,9 @@ describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController'
 
     const pill = container.querySelector('[data-glisse-pill="true"]');
     const gloss = container.querySelector('[data-glisse-gloss="true"]');
-    const anchor = container.querySelector('[data-glisse-anchor="true"]');
     expect(pill).not.toBeNull();
     expect(pill).toHaveAttribute('aria-hidden', 'true');
     expect(gloss).toHaveAttribute('aria-hidden', 'true');
-    expect(anchor).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelectorAll('feDisplacementMap')).toHaveLength(3);
     expect(screen.getByRole('group', { name: 'Language switcher' })).toBeInTheDocument();
 

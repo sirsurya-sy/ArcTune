@@ -1792,16 +1792,17 @@ test.describe('ArcTune real-browser verification', () => {
     const langGlassAudit = await page.evaluate(() => {
       const grp = document.querySelector('[data-testid="header-right-controls"] [aria-label*="Language" i]');
       const pill = grp?.querySelector('[data-glisse-pill="true"]');
-      const gloss = grp?.querySelector('[data-glisse-gloss="true"]');
+      const anchors = grp?.querySelectorAll('[data-glisse-anchor="true"]').length ?? 0;
       const pillCs = pill ? getComputedStyle(pill) : null;
-      const glossCs = gloss ? getComputedStyle(gloss) : null;
       return {
         pillBg: pillCs?.backgroundColor ?? null,
-        glossOpacity: Number(glossCs?.opacity ?? 0),
+        pillBgImage: pillCs?.backgroundImage ?? null,
+        anchors,
       };
     });
     expect(langGlassAudit.pillBg).toBe('rgba(0, 0, 0, 0)');
-    expect(langGlassAudit.glossOpacity).toBeGreaterThan(0.5);
+    expect(langGlassAudit.pillBgImage).toBe('none');
+    expect(langGlassAudit.anchors).toBe(0);
     await page.mouse.up();
 
     // Check responsive mobile viewport while Fullscreen Lyrics is open

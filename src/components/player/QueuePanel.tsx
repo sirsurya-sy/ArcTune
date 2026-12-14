@@ -122,7 +122,7 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
             data-segment-id="queue"
             aria-selected={activeTab === 'queue'}
             onClick={() => setActiveTab('queue')}
-            className={`relative z-10 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+            className={`relative z-10 inline-flex items-center justify-center leading-none whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
               activeTab === 'queue'
                 ? 'text-[var(--md-sys-color-on-primary)]'
                 : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -136,7 +136,7 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
             data-segment-id="recent"
             aria-selected={activeTab === 'recent'}
             onClick={() => setActiveTab('recent')}
-            className={`relative z-10 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+            className={`relative z-10 inline-flex items-center justify-center leading-none whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
               activeTab === 'recent'
                 ? 'text-[var(--md-sys-color-on-primary)]'
                 : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'

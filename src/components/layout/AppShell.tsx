@@ -119,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     data-segment-id={code}
                     aria-pressed={active}
                     onClick={() => setLang(code)}
-                    className={`relative z-10 min-h-8 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
+                    className={`relative z-10 inline-flex items-center justify-center leading-none min-h-8 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
                       active
                         ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                         : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -418,7 +418,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                               data-segment-id={code}
                               aria-pressed={active}
                               onClick={() => setLang(code)}
-                              className={`relative z-10 min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors ${
+                              className={`relative z-10 inline-flex items-center justify-center leading-none min-h-9 rounded-full px-3.5 text-xs font-bold transition-colors ${
                                 active
                                   ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                                   : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'

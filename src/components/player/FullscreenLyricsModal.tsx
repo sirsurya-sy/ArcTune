@@ -488,8 +488,8 @@ export function FullscreenLyricsModal({
                       isActive
                         ? 'text-2xl sm:text-3xl lg:text-[34px] font-extrabold leading-tight opacity-100 scale-100'
                         : isPast
-                          ? 'text-xl sm:text-2xl font-bold leading-snug opacity-40 hover:opacity-75'
-                          : 'text-xl sm:text-2xl font-bold leading-snug opacity-55 hover:opacity-85'
+                          ? 'text-xl sm:text-2xl font-bold leading-snug opacity-50 hover:opacity-80'
+                          : 'text-xl sm:text-2xl font-bold leading-snug opacity-65 hover:opacity-90'
                     }`}
                     style={{
                       color: 'var(--arc-lyrics-ink)',

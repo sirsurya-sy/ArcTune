@@ -55,11 +55,14 @@ function measureSlotBoxes(container: HTMLElement): SlotBox[] {
   const containerRect = container.getBoundingClientRect();
   const scaleX = container.offsetWidth && containerRect.width ? containerRect.width / container.offsetWidth : 1;
   const scaleY = container.offsetHeight && containerRect.height ? containerRect.height / container.offsetHeight : 1;
+  // Pill is absolutely positioned relative to container's inner padding box (inside any CSS border).
+  const borderLeft = container.clientLeft || 0;
+  const borderTop = container.clientTop || 0;
 
   return [...container.querySelectorAll<HTMLElement>('[data-segment-id]')].map((el) => {
     const r = el.getBoundingClientRect();
-    const x = (r.left - containerRect.left) / scaleX;
-    const y = (r.top - containerRect.top) / scaleY;
+    const x = (r.left - containerRect.left) / scaleX - borderLeft;
+    const y = (r.top - containerRect.top) / scaleY - borderTop;
     const w = r.width / scaleX;
     const h = r.height / scaleY;
     return {
@@ -108,7 +111,6 @@ export function SlidingSegmentedGroup({
   const containerRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const glossRef = useRef<HTMLSpanElement>(null);
-  const anchorRef = useRef<HTMLSpanElement>(null);
   const springsRef = useRef<{
     x: SpringHandle;
     y: SpringHandle;
@@ -117,7 +119,6 @@ export function SlidingSegmentedGroup({
     lift: SpringHandle;
   } | null>(null);
   const coordsRef = useRef({ x: 0, y: 0, w: 0, h: 0, lift: 0 });
-  const anchorCoordsRef = useRef({ x: 0, y: 0, w: 0, h: 0 });
   const prevKeyRef = useRef<string | null>(null);
   const gestureActiveRef = useRef(false);
   const pulseTimerRef = useRef<number | null>(null);
@@ -144,7 +145,6 @@ export function SlidingSegmentedGroup({
     const paintPill = () => {
       const pill = pillRef.current;
       const gloss = glossRef.current;
-      const anchor = anchorRef.current;
       const container = containerRef.current;
       if (!pill || !container) return;
 
@@ -167,15 +167,7 @@ export function SlidingSegmentedGroup({
         gloss.style.width = `${w.toFixed(1)}px`;
         gloss.style.height = `${h.toFixed(1)}px`;
         gloss.style.transform = transformStr;
-        gloss.style.opacity = lift > 0.06 ? '1' : variantRef.current === 'segmented' ? '0.68' : '0.32';
-      }
-
-      if (anchor) {
-        const a = anchorCoordsRef.current;
-        anchor.style.width = `${a.w.toFixed(1)}px`;
-        anchor.style.height = `${a.h.toFixed(1)}px`;
-        anchor.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
-        anchor.style.opacity = lift > 0.06 ? String(Math.min(1, lift * 1.15)) : '0';
+        gloss.style.opacity = lift > 0.06 ? String(Math.min(1, lift)) : '0';
       }
 
       if (lift > 0.06) {
@@ -247,7 +239,6 @@ export function SlidingSegmentedGroup({
       }
 
       prevKeyRef.current = activeKey;
-      anchorCoordsRef.current = { x: target.x, y: target.y, w: target.w, h: target.h };
       setPillReady(true);
 
       springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
@@ -395,12 +386,6 @@ export function SlidingSegmentedGroup({
       setPillReady(true);
 
       const activeSlot = slots.find((s) => s.key === activeKeyRef.current) ?? originSlot;
-      anchorCoordsRef.current = {
-        x: activeSlot.x,
-        y: activeSlot.y,
-        w: activeSlot.w,
-        h: activeSlot.h,
-      };
       gesture = {
         pointerId: event.pointerId,
         startClientX: event.clientX,
@@ -626,14 +611,6 @@ export function SlidingSegmentedGroup({
     >
       <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={48} />
       <span
-        ref={anchorRef}
-        aria-hidden="true"
-        data-glisse-anchor="true"
-        className={`pointer-events-none absolute left-0 top-0 z-[4] opacity-0 ${
-          variant === 'tab-bar' ? 'rounded-2xl' : 'rounded-full'
-        }`}
-      />
-      <span
         ref={pillRef}
         aria-hidden="true"
         data-glisse-pill="true"
@@ -646,9 +623,9 @@ export function SlidingSegmentedGroup({
         ref={glossRef}
         aria-hidden="true"
         data-glisse-gloss="true"
-        className={`pointer-events-none absolute left-0 top-0 z-[34] ${
-          pillReady ? 'opacity-100' : 'opacity-0'
-        } ${variant === 'tab-bar' ? 'rounded-2xl' : 'rounded-full'}`}
+        className={`pointer-events-none absolute left-0 top-0 z-[34] opacity-0 ${
+          variant === 'tab-bar' ? 'rounded-2xl' : 'rounded-full'
+        }`}
       />
       {children}
     </div>

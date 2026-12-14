@@ -193,7 +193,7 @@ export function YouTubeFrame({
               <div className="h-1 group-hover/seek:h-1.5 w-full rounded-full bg-white/30 overflow-hidden transition-[height] duration-150">
                 <div
                   data-testid="video-progress-fill"
-                  className="h-full rounded-full transition-[background-color] duration-200"
+                  className="h-full rounded-full"
                   style={{
                     width: `${progressPct}%`,
                     backgroundColor: 'var(--md-sys-color-primary)',
