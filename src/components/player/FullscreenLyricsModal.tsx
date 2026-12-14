@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Compass,
@@ -32,6 +32,13 @@ import {
   findActiveWordIndex,
   type LyricsPayload,
 } from '@/lib/music/lyrics';
+import {
+  fetchTrackAmbient,
+  getCachedTrackAmbient,
+  type AmbientTriad,
+} from '@/lib/theme/cardPaletteCache';
+import { deriveAmbientTriadFromSeed } from '@/lib/theme/extractImageSeed';
+import { DEFAULT_SEED_COLOR } from '@/lib/theme/m3Theme';
 import { prefersReducedMotion } from '@/lib/motion/glisseSpring';
 
 interface FullscreenLyricsModalProps {
@@ -76,6 +83,10 @@ export function FullscreenLyricsModal({
   const [scrollOverride, setScrollOverride] = useState<{ trackId: string; away: boolean } | null>(
     null,
   );
+  const [fetchedAmbient, setFetchedAmbient] = useState<{
+    trackId: string;
+    colors: AmbientTriad;
+  } | null>(null);
 
   const lyricsScrollRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -144,12 +155,33 @@ export function FullscreenLyricsModal({
     return animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 450);
   }, [open, activeLineIdx, syncMode, track.id]);
 
+  // Resolve 3-color dynamic ambient palette for this track without triggering synchronous state cascades.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetchTrackAmbient(track.id).then((colors) => {
+      if (!cancelled && colors) {
+        setFetchedAmbient({ trackId: track.id, colors });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, track.id]);
+
   // Reset manual scroll lock timer on track change without triggering synchronous state cascades.
   useEffect(() => {
     manualPauseUntilRef.current = 0;
   }, [track.id]);
 
   if (!open || typeof document === 'undefined') return null;
+
+  const fallbackSeed = theme?.effectiveSeedColor ?? DEFAULT_SEED_COLOR;
+  const cachedAmbient = getCachedTrackAmbient(track.id);
+  const ambientColors: AmbientTriad =
+    (fetchedAmbient?.trackId === track.id ? fetchedAmbient.colors : null) ??
+    cachedAmbient ??
+    deriveAmbientTriadFromSeed(fallbackSeed);
 
   const credits = buildTrackCredits(track.title, track.channelTitle);
   const maxSeek = durationSec > 0 ? durationSec : Math.max(100, Math.ceil(effectiveTimeSec));
@@ -180,16 +212,33 @@ export function FullscreenLyricsModal({
       aria-modal="true"
       aria-label={t.queue.lyricsFullscreenAria}
       data-testid="fullscreen-lyrics-view"
-      className="fixed inset-0 z-[120] flex h-dvh w-screen flex-col overflow-hidden transition-[background-color,color] duration-400"
-      style={{
-        backgroundColor: 'var(--arc-lyrics-fullscreen-bg)',
-        color: 'var(--arc-lyrics-ink)',
-        backgroundImage:
-          'radial-gradient(85% 75% at 15% 22%, color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent), transparent 64%), radial-gradient(75% 75% at 88% 82%, color-mix(in srgb, var(--md-sys-color-secondary) 14%, transparent), transparent 70%)',
-      }}
+      className="arc-fullscreen-ambient-stage fixed inset-0 z-[120] flex h-dvh w-screen flex-col overflow-hidden"
+      style={
+        {
+          backgroundColor: 'var(--arc-lyrics-fullscreen-bg)',
+          color: 'var(--arc-lyrics-ink)',
+          '--arc-ambient-c1': ambientColors[0],
+          '--arc-ambient-c2': ambientColors[1],
+          '--arc-ambient-c3': ambientColors[2],
+        } as CSSProperties
+      }
     >
+      {/* Dynamic multi-layer artwork ambient glow background */}
+      <div
+        aria-hidden="true"
+        data-testid="fullscreen-ambient-backdrop"
+        data-ambient-palette={ambientColors.join(',')}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <div className="arc-ambient-orb arc-ambient-orb-1" />
+        <div className="arc-ambient-orb arc-ambient-orb-2" />
+        <div className="arc-ambient-orb arc-ambient-orb-3" />
+        <div className="arc-ambient-orb arc-ambient-orb-4" />
+        <div className="arc-ambient-scrim absolute inset-0" />
+      </div>
+
       {/* Top Bar */}
-      <header className="shrink-0 flex items-center justify-end gap-2 px-4 sm:px-8 py-3.5 border-b border-[var(--arc-lyrics-border)]/70">
+      <header className="relative z-10 shrink-0 flex items-center justify-end gap-2 px-4 sm:px-8 py-3.5 border-b border-[var(--arc-lyrics-border)]/70">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -212,7 +261,7 @@ export function FullscreenLyricsModal({
       </header>
 
       {/* Main Split Stage */}
-      <div className="min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-4 lg:gap-10 max-w-6xl w-full mx-auto px-4 sm:px-8 py-4 lg:py-8 overflow-hidden">
+      <div className="relative z-10 min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-4 lg:gap-10 max-w-6xl w-full mx-auto px-4 sm:px-8 py-4 lg:py-8 overflow-hidden">
         {/* Left Player Console */}
         <section className="flex flex-col items-center lg:items-stretch justify-center gap-4 lg:gap-5 shrink-0">
           <div className="flex flex-row lg:flex-col items-center lg:items-stretch gap-4 w-full max-w-md lg:max-w-none">

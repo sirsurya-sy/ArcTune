@@ -40,12 +40,13 @@ export function useGlisseLensFilter() {
 export function GlisseLensDefs({
   filterId,
   feImageRef,
-  displacementScale = 40,
+  displacementScale = 44,
 }: GlisseLensDefsProps & {
   filterId: string;
   feImageRef: React.RefObject<SVGFEImageElement | null>;
 }) {
-  const blueScale = Math.round(displacementScale * 1.24);
+  const redScale = Math.round(displacementScale * 0.86);
+  const blueScale = Math.round(displacementScale * 1.28);
 
   return (
     <svg
@@ -67,10 +68,18 @@ export function GlisseLensDefs({
           <feDisplacementMap
             in="SourceGraphic"
             in2="map"
+            scale={redScale}
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="dispR"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="map"
             scale={displacementScale}
             xChannelSelector="R"
             yChannelSelector="G"
-            result="disp"
+            result="dispG"
           />
           <feDisplacementMap
             in="SourceGraphic"
@@ -81,18 +90,25 @@ export function GlisseLensDefs({
             result="dispB"
           />
           <feColorMatrix
-            in="disp"
+            in="dispR"
             type="matrix"
-            values="1 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
-            result="rg"
+            values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="rChan"
+          />
+          <feColorMatrix
+            in="dispG"
+            type="matrix"
+            values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"
+            result="gChan"
           />
           <feColorMatrix
             in="dispB"
             type="matrix"
             values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"
-            result="b"
+            result="bChan"
           />
-          <feComposite in="rg" in2="b" operator="arithmetic" k1={0} k2={1} k3={1} k4={0} />
+          <feComposite in="rChan" in2="gChan" operator="arithmetic" k1={0} k2={1} k3={1} k4={0} result="rg" />
+          <feComposite in="rg" in2="bChan" operator="arithmetic" k1={0} k2={1} k3={1} k4={0} />
         </filter>
       </defs>
     </svg>

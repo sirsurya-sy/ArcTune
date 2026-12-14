@@ -97,13 +97,29 @@ describe('FullscreenLyricsModal, vocal timestamp sync, and unified dynamic palet
       const url = String(input);
       if (url.includes('/api/youtube/palette') && url.includes(RADIOHEAD_TRACK.id)) {
         return new Response(
-          JSON.stringify({ ok: true, source: 'extracted', data: { videoId: RADIOHEAD_TRACK.id, seedHex: '#3B7EA1' } }),
+          JSON.stringify({
+            ok: true,
+            source: 'extracted',
+            data: {
+              videoId: RADIOHEAD_TRACK.id,
+              seedHex: '#3B7EA1',
+              ambientColors: ['#3B7EA1', '#00ACC1', '#1E3A8A'],
+            },
+          }),
           { status: 200 },
         );
       }
       if (url.includes('/api/youtube/palette') && url.includes(WORD_SYNCED_TRACK.id)) {
         return new Response(
-          JSON.stringify({ ok: true, source: 'extracted', data: { videoId: WORD_SYNCED_TRACK.id, seedHex: '#E040FB' } }),
+          JSON.stringify({
+            ok: true,
+            source: 'extracted',
+            data: {
+              videoId: WORD_SYNCED_TRACK.id,
+              seedHex: '#E040FB',
+              ambientColors: ['#E040FB', '#8E24AA', '#FF4081'],
+            },
+          }),
           { status: 200 },
         );
       }
@@ -185,11 +201,14 @@ describe('FullscreenLyricsModal, vocal timestamp sync, and unified dynamic palet
     expect(previewCard.className).toContain('min-h-[168px]');
     expect(previewCard.className).toContain('flex-1');
 
-    // Open Fullscreen Lyrics and verify it mounts as a full-viewport dialog on document.body without sync badge or active line box background
+    // Open Fullscreen Lyrics and verify it mounts as a full-viewport dialog on document.body with dynamic ambient layers
     fireEvent.click(screen.getByTestId('expand-lyrics-button'));
     const fsDialog = screen.getByTestId('fullscreen-lyrics-view');
     expect(fsDialog.parentElement).toBe(document.body);
     expect(screen.queryByTestId('fullscreen-lyrics-sync-badge')).toBeNull();
+    const ambientBackdrop = screen.getByTestId('fullscreen-ambient-backdrop');
+    expect(ambientBackdrop.querySelectorAll('.arc-ambient-orb')).toHaveLength(4);
+    expect(ambientBackdrop.getAttribute('data-ambient-palette')).toBe('#3B7EA1,#00ACC1,#1E3A8A');
 
     // Seek updates active line accurately without a background pill box
     fireEvent.click(screen.getByRole('button', { name: 'Seek 14s' }));
@@ -209,11 +228,14 @@ describe('FullscreenLyricsModal, vocal timestamp sync, and unified dynamic palet
       expect(screen.getByTestId('theme-lyrics-bg').textContent).not.toBe(lightBg);
     });
 
-    // Switching tracks updates dynamic accent seed & switches to real word-level sync when provided
+    // Switching tracks updates dynamic accent seed & smoothly updates ambient triad colors on the background layer
     fireEvent.click(screen.getByRole('button', { name: 'Play Track Two' }));
     await waitFor(() => {
       expect(screen.getByTestId('theme-seed')).toHaveTextContent('#E040FB');
       expect(within(fsDialog).getByText('We')).toBeInTheDocument();
+      expect(screen.getByTestId('fullscreen-ambient-backdrop').getAttribute('data-ambient-palette')).toBe(
+        '#E040FB,#8E24AA,#FF4081',
+      );
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Seek 14s' }));

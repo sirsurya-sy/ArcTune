@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { extractSeedFromJpegBytes } from '@/lib/theme/extractImageSeed';
+import {
+  deriveAmbientTriadFromSeed,
+  extractAmbientPaletteFromJpegBytes,
+} from '@/lib/theme/extractImageSeed';
 import { DEFAULT_SEED_COLOR } from '@/lib/theme/m3Theme';
 
 const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 
-/** Extract a Material You seed color from a YouTube video's thumbnail without consuming YouTube Data API quota. */
+/** Extract Material You seed color plus a 3-color ambient triad from a YouTube thumbnail without quota usage. */
 export async function GET(request: NextRequest) {
   const videoId = request.nextUrl.searchParams.get('videoId')?.trim() ?? '';
 
@@ -34,7 +37,11 @@ export async function GET(request: NextRequest) {
         {
           ok: true,
           source: 'fallback',
-          data: { videoId, seedHex: DEFAULT_SEED_COLOR },
+          data: {
+            videoId,
+            seedHex: DEFAULT_SEED_COLOR,
+            ambientColors: deriveAmbientTriadFromSeed(DEFAULT_SEED_COLOR),
+          },
         },
         {
           status: 200,
@@ -46,13 +53,13 @@ export async function GET(request: NextRequest) {
     }
 
     const bytes = new Uint8Array(await response.arrayBuffer());
-    const seedHex = extractSeedFromJpegBytes(bytes, DEFAULT_SEED_COLOR);
+    const { seedHex, ambientColors } = extractAmbientPaletteFromJpegBytes(bytes, DEFAULT_SEED_COLOR);
 
     return NextResponse.json(
       {
         ok: true,
         source: 'extracted',
-        data: { videoId, seedHex },
+        data: { videoId, seedHex, ambientColors },
       },
       {
         status: 200,
@@ -66,7 +73,11 @@ export async function GET(request: NextRequest) {
       {
         ok: true,
         source: 'fallback',
-        data: { videoId, seedHex: DEFAULT_SEED_COLOR },
+        data: {
+          videoId,
+          seedHex: DEFAULT_SEED_COLOR,
+          ambientColors: deriveAmbientTriadFromSeed(DEFAULT_SEED_COLOR),
+        },
       },
       {
         status: 200,

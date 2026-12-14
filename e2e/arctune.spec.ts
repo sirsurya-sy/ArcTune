@@ -1563,14 +1563,18 @@ test.describe('ArcTune real-browser verification', () => {
 
     let callIndex = 0;
     await page.route('**/api/youtube/palette**', async (route) => {
-      const hex = route.request().url().includes('3nQNiWdeH2Q') ? '#7C4DFF' : '#C2185B';
+      const isSecond = route.request().url().includes('3nQNiWdeH2Q');
+      const hex = isSecond ? '#7C4DFF' : '#C2185B';
+      const ambientColors = isSecond
+        ? ['#7C4DFF', '#6200EA', '#E040FB']
+        : ['#C2185B', '#880E4F', '#FF4081'];
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
           ok: true,
           source: 'extracted',
-          data: { videoId: 'mock', seedHex: hex },
+          data: { videoId: 'mock', seedHex: hex, ambientColors },
         }),
       });
     });
@@ -1729,11 +1733,13 @@ test.describe('ArcTune real-browser verification', () => {
         opacity: qCs.opacity,
         qZ: Number(qCs.zIndex),
         pillZ: Number(pillCs.zIndex),
+        pillBg: pillCs.backgroundColor,
         textLum: qRgb[0] + qRgb[1] + qRgb[2],
       };
     });
     expect(lightToggleVisibility.opacity).toBe('1');
     expect(lightToggleVisibility.qZ).toBeGreaterThan(lightToggleVisibility.pillZ);
+    expect(lightToggleVisibility.pillBg).toBe('rgba(0, 0, 0, 0)'); // Clear optical glossy prism lens!
     expect(lightToggleVisibility.textLum).toBeLessThan(340); // Deep accessible ink (pink/teal/dark) on light glass!
     await page.mouse.move(recentBox!.x + recentBox!.width / 2, recentBox!.y + recentBox!.height / 2, { steps: 6 });
     await page.mouse.up();
@@ -1757,16 +1763,49 @@ test.describe('ArcTune real-browser verification', () => {
     expect(darkToggleVisibility.textLum).toBeGreaterThan(550); // Crisp light ink on dark glass!
     await page.mouse.up();
 
-    // Open Fullscreen Lyrics in Dark Mode -> dark background (zero white background glare)
+    // Open Fullscreen Lyrics in Dark Mode -> verify dark base, dynamic ambient multi-orb lighting, and track ambient switch
     await page.getByRole('button', { name: /Close queue panel view/i }).click();
     await page.getByTestId('expand-lyrics-button').click();
-    const fsDarkBgLum = await page.getByTestId('fullscreen-lyrics-view').evaluate((el) => {
+    const fsDarkAudit = await page.getByTestId('fullscreen-lyrics-view').evaluate((el) => {
       const rgb = getComputedStyle(el).backgroundColor.match(/\d+/g)?.map(Number) ?? [255, 255, 255];
-      return rgb[0] + rgb[1] + rgb[2];
+      const backdrop = el.querySelector('[data-testid="fullscreen-ambient-backdrop"]');
+      return {
+        bgLum: rgb[0] + rgb[1] + rgb[2],
+        orbCount: backdrop ? backdrop.querySelectorAll('.arc-ambient-orb').length : 0,
+        palette: backdrop?.getAttribute('data-ambient-palette') ?? '',
+      };
     });
-    expect(fsDarkBgLum).toBeLessThan(180);
+    expect(fsDarkAudit.bgLum).toBeLessThan(180);
+    expect(fsDarkAudit.orbCount).toBe(4);
+    expect(fsDarkAudit.palette).toMatch(/^#[0-9A-F]{6},#[0-9A-F]{6},#[0-9A-F]{6}$/);
+
+    // Hold Language toggle EN | ID briefly to confirm clear transparent optical prism + glossy layer
+    await page.getByTestId('fullscreen-lyrics-close').click();
+    await expect(page.getByTestId('fullscreen-lyrics-view')).toHaveCount(0);
+
+    const enLangBtn = page.getByTestId('header-right-controls').locator('[data-segment-id="en"]');
+    const enBox = await enLangBtn.boundingBox();
+    expect(enBox).not.toBeNull();
+    await page.mouse.move(enBox!.x + enBox!.width / 2, enBox!.y + enBox!.height / 2);
+    await page.mouse.down();
+    await expect(enLangBtn.locator('..')).toHaveAttribute('data-lifted', 'true');
+    const langGlassAudit = await page.evaluate(() => {
+      const grp = document.querySelector('[data-testid="header-right-controls"] [aria-label*="Language" i]');
+      const pill = grp?.querySelector('[data-glisse-pill="true"]');
+      const gloss = grp?.querySelector('[data-glisse-gloss="true"]');
+      const pillCs = pill ? getComputedStyle(pill) : null;
+      const glossCs = gloss ? getComputedStyle(gloss) : null;
+      return {
+        pillBg: pillCs?.backgroundColor ?? null,
+        glossOpacity: Number(glossCs?.opacity ?? 0),
+      };
+    });
+    expect(langGlassAudit.pillBg).toBe('rgba(0, 0, 0, 0)');
+    expect(langGlassAudit.glossOpacity).toBeGreaterThan(0.5);
+    await page.mouse.up();
 
     // Check responsive mobile viewport while Fullscreen Lyrics is open
+    await page.getByTestId('expand-lyrics-button').click();
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileFsOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(mobileFsOverflow).toBe(false);

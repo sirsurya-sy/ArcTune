@@ -3,7 +3,36 @@ import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/youtube/palette/route';
 import { DEFAULT_SEED_COLOR } from '@/lib/theme/m3Theme';
-import { extractSeedFromJpegBytes } from '@/lib/theme/extractImageSeed';
+import {
+  extractAmbientPaletteFromJpegBytes,
+  extractSeedFromJpegBytes,
+} from '@/lib/theme/extractImageSeed';
+
+function buildMultiColorJpegBytes(): Uint8Array {
+  const width = 24;
+  const height = 24;
+  const rgba = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      if (x < 8) {
+        rgba[offset] = 20;
+        rgba[offset + 1] = 120;
+        rgba[offset + 2] = 225;
+      } else if (x < 16) {
+        rgba[offset] = 235;
+        rgba[offset + 1] = 75;
+        rgba[offset + 2] = 95;
+      } else {
+        rgba[offset] = 35;
+        rgba[offset + 1] = 200;
+        rgba[offset + 2] = 175;
+      }
+      rgba[offset + 3] = 255;
+    }
+  }
+  return jpeg.encode({ width, height, data: rgba }, 95).data;
+}
 
 function buildSolidJpegBytes(r: number, g: number, b: number): Uint8Array {
   const width = 8;
@@ -24,12 +53,19 @@ describe('extractSeedFromJpegBytes & /api/youtube/palette', () => {
     vi.restoreAllMocks();
   });
 
-  it('extracts a vibrant seed hex from a decoded JPEG thumbnail buffer', () => {
+  it('extracts a vibrant seed hex and distinct multi-color ambient palette from JPEG artwork', () => {
     const jpegBytes = buildSolidJpegBytes(235, 64, 52);
     const seed = extractSeedFromJpegBytes(jpegBytes);
 
     expect(seed).toMatch(/^#[0-9A-F]{6}$/);
     expect(seed).not.toBe(DEFAULT_SEED_COLOR);
+
+    const multi = extractAmbientPaletteFromJpegBytes(buildMultiColorJpegBytes());
+    expect(multi.ambientColors).toHaveLength(3);
+    expect(new Set(multi.ambientColors).size).toBe(3);
+    for (const color of multi.ambientColors) {
+      expect(color).toMatch(/^#[0-9A-F]{6}$/);
+    }
   });
 
   it('returns 400 when videoId is missing or invalid', async () => {
@@ -56,7 +92,7 @@ describe('extractSeedFromJpegBytes & /api/youtube/palette', () => {
     const body = (await res.json()) as {
       ok: boolean;
       source: string;
-      data: { videoId: string; seedHex: string };
+      data: { videoId: string; seedHex: string; ambientColors: string[] };
     };
 
     expect(res.status).toBe(200);
@@ -64,6 +100,7 @@ describe('extractSeedFromJpegBytes & /api/youtube/palette', () => {
     expect(body.source).toBe('extracted');
     expect(body.data.videoId).toBe('dQw4w9WgXcQ');
     expect(body.data.seedHex).toMatch(/^#[0-9A-F]{6}$/);
+    expect(body.data.ambientColors).toHaveLength(3);
     expect(res.headers.get('cache-control')).toContain('s-maxage=604800');
   });
 

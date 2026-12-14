@@ -107,6 +107,8 @@ export function SlidingSegmentedGroup({
 }: SlidingSegmentedGroupProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
+  const glossRef = useRef<HTMLSpanElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
   const springsRef = useRef<{
     x: SpringHandle;
     y: SpringHandle;
@@ -115,6 +117,7 @@ export function SlidingSegmentedGroup({
     lift: SpringHandle;
   } | null>(null);
   const coordsRef = useRef({ x: 0, y: 0, w: 0, h: 0, lift: 0 });
+  const anchorCoordsRef = useRef({ x: 0, y: 0, w: 0, h: 0 });
   const prevKeyRef = useRef<string | null>(null);
   const gestureActiveRef = useRef(false);
   const pulseTimerRef = useRef<number | null>(null);
@@ -140,6 +143,8 @@ export function SlidingSegmentedGroup({
   useLayoutEffect(() => {
     const paintPill = () => {
       const pill = pillRef.current;
+      const gloss = glossRef.current;
+      const anchor = anchorRef.current;
       const container = containerRef.current;
       if (!pill || !container) return;
 
@@ -147,22 +152,38 @@ export function SlidingSegmentedGroup({
       const safeW = Math.max(1, w);
       const safeH = Math.max(1, h);
 
-      // Match Settings LiquidGlassSwitch compact proportions (~14-16px horizontal, 15-16px vertical swell).
-      const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 14 : 16) : 16;
+      // Match Settings LiquidGlassSwitch compact proportions (~14-18px horizontal, 14-16px vertical swell).
+      const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 14 : 16) : 18;
       const growY = variantRef.current === 'tab-bar' ? 14 : 16;
       const sx = 1 + (growX / safeW) * lift;
       const sy = 1 + (growY / safeH) * lift;
 
+      const transformStr = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
       pill.style.width = `${w.toFixed(1)}px`;
       pill.style.height = `${h.toFixed(1)}px`;
-      pill.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      pill.style.transform = transformStr;
+
+      if (gloss) {
+        gloss.style.width = `${w.toFixed(1)}px`;
+        gloss.style.height = `${h.toFixed(1)}px`;
+        gloss.style.transform = transformStr;
+        gloss.style.opacity = lift > 0.06 ? '1' : variantRef.current === 'segmented' ? '0.68' : '0.32';
+      }
+
+      if (anchor) {
+        const a = anchorCoordsRef.current;
+        anchor.style.width = `${a.w.toFixed(1)}px`;
+        anchor.style.height = `${a.h.toFixed(1)}px`;
+        anchor.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
+        anchor.style.opacity = lift > 0.06 ? String(Math.min(1, lift * 1.15)) : '0';
+      }
 
       if (lift > 0.06) {
         container.dataset.lifted = 'true';
         const cornerRadius = variantRef.current === 'tab-bar' ? 18 : h / 2;
         if (syncLensFilter(w, h, cornerRadius)) {
-          pill.style.backdropFilter = `url(#${filterId}) blur(0.6px) saturate(1.55)`;
-          pill.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.6px) saturate(1.55)`);
+          pill.style.backdropFilter = `url(#${filterId}) blur(0.6px) saturate(1.65)`;
+          pill.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.6px) saturate(1.65)`);
         }
       } else {
         delete container.dataset.lifted;
@@ -226,6 +247,7 @@ export function SlidingSegmentedGroup({
       }
 
       prevKeyRef.current = activeKey;
+      anchorCoordsRef.current = { x: target.x, y: target.y, w: target.w, h: target.h };
       setPillReady(true);
 
       springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
@@ -373,6 +395,12 @@ export function SlidingSegmentedGroup({
       setPillReady(true);
 
       const activeSlot = slots.find((s) => s.key === activeKeyRef.current) ?? originSlot;
+      anchorCoordsRef.current = {
+        x: activeSlot.x,
+        y: activeSlot.y,
+        w: activeSlot.w,
+        h: activeSlot.h,
+      };
       gesture = {
         pointerId: event.pointerId,
         startClientX: event.clientX,
@@ -593,9 +621,18 @@ export function SlidingSegmentedGroup({
       aria-label={ariaLabel}
       data-glisse-ready={pillReady ? 'true' : 'false'}
       data-glisse-orientation={orientation}
+      data-glisse-variant={variant}
       className={`relative select-none touch-pan-y overflow-visible ${className}`}
     >
-      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={44} />
+      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={48} />
+      <span
+        ref={anchorRef}
+        aria-hidden="true"
+        data-glisse-anchor="true"
+        className={`pointer-events-none absolute left-0 top-0 z-[4] opacity-0 ${
+          variant === 'tab-bar' ? 'rounded-2xl' : 'rounded-full'
+        }`}
+      />
       <span
         ref={pillRef}
         aria-hidden="true"
@@ -604,6 +641,14 @@ export function SlidingSegmentedGroup({
           pillReady ? 'opacity-100' : 'opacity-0'
         } ${pillClassName}`}
         style={pillStyle}
+      />
+      <span
+        ref={glossRef}
+        aria-hidden="true"
+        data-glisse-gloss="true"
+        className={`pointer-events-none absolute left-0 top-0 z-[34] ${
+          pillReady ? 'opacity-100' : 'opacity-0'
+        } ${variant === 'tab-bar' ? 'rounded-2xl' : 'rounded-full'}`}
       />
       {children}
     </div>

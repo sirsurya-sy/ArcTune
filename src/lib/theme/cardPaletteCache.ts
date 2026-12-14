@@ -1,5 +1,6 @@
 import { Hct, argbFromHex, hexFromArgb } from '@material/material-color-utilities';
 import { normalizeHexColor } from '@/lib/theme/m3Theme';
+import { deriveAmbientTriadFromSeed } from '@/lib/theme/extractImageSeed';
 import { isValidYouTubeVideoId } from '@/lib/youtube/parsers';
 
 export interface CardSurfaceColors {
@@ -7,7 +8,15 @@ export interface CardSurfaceColors {
   border: string;
 }
 
+export type AmbientTriad = [string, string, string];
+
+interface CachedTrackPaletteEntry {
+  seedHex: string;
+  ambientColors: AmbientTriad;
+}
+
 const CARD_SEEDS_STORAGE_KEY = 'arctune:v1:card-seeds';
+const CARD_AMBIENT_STORAGE_KEY = 'arctune:v1:card-ambients';
 const MAX_STORED_SEEDS = 200;
 const MAX_CONCURRENT_PALETTE_FETCHES = 6;
 
@@ -17,22 +26,47 @@ const DEFAULT_CARD_COLORS: CardSurfaceColors = {
 };
 
 const seedMemoryCache = new Map<string, string>();
-const inFlightRequests = new Map<string, Promise<string | null>>();
+const ambientMemoryCache = new Map<string, AmbientTriad>();
+const inFlightRequests = new Map<string, Promise<CachedTrackPaletteEntry | null>>();
 const fetchQueue: Array<() => void> = [];
 let activeFetchCount = 0;
 let storageHydrated = false;
+
+function normalizeAmbientTriad(raw: unknown, fallbackSeed: string): AmbientTriad {
+  if (Array.isArray(raw) && raw.length >= 3) {
+    const c1 = typeof raw[0] === 'string' ? normalizeHexColor(raw[0], '') : '';
+    const c2 = typeof raw[1] === 'string' ? normalizeHexColor(raw[1], '') : '';
+    const c3 = typeof raw[2] === 'string' ? normalizeHexColor(raw[2], '') : '';
+    if (c1 && c2 && c3) return [c1, c2, c3];
+  }
+  return deriveAmbientTriadFromSeed(fallbackSeed);
+}
 
 function hydrateFromStorage(): void {
   if (storageHydrated || typeof window === 'undefined') return;
   storageHydrated = true;
   try {
-    const raw = window.localStorage.getItem(CARD_SEEDS_STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!parsed || typeof parsed !== 'object') return;
-    for (const [id, hex] of Object.entries(parsed)) {
-      if (isValidYouTubeVideoId(id) && typeof hex === 'string') {
-        seedMemoryCache.set(id, normalizeHexColor(hex));
+    const rawSeeds = window.localStorage.getItem(CARD_SEEDS_STORAGE_KEY);
+    if (rawSeeds) {
+      const parsed = JSON.parse(rawSeeds) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object') {
+        for (const [id, hex] of Object.entries(parsed)) {
+          if (isValidYouTubeVideoId(id) && typeof hex === 'string') {
+            seedMemoryCache.set(id, normalizeHexColor(hex));
+          }
+        }
+      }
+    }
+    const rawAmbient = window.localStorage.getItem(CARD_AMBIENT_STORAGE_KEY);
+    if (rawAmbient) {
+      const parsedAmbient = JSON.parse(rawAmbient) as Record<string, unknown>;
+      if (parsedAmbient && typeof parsedAmbient === 'object') {
+        for (const [id, triad] of Object.entries(parsedAmbient)) {
+          if (isValidYouTubeVideoId(id) && Array.isArray(triad) && triad.length >= 3) {
+            const fallback = seedMemoryCache.get(id) ?? String(triad[0] ?? '');
+            ambientMemoryCache.set(id, normalizeAmbientTriad(triad, fallback));
+          }
+        }
       }
     }
   } catch {
@@ -40,16 +74,27 @@ function hydrateFromStorage(): void {
   }
 }
 
-function persistSeed(videoId: string, hex: string): void {
+function persistPaletteEntry(videoId: string, hex: string, ambient: AmbientTriad): void {
   seedMemoryCache.set(videoId, hex);
+  ambientMemoryCache.set(videoId, ambient);
   if (typeof window === 'undefined') return;
   try {
     if (seedMemoryCache.size > MAX_STORED_SEEDS) {
       const oldestKey = seedMemoryCache.keys().next().value;
       if (oldestKey) seedMemoryCache.delete(oldestKey);
     }
-    const payload = Object.fromEntries(seedMemoryCache.entries());
-    window.localStorage.setItem(CARD_SEEDS_STORAGE_KEY, JSON.stringify(payload));
+    if (ambientMemoryCache.size > MAX_STORED_SEEDS) {
+      const oldestAmbient = ambientMemoryCache.keys().next().value;
+      if (oldestAmbient) ambientMemoryCache.delete(oldestAmbient);
+    }
+    window.localStorage.setItem(
+      CARD_SEEDS_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(seedMemoryCache.entries())),
+    );
+    window.localStorage.setItem(
+      CARD_AMBIENT_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(ambientMemoryCache.entries())),
+    );
   } catch {
     // Ignore storage quota issues.
   }
@@ -98,11 +143,22 @@ export function getCachedTrackSeed(videoId: string): string | null {
   return seedMemoryCache.get(videoId) ?? null;
 }
 
-/** Fetch and cache a track's cover seed color via `/api/youtube/palette` with request deduplication. */
-export function fetchTrackSeed(videoId: string): Promise<string | null> {
+/** Read synchronously cached 3-color ambient triad for a track if already resolved. */
+export function getCachedTrackAmbient(videoId: string): AmbientTriad | null {
   hydrateFromStorage();
-  const cached = seedMemoryCache.get(videoId);
-  if (cached) return Promise.resolve(cached);
+  const cachedAmbient = ambientMemoryCache.get(videoId);
+  if (cachedAmbient) return cachedAmbient;
+  const cachedSeed = seedMemoryCache.get(videoId);
+  return cachedSeed ? deriveAmbientTriadFromSeed(cachedSeed) : null;
+}
+
+function fetchTrackPaletteEntry(videoId: string): Promise<CachedTrackPaletteEntry | null> {
+  hydrateFromStorage();
+  const cachedSeed = seedMemoryCache.get(videoId);
+  const cachedAmbient = ambientMemoryCache.get(videoId);
+  if (cachedSeed && cachedAmbient) {
+    return Promise.resolve({ seedHex: cachedSeed, ambientColors: cachedAmbient });
+  }
   if (!isValidYouTubeVideoId(videoId) || typeof fetch !== 'function') {
     return Promise.resolve(null);
   }
@@ -114,11 +170,15 @@ export function fetchTrackSeed(videoId: string): Promise<string | null> {
     try {
       const res = await fetch(`/api/youtube/palette?videoId=${encodeURIComponent(videoId)}`);
       if (!res?.ok) return null;
-      const json = (await res.json()) as { ok?: boolean; data?: { seedHex?: string } };
+      const json = (await res.json()) as {
+        ok?: boolean;
+        data?: { seedHex?: string; ambientColors?: unknown };
+      };
       if (json?.ok && json.data?.seedHex) {
-        const clean = normalizeHexColor(json.data.seedHex);
-        persistSeed(videoId, clean);
-        return clean;
+        const cleanSeed = normalizeHexColor(json.data.seedHex);
+        const cleanAmbient = normalizeAmbientTriad(json.data.ambientColors, cleanSeed);
+        persistPaletteEntry(videoId, cleanSeed, cleanAmbient);
+        return { seedHex: cleanSeed, ambientColors: cleanAmbient };
       }
       return null;
     } catch {
@@ -130,4 +190,16 @@ export function fetchTrackSeed(videoId: string): Promise<string | null> {
 
   inFlightRequests.set(videoId, promise);
   return promise;
+}
+
+/** Fetch and cache a track's cover seed color via `/api/youtube/palette` with request deduplication. */
+export async function fetchTrackSeed(videoId: string): Promise<string | null> {
+  const entry = await fetchTrackPaletteEntry(videoId);
+  return entry?.seedHex ?? null;
+}
+
+/** Fetch and cache a track's 3-color ambient palette triad via `/api/youtube/palette`. */
+export async function fetchTrackAmbient(videoId: string): Promise<AmbientTriad | null> {
+  const entry = await fetchTrackPaletteEntry(videoId);
+  return entry?.ambientColors ?? null;
 }

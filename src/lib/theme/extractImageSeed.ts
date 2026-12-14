@@ -1,84 +1,178 @@
 import jpeg from 'jpeg-js';
 import {
+  Hct,
   QuantizerCelebi,
   Score,
   argbFromHex,
   hexFromArgb,
 } from '@material/material-color-utilities';
-import { DEFAULT_SEED_COLOR } from '@/lib/theme/m3Theme';
+import { DEFAULT_SEED_COLOR, normalizeHexColor } from '@/lib/theme/m3Theme';
 
 const MAX_SAMPLED_PIXELS = 1024;
+
+export interface ExtractedTrackPalette {
+  seedHex: string;
+  ambientColors: [string, string, string];
+}
+
+function clampNum(val: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, val));
+}
+
+function wrapHue(hue: number): number {
+  return ((hue % 360) + 360) % 360;
+}
+
+function hueDistance(hueA: number, hueB: number): number {
+  const diff = Math.abs(wrapHue(hueA) - wrapHue(hueB));
+  return Math.min(diff, 360 - diff);
+}
+
+function tuneAmbientHctHex(hue: number, chroma: number, tone: number): string {
+  const safeChroma = chroma < 10 ? 18 : clampNum(chroma * 0.92, 34, 78);
+  const safeTone = clampNum(tone, 34, 64);
+  return hexFromArgb(Hct.from(wrapHue(hue), safeChroma, safeTone).toInt()).toUpperCase();
+}
+
+/** Derive a harmonious 3-color ambient triad (primary, cool shift, warm shift) from a single seed color. */
+export function deriveAmbientTriadFromSeed(seedHex: string): [string, string, string] {
+  const safe = normalizeHexColor(seedHex, DEFAULT_SEED_COLOR);
+  const hct = Hct.fromInt(argbFromHex(safe));
+  const baseHue = hct.chroma < 10 ? 205 : hct.hue;
+  const baseChroma = hct.chroma < 10 ? 24 : clampNum(hct.chroma, 36, 78);
+  const baseTone = clampNum(hct.tone, 38, 60);
+
+  const primary = tuneAmbientHctHex(baseHue, baseChroma, baseTone);
+  const secondary = tuneAmbientHctHex(baseHue - 26, baseChroma * 0.94, baseTone + 6);
+  const tertiary = tuneAmbientHctHex(baseHue + 28, baseChroma * 0.9, baseTone - 5);
+  return [primary, secondary, tertiary];
+}
+
+function sampleJpegArgbPixels(bytes: Uint8Array): number[] {
+  const decoded = jpeg.decode(bytes, {
+    useTArray: true,
+    formatAsRGBA: true,
+    tolerantDecoding: true,
+  });
+
+  const width = decoded.width || 0;
+  const height = decoded.height || 0;
+  const pixelCount = Math.floor(decoded.data.length / 4);
+  if (pixelCount === 0 || width <= 0 || height <= 0) return [];
+
+  // Exclude top/bottom/side letterbox bars on standard wide thumbnails while keeping full scan on tiny buffers.
+  const cropMargins = width >= 60 && height >= 40;
+  const xMin = cropMargins ? Math.floor(width * 0.1) : 0;
+  const xMax = cropMargins ? Math.ceil(width * 0.9) : width;
+  const yMin = cropMargins ? Math.floor(height * 0.12) : 0;
+  const yMax = cropMargins ? Math.ceil(height * 0.88) : height;
+
+  const croppedPixels = Math.max(1, (xMax - xMin) * (yMax - yMin));
+  const step = Math.max(1, Math.floor(croppedPixels / (MAX_SAMPLED_PIXELS * 2)));
+  const sampledArgb: number[] = [];
+
+  let scanned = 0;
+  for (let y = yMin; y < yMax; y += 1) {
+    for (let x = xMin; x < xMax; x += 1) {
+      scanned += 1;
+      if (scanned % step !== 0 && step > 1) continue;
+      const offset = (y * width + x) * 4;
+      const r = decoded.data[offset];
+      const g = decoded.data[offset + 1];
+      const b = decoded.data[offset + 2];
+      const a = decoded.data[offset + 3];
+      if (a < 250) continue;
+      if (cropMargins && r < 14 && g < 14 && b < 14) continue;
+
+      const argb = ((255 << 24) | (r << 16) | (g << 8) | b) >>> 0;
+      sampledArgb.push(argb);
+    }
+  }
+
+  return sampledArgb;
+}
+
+/** Extract both primary Material You seed color and a rich 3-color ambient triad from JPEG artwork bytes. */
+export function extractAmbientPaletteFromJpegBytes(
+  bytes: Uint8Array,
+  fallbackHex: string = DEFAULT_SEED_COLOR,
+): ExtractedTrackPalette {
+  try {
+    const sampledArgb = sampleJpegArgbPixels(bytes);
+    if (sampledArgb.length === 0) {
+      return {
+        seedHex: fallbackHex,
+        ambientColors: deriveAmbientTriadFromSeed(fallbackHex),
+      };
+    }
+
+    const quantized = QuantizerCelebi.quantize(sampledArgb, 128);
+    const fallbackArgb = argbFromHex(fallbackHex);
+    const rankedStrict = Score.score(quantized, {
+      desired: 4,
+      fallbackColorARGB: fallbackArgb,
+      filter: true,
+    });
+
+    const useStrict = rankedStrict[0] !== undefined && rankedStrict[0] !== fallbackArgb;
+    const ranked = useStrict
+      ? rankedStrict
+      : Score.score(quantized, {
+          desired: 4,
+          fallbackColorARGB: fallbackArgb,
+          filter: false,
+        });
+
+    const seedHex = hexFromArgb(ranked[0] ?? fallbackArgb).toUpperCase();
+    const chosenHcts: Hct[] = [];
+    for (const argb of ranked) {
+      const hct = Hct.fromInt(argb);
+      if (hct.chroma < 10 || hct.tone > 92 || hct.tone < 10) continue;
+      if (chosenHcts.every((prev) => hueDistance(prev.hue, hct.hue) >= 18)) {
+        chosenHcts.push(hct);
+      }
+      if (chosenHcts.length >= 3) break;
+    }
+
+    if (chosenHcts.length === 0) {
+      return {
+        seedHex,
+        ambientColors: deriveAmbientTriadFromSeed(seedHex),
+      };
+    }
+
+    const base = chosenHcts[0];
+    const tunedColors: string[] = chosenHcts.map((hct) =>
+      tuneAmbientHctHex(hct.hue, hct.chroma, hct.tone),
+    );
+    if (tunedColors.length === 1) {
+      tunedColors.push(
+        tuneAmbientHctHex(base.hue - 26, base.chroma * 0.94, base.tone + 6),
+        tuneAmbientHctHex(base.hue + 28, base.chroma * 0.9, base.tone - 5),
+      );
+    } else if (tunedColors.length === 2) {
+      const second = chosenHcts[1];
+      const thirdHue =
+        hueDistance(base.hue + 28, second.hue) >= 18 ? base.hue + 28 : base.hue - 30;
+      tunedColors.push(tuneAmbientHctHex(thirdHue, base.chroma * 0.9, base.tone - 3));
+    }
+
+    return {
+      seedHex,
+      ambientColors: [tunedColors[0], tunedColors[1], tunedColors[2]],
+    };
+  } catch {
+    return {
+      seedHex: fallbackHex,
+      ambientColors: deriveAmbientTriadFromSeed(fallbackHex),
+    };
+  }
+}
 
 /** Extract the most suitable Material You seed hex color from JPEG image bytes. */
 export function extractSeedFromJpegBytes(
   bytes: Uint8Array,
   fallbackHex: string = DEFAULT_SEED_COLOR,
 ): string {
-  try {
-    const decoded = jpeg.decode(bytes, {
-      useTArray: true,
-      formatAsRGBA: true,
-      tolerantDecoding: true,
-    });
-
-    const width = decoded.width || 0;
-    const height = decoded.height || 0;
-    const pixelCount = Math.floor(decoded.data.length / 4);
-    if (pixelCount === 0 || width <= 0 || height <= 0) return fallbackHex;
-
-    // Exclude top/bottom/side letterbox bars on standard wide thumbnails while keeping full scan on tiny buffers.
-    const cropMargins = width >= 60 && height >= 40;
-    const xMin = cropMargins ? Math.floor(width * 0.1) : 0;
-    const xMax = cropMargins ? Math.ceil(width * 0.9) : width;
-    const yMin = cropMargins ? Math.floor(height * 0.12) : 0;
-    const yMax = cropMargins ? Math.ceil(height * 0.88) : height;
-
-    const croppedPixels = Math.max(1, (xMax - xMin) * (yMax - yMin));
-    const step = Math.max(1, Math.floor(croppedPixels / (MAX_SAMPLED_PIXELS * 2)));
-    const sampledArgb: number[] = [];
-
-    let scanned = 0;
-    for (let y = yMin; y < yMax; y += 1) {
-      for (let x = xMin; x < xMax; x += 1) {
-        scanned += 1;
-        if (scanned % step !== 0 && step > 1) continue;
-        const offset = (y * width + x) * 4;
-        const r = decoded.data[offset];
-        const g = decoded.data[offset + 1];
-        const b = decoded.data[offset + 2];
-        const a = decoded.data[offset + 3];
-        if (a < 250) continue;
-        // Skip near-pure black letterbox padding pixels when larger thumbnails have plenty of area.
-        if (cropMargins && r < 14 && g < 14 && b < 14) continue;
-
-        const argb = ((255 << 24) | (r << 16) | (g << 8) | b) >>> 0;
-        sampledArgb.push(argb);
-      }
-    }
-
-    if (sampledArgb.length === 0) return fallbackHex;
-
-    const quantized = QuantizerCelebi.quantize(sampledArgb, 128);
-    const fallbackArgb = argbFromHex(fallbackHex);
-    const rankedStrict = Score.score(quantized, {
-      desired: 1,
-      fallbackColorARGB: fallbackArgb,
-      filter: true,
-    });
-
-    const strictHex = hexFromArgb(rankedStrict[0] ?? fallbackArgb).toUpperCase();
-    if (rankedStrict[0] !== fallbackArgb) {
-      return strictHex;
-    }
-
-    // Muted/pastel artwork (e.g. grey-blue albums) may be rejected by filter:true — extract its real hue cleanly.
-    const rankedRelaxed = Score.score(quantized, {
-      desired: 1,
-      fallbackColorARGB: fallbackArgb,
-      filter: false,
-    });
-    return hexFromArgb(rankedRelaxed[0] ?? fallbackArgb).toUpperCase();
-  } catch {
-    return fallbackHex;
-  }
+  return extractAmbientPaletteFromJpegBytes(bytes, fallbackHex).seedHex;
 }
