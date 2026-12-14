@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildTrackCredits,
+  cleanTitleForLyricsQuery,
   findActiveLyricIndex,
+  findActiveWordIndex,
   parseLrcLines,
 } from '@/lib/music/lyrics';
 import {
@@ -34,6 +36,15 @@ describe('Lyrics parser, library social toggles & Home discovery engine', () => 
     );
     expect(credits.mainArtist).toBe('Wiz Khalifa');
     expect(credits.entries.some((e) => e.name.includes('Charlie Puth'))).toBe(true);
+
+    // Enhanced LRC word-level timestamps & clean title parsing
+    expect(cleanTitleForLyricsQuery('Let Down (Remastered)')).toBe('Let Down');
+    const enhanced = parseLrcLines('[00:10.00]<00:10.00>Today <00:10.60>is <00:11.10>bright');
+    expect(enhanced).toHaveLength(1);
+    expect(enhanced[0].text).toBe('Today is bright');
+    expect(enhanced[0].words).toHaveLength(3);
+    expect(findActiveWordIndex(enhanced[0].words!, 10.7)).toBe(1);
+    expect(findActiveWordIndex(enhanced[0].words!, 11.2)).toBe(2);
   });
 
   it('persists followedArtists & presavedReleaseIds and drives Home discovery sections cleanly', () => {

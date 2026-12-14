@@ -381,6 +381,7 @@ export function replaceUpcomingQueue(
   const seenIds = new Set(playedPrefix.map((item) => item.id));
   const filteredNext = recommendations.filter((item) => {
     if (seenIds.has(item.id)) return false;
+    if (isSameUnderlyingSong(item, current)) return false;
     seenIds.add(item.id);
     return true;
   });

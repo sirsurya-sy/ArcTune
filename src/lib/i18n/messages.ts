@@ -190,6 +190,11 @@ export interface Messages {
     lyricsCollapse: string;
     lyricsUnavailable: string;
     lyricsLoading: string;
+    lyricsWordSynced: string;
+    lyricsLineSynced: string;
+    lyricsPlainLabel: string;
+    lyricsSyncToCurrent: string;
+    lyricsFullscreenAria: string;
     creditsTitle: string;
     showAll: string;
     showLess: string;
@@ -548,6 +553,11 @@ const EN_MESSAGES: Messages = {
     lyricsCollapse: 'Collapse lyrics',
     lyricsUnavailable: 'Lyrics are unavailable for this track.',
     lyricsLoading: 'Loading lyrics...',
+    lyricsWordSynced: 'Word-level synced lyrics',
+    lyricsLineSynced: 'Synced lyrics',
+    lyricsPlainLabel: 'Unsynced lyrics',
+    lyricsSyncToCurrent: 'Sync to current line',
+    lyricsFullscreenAria: 'Fullscreen lyrics player',
     creditsTitle: 'Credits',
     showAll: 'Show all',
     showLess: 'Show less',
@@ -926,6 +936,11 @@ const ID_MESSAGES: Messages = {
     lyricsCollapse: 'Perkecil lirik',
     lyricsUnavailable: 'Lirik belum tersedia untuk lagu ini.',
     lyricsLoading: 'Memuat lirik...',
+    lyricsWordSynced: 'Lirik sinkronisasi per kata',
+    lyricsLineSynced: 'Lirik tersinkronisasi',
+    lyricsPlainLabel: 'Lirik teks biasa (tanpa timestamp)',
+    lyricsSyncToCurrent: 'Kembali ke baris aktif',
+    lyricsFullscreenAria: 'Pemutar lirik layar penuh',
     creditsTitle: 'Kredit',
     showAll: 'Lihat semua',
     showLess: 'Lebih sedikit',

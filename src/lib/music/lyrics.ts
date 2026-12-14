@@ -1,12 +1,21 @@
-export interface LyricLine {
+export interface LyricWord {
   timeSec: number;
   text: string;
 }
+
+export interface LyricLine {
+  timeSec: number;
+  text: string;
+  words?: LyricWord[];
+}
+
+export type LyricsSyncMode = 'word' | 'line' | 'plain';
 
 export interface LyricsPayload {
   trackTitle: string;
   artist: string;
   synced: boolean;
+  syncMode?: LyricsSyncMode;
   lines: LyricLine[];
   plainLines: string[];
   source: 'lrclib' | 'none';
@@ -19,8 +28,38 @@ export interface TrackCreditEntry {
 }
 
 const LRC_TIME_TAG_RE = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+const LRC_WORD_TAG_RE = /<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>/g;
 
-/** Parse an LRC timestamped lyrics string into sorted LyricLine entries. */
+function parseClockMatch(minutesRaw: string, secondsRaw: string, fracRaw = '0'): number | null {
+  const minutes = Number(minutesRaw);
+  const seconds = Number(secondsRaw);
+  const frac = Number(fracRaw) / Math.pow(10, fracRaw.length);
+  if (!Number.isFinite(minutes) || !Number.isFinite(seconds) || !Number.isFinite(frac)) {
+    return null;
+  }
+  return minutes * 60 + seconds + frac;
+}
+
+function parseEnhancedWords(body: string): LyricWord[] | undefined {
+  LRC_WORD_TAG_RE.lastIndex = 0;
+  const tagMatches = [...body.matchAll(LRC_WORD_TAG_RE)];
+  if (tagMatches.length === 0) return undefined;
+
+  const words: LyricWord[] = [];
+  for (let i = 0; i < tagMatches.length; i += 1) {
+    const match = tagMatches[i];
+    const startIdx = (match.index ?? 0) + match[0].length;
+    const endIdx = i + 1 < tagMatches.length ? tagMatches[i + 1].index ?? body.length : body.length;
+    const chunk = body.slice(startIdx, endIdx).trim();
+    const timeSec = parseClockMatch(match[1], match[2], match[3]);
+    if (chunk && timeSec !== null) {
+      words.push({ timeSec, text: chunk });
+    }
+  }
+  return words.length > 0 ? words : undefined;
+}
+
+/** Parse standard or Enhanced LRC (`<mm:ss.xx>`) lyrics into sorted lines, preserving genuine word timestamps when present. */
 export function parseLrcLines(rawLrc: string): LyricLine[] {
   const entries: LyricLine[] = [];
   for (const rawLine of rawLrc.split(/\r?\n/)) {
@@ -28,21 +67,20 @@ export function parseLrcLines(rawLrc: string): LyricLine[] {
     LRC_TIME_TAG_RE.lastIndex = 0;
     let match: RegExpExecArray | null = LRC_TIME_TAG_RE.exec(rawLine);
     while (match !== null) {
-      const minutes = Number(match[1]);
-      const seconds = Number(match[2]);
-      const fracRaw = match[3] ?? '0';
-      const frac = Number(fracRaw) / Math.pow(10, fracRaw.length);
-      if (Number.isFinite(minutes) && Number.isFinite(seconds)) {
-        timestamps.push(minutes * 60 + seconds + frac);
+      const parsedSec = parseClockMatch(match[1], match[2], match[3]);
+      if (parsedSec !== null) {
+        timestamps.push(parsedSec);
       }
       match = LRC_TIME_TAG_RE.exec(rawLine);
     }
 
-    const cleanedText = rawLine.replace(LRC_TIME_TAG_RE, '').trim();
+    const bodyWithoutLineTags = rawLine.replace(LRC_TIME_TAG_RE, '').trim();
+    const words = parseEnhancedWords(bodyWithoutLineTags);
+    const cleanedText = bodyWithoutLineTags.replace(LRC_WORD_TAG_RE, '').replace(/\s+/g, ' ').trim();
     if (!cleanedText || timestamps.length === 0) continue;
 
     for (const timeSec of timestamps) {
-      entries.push({ timeSec, text: cleanedText });
+      entries.push(words && timestamps.length === 1 ? { timeSec, text: cleanedText, words } : { timeSec, text: cleanedText });
     }
   }
 
@@ -52,7 +90,7 @@ export function parseLrcLines(rawLrc: string): LyricLine[] {
 /** Find the index of the currently active lyric line at playback position currentTimeSec. */
 export function findActiveLyricIndex(lines: readonly LyricLine[], currentTimeSec: number): number {
   if (lines.length === 0) return -1;
-  const cursor = currentTimeSec + 0.18;
+  const cursor = currentTimeSec + 0.14;
   let active = -1;
   for (let i = 0; i < lines.length; i += 1) {
     if (lines[i].timeSec <= cursor) {
@@ -62,6 +100,30 @@ export function findActiveLyricIndex(lines: readonly LyricLine[], currentTimeSec
     }
   }
   return active >= 0 ? active : 0;
+}
+
+/** Find active word index strictly from genuine word-level timestamps when available. */
+export function findActiveWordIndex(words: readonly LyricWord[], currentTimeSec: number): number {
+  if (words.length === 0) return -1;
+  const cursor = currentTimeSec + 0.08;
+  let active = -1;
+  for (let i = 0; i < words.length; i += 1) {
+    if (words[i].timeSec <= cursor) {
+      active = i;
+    } else {
+      break;
+    }
+  }
+  return active;
+}
+
+/** Clean edition/remaster noise before querying lyrics providers so tracks like "Let Down (Remastered)" match accurately. */
+export function cleanTitleForLyricsQuery(title: string): string {
+  return title
+    .replace(/\([^)]*(?:remaster(?:ed)?|official|audio|video|lyrics?|mv|hd|4k|deluxe|version|live|feat\.?|ft\.?)[^)]*\)/gi, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** Extract clean main artist, featured collaborators, and source channel credits for the Credits card. */

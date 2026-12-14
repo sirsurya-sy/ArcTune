@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildTrackCredits, parseLrcLines, type LyricsPayload } from '@/lib/music/lyrics';
+import {
+  buildTrackCredits,
+  cleanTitleForLyricsQuery,
+  parseLrcLines,
+  type LyricsPayload,
+  type LyricsSyncMode,
+} from '@/lib/music/lyrics';
 import { extractSongIdentity } from '@/lib/music/recommendations';
 
 interface LrcLibRecord {
@@ -27,11 +33,18 @@ function toLyricsPayload(
         .filter((line) => line.length > 0)
     : syncedLines.map((line) => line.text);
 
+  const hasWordTimestamps = syncedLines.some((line) => Array.isArray(line.words) && line.words.length > 0);
+  const syncMode: LyricsSyncMode = hasWordTimestamps
+    ? 'word'
+    : syncedLines.length > 0
+      ? 'line'
+      : 'plain';
   const hasLyrics = syncedLines.length > 0 || plainLines.length > 0;
   return {
     trackTitle: record?.trackName?.trim() || fallbackTitle,
     artist: record?.artistName?.trim() || fallbackArtist,
     synced: syncedLines.length > 0,
+    syncMode,
     lines: syncedLines,
     plainLines,
     source: hasLyrics ? 'lrclib' : 'none',
@@ -53,7 +66,10 @@ export async function GET(request: NextRequest) {
 
   const identity = extractSongIdentity(rawTitle, rawChannel);
   const credits = buildTrackCredits(rawTitle, rawChannel);
-  const trackName = credits.songName.replace(/\([^)]*\)/g, '').trim() || identity.coreTitle;
+  const trackName =
+    cleanTitleForLyricsQuery(credits.songName) ||
+    cleanTitleForLyricsQuery(rawTitle) ||
+    identity.coreTitle;
   const artistName = credits.mainArtist || identity.primaryArtist;
   const cacheKey = `${artistName.toLowerCase()}::${trackName.toLowerCase()}`;
 

@@ -94,5 +94,10 @@ describe('m3Theme engine', () => {
     expect(vars['--md-sys-color-surface-container-highest']).toBe(tokens.surfaceContainerHighest);
     expect(vars['--md-sys-color-on-primary-container']).toBe(tokens.onPrimaryContainer);
     expect(vars['--arc-accent-text']).toBe(tokens.accentText);
+    expect(vars['--arc-lyrics-bg']).toBe(tokens.lyricsBg);
+    expect(vars['--arc-lyrics-fullscreen-bg']).toBe(tokens.lyricsFullscreenBg);
+    expect(vars['--arc-lyrics-ink']).toBe(tokens.lyricsInk);
+    expect(computeContrastRatio(tokens.lyricsInk, tokens.lyricsBg)).toBeGreaterThanOrEqual(4.5);
+    expect(computeContrastRatio(tokens.lyricsInk, tokens.lyricsFullscreenBg)).toBeGreaterThanOrEqual(4.5);
   });
 });

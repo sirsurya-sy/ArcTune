@@ -224,16 +224,16 @@ export function NowPlayingWorkspace({
             <div
               className={
                 isSheetOpen
-                  ? 'mt-3 flex flex-1 min-h-0 flex-col space-y-3'
-                  : 'hidden xl:mt-3 xl:flex xl:flex-1 xl:min-h-0 xl:flex-col xl:space-y-3'
+                  ? 'mt-2.5 flex flex-1 min-h-0 flex-col space-y-2.5'
+                  : 'hidden xl:mt-2.5 xl:flex xl:flex-1 xl:min-h-0 xl:flex-col xl:space-y-2.5'
               }
             >
               {queueOpen ? (
                 <QueuePanel onClose={() => setQueueOpen(false)} />
               ) : (
-                <div className="min-h-0 flex-1 overflow-y-auto arc-scrollbar pr-0.5 space-y-3">
+                <div className="min-h-0 flex-1 overflow-y-auto arc-scrollbar pr-0.5 space-y-2.5">
                   {currentTrack && (
-                    <div data-testid="now-playing-info" className="px-0.5 space-y-1.5">
+                    <div data-testid="now-playing-info" className="px-0.5">
                       <div className="flex items-start justify-between gap-2 min-w-0">
                         <div className="space-y-0.5 min-w-0 flex-1">
                           <p className="line-clamp-2 text-sm font-semibold leading-snug">

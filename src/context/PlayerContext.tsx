@@ -56,6 +56,7 @@ import {
 } from '@/lib/music/recommendations';
 import { RELATED_MOOD_POOL } from '@/lib/youtube/seeds';
 import { loadYouTubeIframeApi, type YTPlayer } from '@/lib/player/youtubeIframeLoader';
+import { fetchTrackSeed, getCachedTrackSeed } from '@/lib/theme/cardPaletteCache';
 import { useTheme } from '@/context/ThemeContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 
@@ -82,6 +83,7 @@ interface PlayerContextValue {
   isPlaying: boolean;
   isBuffering: boolean;
   currentTimeSec: number;
+  getLivePlaybackTimeSec: () => number;
   durationSec: number;
   volume: number;
   isMuted: boolean;
@@ -218,6 +220,11 @@ export function PlayerProvider({
 
   const resumeSeekRef = useRef<number>(0);
   const pendingSeekSecRef = useRef<number>(0);
+  const clockAnchorRef = useRef<{ timeSec: number; perfMs: number; playing: boolean }>({
+    timeSec: 0,
+    perfMs: 0,
+    playing: false,
+  });
   const desiredPlayingRef = useRef<boolean>(false);
   const lastToggleIntentRef = useRef<{ playing: boolean; at: number } | null>(null);
   const lastCompletedKeyRef = useRef<string | null>(null);
@@ -250,6 +257,11 @@ export function PlayerProvider({
 
   const syncIsPlaying = useCallback((nextPlaying: boolean) => {
     isPlayingRef.current = nextPlaying;
+    clockAnchorRef.current = {
+      timeSec: currentTimeRef.current,
+      perfMs: typeof performance !== 'undefined' ? performance.now() : 0,
+      playing: nextPlaying,
+    };
     setIsPlaying(nextPlaying);
   }, []);
 
@@ -1035,6 +1047,12 @@ export function PlayerProvider({
         const awaitingRecoverySeek =
           retryStateRef.current.timerId !== null || pendingSeekSecRef.current > 1;
         if (Number.isFinite(elapsed) && (!awaitingRecoverySeek || elapsed > 1)) {
+          const isActivelyPlaying = ytState === 1;
+          clockAnchorRef.current = {
+            timeSec: elapsed,
+            perfMs: typeof performance !== 'undefined' ? performance.now() : 0,
+            playing: isActivelyPlaying,
+          };
           setCurrentTimeSec(elapsed);
         }
 
@@ -1129,7 +1147,7 @@ export function PlayerProvider({
       } catch {
         // Ignore transient YT bridge errors.
       }
-    }, 200);
+    }, 120);
     return () => window.clearInterval(intervalId);
   }, [
     isPlaying,
@@ -1139,27 +1157,24 @@ export function PlayerProvider({
     ensureFadeLoopRunning,
   ]);
 
-  // Sync active track thumbnail into Material You Dynamic Theme.
+  // Sync active track thumbnail via shared palette cache so all theme & lyrics surfaces share one source of truth.
   useEffect(() => {
     if (!activeTrackId) {
       applyTrackSeed(null);
       return;
     }
 
-    let cancelled = false;
-    async function syncPalette(videoId: string) {
-      try {
-        const res = await fetch(`/api/youtube/palette?videoId=${videoId}`);
-        const json = (await res.json()) as { ok: boolean; data?: { seedHex?: string } };
-        if (!cancelled && json.ok && json.data?.seedHex) {
-          applyTrackSeed(json.data.seedHex);
-        }
-      } catch {
-        // Keep current palette silently if thumbnail palette fetch fails.
-      }
+    const immediateCached = getCachedTrackSeed(activeTrackId);
+    if (immediateCached) {
+      applyTrackSeed(immediateCached);
     }
 
-    void syncPalette(activeTrackId);
+    let cancelled = false;
+    void fetchTrackSeed(activeTrackId).then((seedHex) => {
+      if (!cancelled && seedHex) {
+        applyTrackSeed(seedHex);
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -1471,6 +1486,11 @@ export function PlayerProvider({
       const clamped = Math.max(0, seconds);
       pendingSeekSecRef.current = 0;
       retryStateRef.current.resumeAtSec = clamped;
+      clockAnchorRef.current = {
+        timeSec: clamped,
+        perfMs: typeof performance !== 'undefined' ? performance.now() : 0,
+        playing: isPlayingRef.current,
+      };
       setCurrentTimeSec(clamped);
 
       const deckIdx = activeDeckRef.current;
@@ -1646,6 +1666,31 @@ export function PlayerProvider({
     }
   }, [currentTrack, togglePlayPause, prev, next]);
 
+  const getLivePlaybackTimeSec = useCallback((): number => {
+    const deckIdx = activeDeckRef.current;
+    const player = ytPlayersRef.current[deckIdx];
+    const ready = deckReadyRef.current[deckIdx];
+    if (player && ready && isPlayingRef.current) {
+      try {
+        const ytState = player.getPlayerState?.();
+        const raw = player.getCurrentTime?.();
+        if (ytState === 1 && typeof raw === 'number' && Number.isFinite(raw)) {
+          const anchor = clockAnchorRef.current;
+          const perfNow = typeof performance !== 'undefined' ? performance.now() : 0;
+          if (Math.abs(raw - anchor.timeSec) < 0.02 && anchor.playing) {
+            const subFrameDelta = Math.min(0.28, Math.max(0, (perfNow - anchor.perfMs) / 1000));
+            return Math.max(0, raw + subFrameDelta);
+          }
+          clockAnchorRef.current = { timeSec: raw, perfMs: perfNow, playing: true };
+          return Math.max(0, raw);
+        }
+      } catch {
+        // Fallback smoothly to tracked anchor when iframe bridge is unavailable.
+      }
+    }
+    return Math.max(0, currentTimeRef.current);
+  }, []);
+
   const value = useMemo<PlayerContextValue>(
     () => ({
       queue: queueState.queue,
@@ -1656,6 +1701,7 @@ export function PlayerProvider({
       isPlaying,
       isBuffering,
       currentTimeSec,
+      getLivePlaybackTimeSec,
       durationSec,
       volume,
       isMuted,
@@ -1690,6 +1736,7 @@ export function PlayerProvider({
       isPlaying,
       isBuffering,
       currentTimeSec,
+      getLivePlaybackTimeSec,
       durationSec,
       volume,
       isMuted,

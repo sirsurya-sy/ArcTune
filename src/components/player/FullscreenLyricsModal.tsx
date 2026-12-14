@@ -1,0 +1,557 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Compass,
+  Heart,
+  Minimize2,
+  Pause,
+  Play,
+  Plus,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import type { Track } from '@/types/music';
+import { usePlayer } from '@/context/PlayerContext';
+import { useOptionalLibrary } from '@/context/LibraryContext';
+import { useOptionalLanguage } from '@/context/LanguageContext';
+import { useOptionalTheme } from '@/context/ThemeContext';
+import { WavyProgressSlider } from '@/components/player/WavyProgressSlider';
+import { formatPlayerClock } from '@/lib/youtube/parsers';
+import {
+  buildTrackCredits,
+  findActiveLyricIndex,
+  findActiveWordIndex,
+  type LyricsPayload,
+} from '@/lib/music/lyrics';
+import { prefersReducedMotion } from '@/lib/motion/glisseSpring';
+
+interface FullscreenLyricsModalProps {
+  open: boolean;
+  onClose: () => void;
+  track: Track;
+  lyrics: LyricsPayload | null;
+  loading: boolean;
+}
+
+/** Full-viewport theme-adaptive Lyrics & Immersive Player view synced in real time to active audio playback. */
+export function FullscreenLyricsModal({
+  open,
+  onClose,
+  track,
+  lyrics,
+  loading,
+}: FullscreenLyricsModalProps) {
+  const {
+    isPlaying,
+    currentTimeSec,
+    getLivePlaybackTimeSec,
+    durationSec,
+    volume,
+    isMuted,
+    shuffle,
+    repeat,
+    togglePlayPause,
+    next,
+    prev,
+    seekTo,
+    setVolume,
+    toggleMute,
+    toggleShuffle,
+    cycleRepeat,
+  } = usePlayer();
+  const library = useOptionalLibrary();
+  const theme = useOptionalTheme();
+  const { t } = useOptionalLanguage();
+
+  const [rafTime, setRafTime] = useState<{ trackId: string; timeSec: number } | null>(null);
+  const [scrollOverride, setScrollOverride] = useState<{ trackId: string; away: boolean } | null>(
+    null,
+  );
+
+  const lyricsScrollRef = useRef<HTMLDivElement>(null);
+  const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const manualPauseUntilRef = useRef(0);
+
+  const syncMode = lyrics?.syncMode ?? (lyrics?.synced ? 'line' : 'plain');
+  const lines = useMemo(
+    () => (Array.isArray(lyrics?.lines) ? lyrics.lines : []),
+    [lyrics],
+  );
+  const plainLines = useMemo(
+    () => (Array.isArray(lyrics?.plainLines) ? lyrics.plainLines : []),
+    [lyrics],
+  );
+
+  // Sync live clock smoothly on every animation frame while open & playing, anchored strictly to actual player time.
+  useEffect(() => {
+    if (!open || !isPlaying || syncMode === 'plain') return;
+
+    let rafId = 0;
+    const tick = () => {
+      const realPos = getLivePlaybackTimeSec();
+      setRafTime({ trackId: track.id, timeSec: realPos });
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [open, isPlaying, syncMode, track.id, getLivePlaybackTimeSec]);
+
+  // Support Escape key cleanly to exit fullscreen lyrics.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  const effectiveTimeSec =
+    isPlaying &&
+    syncMode !== 'plain' &&
+    rafTime &&
+    rafTime.trackId === track.id &&
+    Math.abs(rafTime.timeSec - currentTimeSec) < 0.75
+      ? rafTime.timeSec
+      : currentTimeSec;
+  const userScrolledAway = scrollOverride?.trackId === track.id && scrollOverride.away;
+  const activeLineIdx = useMemo(() => {
+    if (syncMode === 'plain' || lines.length === 0) return -1;
+    return findActiveLyricIndex(lines, effectiveTimeSec);
+  }, [syncMode, lines, effectiveTimeSec]);
+
+  // Smoothly auto-center active line inside lyrics scroll viewport whenever vocal line advances.
+  useEffect(() => {
+    if (!open || activeLineIdx < 0 || syncMode === 'plain') return;
+    if (Date.now() < manualPauseUntilRef.current) return;
+
+    const container = lyricsScrollRef.current;
+    const activeEl = lineRefs.current[activeLineIdx];
+    if (!container || !activeEl) return;
+
+    const targetTop =
+      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
+    const clampedTop = Math.max(0, targetTop);
+    const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    if (typeof container.scrollTo === 'function') {
+      container.scrollTo({ top: clampedTop, behavior });
+    }
+  }, [open, activeLineIdx, syncMode, track.id]);
+
+  // Reset manual scroll lock timer on track change without triggering synchronous state cascades.
+  useEffect(() => {
+    manualPauseUntilRef.current = 0;
+  }, [track.id]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  const credits = buildTrackCredits(track.title, track.channelTitle);
+  const maxSeek = durationSec > 0 ? durationSec : Math.max(100, Math.ceil(effectiveTimeSec));
+  const clampedSeek = Math.min(effectiveTimeSec, maxSeek);
+  const wavyProgress = theme?.settings.wavyProgressEnabled ?? true;
+  const volumePercent = isMuted ? 0 : Math.min(100, Math.max(0, volume));
+  const liked = library?.isLiked(track.id) ?? false;
+
+  const syncLabel =
+    syncMode === 'word'
+      ? t.queue.lyricsWordSynced
+      : syncMode === 'line'
+        ? t.queue.lyricsLineSynced
+        : t.queue.lyricsPlainLabel;
+
+  const markManualScroll = () => {
+    if (syncMode === 'plain' || lines.length === 0) return;
+    manualPauseUntilRef.current = Date.now() + 4500;
+    setScrollOverride({ trackId: track.id, away: true });
+  };
+
+  const handleRecenter = () => {
+    manualPauseUntilRef.current = 0;
+    setScrollOverride(null);
+    const container = lyricsScrollRef.current;
+    const activeEl = activeLineIdx >= 0 ? lineRefs.current[activeLineIdx] : null;
+    if (container && activeEl && typeof container.scrollTo === 'function') {
+      const targetTop =
+        activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
+      container.scrollTo({
+        top: Math.max(0, targetTop),
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    }
+  };
+
+  const content = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.queue.lyricsFullscreenAria}
+      data-testid="fullscreen-lyrics-view"
+      className="fixed inset-0 z-[120] flex h-dvh w-screen flex-col overflow-hidden transition-[background-color,color] duration-400"
+      style={{
+        backgroundColor: 'var(--arc-lyrics-fullscreen-bg)',
+        color: 'var(--arc-lyrics-ink)',
+        backgroundImage:
+          'radial-gradient(85% 75% at 15% 22%, color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent), transparent 64%), radial-gradient(75% 75% at 88% 82%, color-mix(in srgb, var(--md-sys-color-secondary) 14%, transparent), transparent 70%)',
+      }}
+    >
+      {/* Top Bar */}
+      <header className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 border-b border-[var(--arc-lyrics-border)]/70">
+        <div className="flex items-center gap-2 min-w-0">
+          {lyrics && lyrics.source !== 'none' && (
+            <span
+              data-testid="fullscreen-lyrics-sync-badge"
+              className="inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold tracking-wide"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary-container)',
+                color: 'var(--md-sys-color-on-primary-container)',
+              }}
+            >
+              {syncLabel}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.queue.lyricsCollapse}
+            className="m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--arc-border-subtle)] bg-[var(--arc-card)]/85 text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]"
+          >
+            <Minimize2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            data-testid="fullscreen-lyrics-close"
+            onClick={onClose}
+            aria-label={t.queue.closeQueueView}
+            className="m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--arc-border-subtle)] bg-[var(--arc-card)]/85 text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      {/* Main Split Stage */}
+      <div className="min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-4 lg:gap-10 max-w-6xl w-full mx-auto px-4 sm:px-8 py-4 lg:py-8 overflow-hidden">
+        {/* Left Player Console */}
+        <section className="flex flex-col items-center lg:items-stretch justify-center gap-4 lg:gap-5 shrink-0">
+          <div className="flex flex-row lg:flex-col items-center lg:items-stretch gap-4 w-full max-w-md lg:max-w-none">
+            <div className="relative h-24 w-24 sm:h-32 sm:w-32 lg:h-auto lg:w-full lg:aspect-square shrink-0 overflow-hidden rounded-[22px] lg:rounded-[26px] border border-[var(--arc-lyrics-border)] [box-shadow:var(--arc-shadow-spotlight)] bg-[var(--arc-card)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={track.thumbnailUrl}
+                alt={track.title}
+                width={480}
+                height={480}
+                className="h-full w-full object-cover scale-[1.35]"
+              />
+            </div>
+
+            <div className="flex flex-1 min-w-0 items-start justify-between gap-2 pt-1">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <h1 className="line-clamp-2 text-base sm:text-xl font-bold leading-snug">
+                  {credits.songName || track.title}
+                </h1>
+                <p className="truncate text-xs sm:text-sm font-medium text-[var(--arc-lyrics-ink-muted)]">
+                  {credits.mainArtist}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-0.5 shrink-0">
+                {library && (
+                  <button
+                    type="button"
+                    onClick={() => library.toggleLike(track)}
+                    aria-label={liked ? t.track.unlike(track.title) : t.track.like(track.title)}
+                    aria-pressed={liked}
+                    className={`m3-spring inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                      liked
+                        ? 'text-[var(--md-sys-color-primary)]'
+                        : 'text-[var(--arc-lyrics-ink-muted)] hover:text-[var(--arc-lyrics-ink)]'
+                    }`}
+                  >
+                    <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} aria-hidden="true" />
+                  </button>
+                )}
+                {library && (
+                  <button
+                    type="button"
+                    onClick={() => library.openAddToPlaylistModal(track)}
+                    aria-label={t.track.saveToPlaylist(track.title)}
+                    className="m3-spring inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--arc-lyrics-ink-muted)] hover:text-[var(--arc-lyrics-ink)]"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Seek Bar + Timestamps */}
+          <div className="w-full max-w-md lg:max-w-none space-y-1.5">
+            <WavyProgressSlider
+              min={0}
+              max={maxSeek}
+              value={clampedSeek}
+              isPlaying={isPlaying}
+              wavy={wavyProgress}
+              ariaLabel={t.player.seekLabel}
+              onChange={(nextVal) => {
+                manualPauseUntilRef.current = 0;
+                setScrollOverride(null);
+                seekTo(nextVal);
+                setRafTime({ trackId: track.id, timeSec: nextVal });
+              }}
+            />
+            <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-[var(--arc-lyrics-ink-muted)]">
+              <span>{formatPlayerClock(clampedSeek)}</span>
+              <span>{formatPlayerClock(durationSec)}</span>
+            </div>
+          </div>
+
+          {/* Transport Controls */}
+          <div className="flex items-center justify-center gap-3 sm:gap-4 w-full max-w-md lg:max-w-none">
+            <button
+              type="button"
+              onClick={toggleShuffle}
+              aria-label={t.player.shuffleLabel}
+              aria-pressed={shuffle}
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                shuffle
+                  ? 'text-[var(--arc-accent-text)] bg-[var(--md-sys-color-primary-container)]'
+                  : 'text-[var(--arc-lyrics-ink-muted)] hover:text-[var(--arc-lyrics-ink)]'
+              }`}
+            >
+              <Shuffle className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={prev}
+              aria-label={t.player.prevTrack}
+              className="m3-spring inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--arc-lyrics-ink)] hover:bg-[var(--arc-surface-secondary)]/60"
+            >
+              <SkipBack className="h-5 w-5" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={togglePlayPause}
+              aria-label={isPlaying ? t.player.pause : t.player.play}
+              aria-pressed={isPlaying}
+              data-playing={isPlaying ? 'true' : 'false'}
+              className="m3-play-morph flex h-14 w-14 items-center justify-center shadow-md active:scale-[0.96]"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary)',
+                color: 'var(--md-sys-color-on-primary)',
+              }}
+            >
+              {isPlaying ? (
+                <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
+              ) : (
+                <Play className="h-6 w-6 fill-current translate-x-0.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={next}
+              aria-label={t.player.nextTrack}
+              className="m3-spring inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--arc-lyrics-ink)] hover:bg-[var(--arc-surface-secondary)]/60"
+            >
+              <SkipForward className="h-5 w-5" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleRepeat}
+              aria-label={t.player.repeatLabel(repeat)}
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                repeat !== 'off'
+                  ? 'text-[var(--arc-accent-text)] bg-[var(--md-sys-color-primary-container)]'
+                  : 'text-[var(--arc-lyrics-ink-muted)] hover:text-[var(--arc-lyrics-ink)]'
+              }`}
+            >
+              {repeat === 'one' ? (
+                <Repeat1 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Repeat className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          {/* Volume Control (Desktop/Tablet) */}
+          <div className="hidden sm:flex items-center justify-center gap-2.5 w-full max-w-[260px] pt-1">
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={isMuted || volume === 0 ? t.player.unmuteLabel : t.player.muteLabel}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-lyrics-ink-muted)] hover:text-[var(--arc-lyrics-ink)]"
+            >
+              {isMuted || volume === 0 ? (
+                <VolumeX className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <div className="relative flex-1 flex items-center h-6">
+              <div className="h-1 w-full rounded-full bg-[var(--arc-lyrics-border)] overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-150"
+                  style={{
+                    width: `${volumePercent}%`,
+                    backgroundColor: 'var(--md-sys-color-primary)',
+                  }}
+                />
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={volumePercent}
+                aria-label={t.player.volumeLabel}
+                onChange={(e) => setVolume(Number(e.target.value))}
+                className="absolute inset-0 w-full cursor-pointer opacity-0"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Right Immersive Scrolling Lyrics Viewport */}
+        <section className="relative min-h-0 flex-1 flex flex-col overflow-hidden">
+          <div
+            ref={lyricsScrollRef}
+            onWheel={markManualScroll}
+            onTouchMove={markManualScroll}
+            data-testid="fullscreen-lyrics-scroll"
+            className="min-h-0 flex-1 overflow-y-auto arc-scrollbar px-2 sm:px-6 lg:px-8 py-[22vh] space-y-5 sm:space-y-6"
+          >
+            {loading ? (
+              <div className="flex h-full items-center justify-center">
+                <p className="text-base font-medium text-[var(--arc-lyrics-ink-muted)] animate-pulse">
+                  {t.queue.lyricsLoading}
+                </p>
+              </div>
+            ) : syncMode !== 'plain' && lines.length > 0 ? (
+              lines.map((line, idx) => {
+                const isActive = idx === activeLineIdx;
+                const isPast = idx < activeLineIdx;
+                const activeWordIdx =
+                  isActive && syncMode === 'word' && Array.isArray(line.words)
+                    ? findActiveWordIndex(line.words, effectiveTimeSec)
+                    : -1;
+
+                return (
+                  <button
+                    key={`${line.timeSec}-${idx}`}
+                    ref={(el) => {
+                      lineRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    data-active-lyric={isActive ? 'true' : 'false'}
+                    onClick={() => {
+                      manualPauseUntilRef.current = 0;
+                      setScrollOverride(null);
+                      seekTo(line.timeSec);
+                      setRafTime({ trackId: track.id, timeSec: line.timeSec });
+                    }}
+                    className={`block w-full text-left rounded-2xl px-3 py-1.5 transition-all duration-300 ease-out origin-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] ${
+                      isActive
+                        ? 'text-2xl sm:text-3xl lg:text-[34px] font-extrabold leading-tight opacity-100 scale-100'
+                        : isPast
+                          ? 'text-xl sm:text-2xl font-bold leading-snug opacity-40 hover:opacity-75'
+                          : 'text-xl sm:text-2xl font-bold leading-snug opacity-55 hover:opacity-85'
+                    }`}
+                    style={
+                      isActive
+                        ? {
+                            color: 'var(--arc-lyrics-ink)',
+                            backgroundColor:
+                              syncMode === 'line'
+                                ? 'color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent)'
+                                : 'transparent',
+                          }
+                        : { color: 'var(--arc-lyrics-ink)' }
+                    }
+                  >
+                    {isActive && syncMode === 'word' && Array.isArray(line.words) ? (
+                      <span className="inline-flex flex-wrap gap-x-2">
+                        {line.words.map((word, wIdx) => {
+                          const spokenOrActive = wIdx <= activeWordIdx;
+                          return (
+                            <span
+                              key={`${word.timeSec}-${wIdx}`}
+                              data-word-active={wIdx === activeWordIdx ? 'true' : 'false'}
+                              className="transition-colors duration-150"
+                              style={{
+                                color: spokenOrActive
+                                  ? 'var(--arc-lyrics-ink)'
+                                  : 'var(--arc-lyrics-ink-muted)',
+                                opacity: spokenOrActive ? 1 : 0.65,
+                              }}
+                            >
+                              {word.text}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    ) : (
+                      line.text
+                    )}
+                  </button>
+                );
+              })
+            ) : plainLines.length > 0 ? (
+              <div className="space-y-4 py-4">
+                {plainLines.map((line, idx) => (
+                  <p
+                    key={idx}
+                    className="text-lg sm:text-2xl font-semibold leading-relaxed"
+                    style={{ color: 'var(--arc-lyrics-ink)', opacity: 0.9 }}
+                  >
+                    {line}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <div className="flex h-full items-center justify-center">
+                <p className="text-center text-base font-medium text-[var(--arc-lyrics-ink-muted)]">
+                  {t.queue.lyricsUnavailable}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {userScrolledAway && syncMode !== 'plain' && lines.length > 0 && (
+            <button
+              type="button"
+              onClick={handleRecenter}
+              className="m3-spring absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold shadow-lg"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary)',
+                color: 'var(--md-sys-color-on-primary)',
+              }}
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.queue.lyricsSyncToCurrent}</span>
+            </button>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+
+  return createPortal(content, document.body);
+}

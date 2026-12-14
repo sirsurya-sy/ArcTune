@@ -54,6 +54,11 @@ export interface M3ColorTokens {
   inverseOnSurface: string;
   inversePrimary: string;
   accentText: string;
+  lyricsBg: string;
+  lyricsFullscreenBg: string;
+  lyricsBorder: string;
+  lyricsInk: string;
+  lyricsInkMuted: string;
 }
 
 export const DEFAULT_SEED_COLOR = '#B18D19';
@@ -179,6 +184,11 @@ export function generateM3Tokens(
         ...neutral,
         inversePrimary: '#B18D19',
         accentText: darkGoldPrimary,
+        lyricsBg: '#1F1C14',
+        lyricsFullscreenBg: '#100F0B',
+        lyricsBorder: '#3C3522',
+        lyricsInk: '#F5F6F7',
+        lyricsInkMuted: '#B5BEC8',
       };
     }
 
@@ -204,6 +214,11 @@ export function generateM3Tokens(
       ...neutral,
       inversePrimary: '#E2C45B',
       accentText: ensureAccessibleAccentText(lightGoldPrimary, 'light'),
+      lyricsBg: '#FAF5E4',
+      lyricsFullscreenBg: '#F9F6EC',
+      lyricsBorder: '#E5DEC2',
+      lyricsInk: '#17212A',
+      lyricsInkMuted: '#52606D',
     };
   }
 
@@ -222,6 +237,16 @@ export function generateM3Tokens(
   const onPrimary = pick(() => mdc.onPrimary());
   const primaryContainer = pick(() => mdc.primaryContainer());
   const onPrimaryContainer = pick(() => mdc.onPrimaryContainer());
+  const lyricsChroma = hct.chroma >= 8 ? Math.max(16, Math.min(36, hct.chroma * 0.65)) : hct.chroma;
+  const lyricsBg = hexFromArgb(
+    Hct.from(hct.hue, lyricsChroma * (isDark ? 0.68 : 0.52), isDark ? 19 : 93).toInt(),
+  ).toUpperCase();
+  const lyricsFullscreenBg = hexFromArgb(
+    Hct.from(hct.hue, lyricsChroma * (isDark ? 0.56 : 0.36), isDark ? 10 : 97).toInt(),
+  ).toUpperCase();
+  const lyricsBorder = hexFromArgb(
+    Hct.from(hct.hue, lyricsChroma * (isDark ? 0.65 : 0.48), isDark ? 31 : 82).toInt(),
+  ).toUpperCase();
 
   return {
     primary,
@@ -243,6 +268,11 @@ export function generateM3Tokens(
     ...neutral,
     inversePrimary: pick(() => mdc.inversePrimary()),
     accentText: ensureAccessibleAccentText(primary, mode),
+    lyricsBg,
+    lyricsFullscreenBg,
+    lyricsBorder,
+    lyricsInk: neutral.onSurface,
+    lyricsInkMuted: neutral.onSurfaceVariant,
   };
 }
 
@@ -283,6 +313,11 @@ export function tokensToCssVars(tokens: M3ColorTokens): Record<string, string> {
     '--md-sys-color-inverse-on-surface': tokens.inverseOnSurface,
     '--md-sys-color-inverse-primary': tokens.inversePrimary,
     '--arc-accent-text': tokens.accentText,
+    '--arc-lyrics-bg': tokens.lyricsBg,
+    '--arc-lyrics-fullscreen-bg': tokens.lyricsFullscreenBg,
+    '--arc-lyrics-border': tokens.lyricsBorder,
+    '--arc-lyrics-ink': tokens.lyricsInk,
+    '--arc-lyrics-ink-muted': tokens.lyricsInkMuted,
   };
 }
 

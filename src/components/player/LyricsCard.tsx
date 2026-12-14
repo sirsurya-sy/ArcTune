@@ -1,21 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Music2, X } from 'lucide-react';
+import { Maximize2, Music2 } from 'lucide-react';
 import type { Track } from '@/types/music';
-import { useTheme } from '@/context/ThemeContext';
+import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
-import {
-  deriveCardColorsFromSeed,
-  fetchTrackSeed,
-  getCachedTrackSeed,
-} from '@/lib/theme/cardPaletteCache';
+import { FullscreenLyricsModal } from '@/components/player/FullscreenLyricsModal';
 import {
   buildTrackCredits,
   findActiveLyricIndex,
   type LyricsPayload,
 } from '@/lib/music/lyrics';
+import { prefersReducedMotion } from '@/lib/motion/glisseSpring';
 
 interface LyricsCardProps {
   track: Track;
@@ -25,9 +22,10 @@ interface LyricsCardProps {
 
 const lyricsClientCache = new Map<string, LyricsPayload>();
 
-/** Cover-tinted Lyrics preview + expandable synced lyrics modal + Credits card with artist Follow toggle. */
+/** Unified theme-matched, fixed-height Lyrics Preview card + Fullscreen Lyrics launcher + Credits card. */
 export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps) {
-  const { effectiveSeedColor } = useTheme();
+  const player = useOptionalPlayer();
+  const isPlaying = player?.isPlaying ?? false;
   const library = useOptionalLibrary();
   const { t } = useOptionalLanguage();
 
@@ -37,31 +35,12 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
   } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [showAllCredits, setShowAllCredits] = useState(false);
-  const [fetchedSeed, setFetchedSeed] = useState<{
-    trackId: string;
-    hex: string | null;
-  }>(() => ({
-    trackId: track.id,
-    hex: getCachedTrackSeed(track.id),
-  }));
-  const activeModalLineRef = useRef<HTMLButtonElement | null>(null);
+  const [rafPreviewTime, setRafPreviewTime] = useState<{ trackId: string; timeSec: number } | null>(
+    null,
+  );
 
-  const syncSeed = getCachedTrackSeed(track.id);
-  const coverSeed =
-    fetchedSeed.trackId === track.id ? fetchedSeed.hex ?? syncSeed : syncSeed;
-
-  useEffect(() => {
-    if (getCachedTrackSeed(track.id)) return;
-    let cancelled = false;
-    void fetchTrackSeed(track.id).then((resolved) => {
-      if (!cancelled && resolved) {
-        setFetchedSeed({ trackId: track.id, hex: resolved });
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [track.id]);
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
+  const previewLineRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const lyricsCacheKey = `${track.id}::${track.title}`;
   const cachedLyrics = lyricsClientCache.get(lyricsCacheKey);
@@ -87,6 +66,9 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { ok?: boolean; data?: LyricsPayload } | null) => {
         if (cancelled) return;
+        const lines = Array.isArray(json?.data?.lines) ? json.data.lines : [];
+        const plainLines = Array.isArray(json?.data?.plainLines) ? json.data.plainLines : [];
+        const synced = Boolean(json?.data?.synced && lines.length > 0);
         const resolved: LyricsPayload =
           json?.ok && json.data
             ? {
@@ -96,17 +78,23 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
                   typeof json.data.artist === 'string'
                     ? json.data.artist
                     : track.channelTitle,
-                synced: Boolean(
-                  json.data.synced && Array.isArray(json.data.lines) && json.data.lines.length > 0,
-                ),
-                lines: Array.isArray(json.data.lines) ? json.data.lines : [],
-                plainLines: Array.isArray(json.data.plainLines) ? json.data.plainLines : [],
+                synced,
+                syncMode:
+                  json.data.syncMode ??
+                  (lines.some((l) => Array.isArray(l.words) && l.words.length > 0)
+                    ? 'word'
+                    : synced
+                      ? 'line'
+                      : 'plain'),
+                lines,
+                plainLines,
                 source: json.data.source === 'lrclib' ? 'lrclib' : 'none',
               }
             : {
                 trackTitle: track.title,
                 artist: track.channelTitle,
                 synced: false,
+                syncMode: 'plain',
                 lines: [],
                 plainLines: [],
                 source: 'none',
@@ -122,6 +110,7 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
             trackTitle: track.title,
             artist: track.channelTitle,
             synced: false,
+            syncMode: 'plain',
             lines: [],
             plainLines: [],
             source: 'none',
@@ -135,21 +124,61 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
     };
   }, [lyricsCacheKey, track.title, track.channelTitle, track.durationSec]);
 
-  const activeLineIdx = useMemo(() => {
-    const lines = Array.isArray(lyrics?.lines) ? lyrics.lines : [];
-    if (!lyrics?.synced || lines.length === 0) return -1;
-    return findActiveLyricIndex(lines, currentTimeSec);
-  }, [lyrics, currentTimeSec]);
-
-  useEffect(() => {
-    if (!expanded) return;
-    activeModalLineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [expanded, activeLineIdx]);
-
-  const surface = useMemo(
-    () => deriveCardColorsFromSeed(coverSeed ?? effectiveSeedColor),
-    [coverSeed, effectiveSeedColor],
+  const syncedLines = useMemo(
+    () => (Array.isArray(lyrics?.lines) ? lyrics.lines : []),
+    [lyrics],
   );
+  const plainLines = useMemo(
+    () => (Array.isArray(lyrics?.plainLines) ? lyrics.plainLines : []),
+    [lyrics],
+  );
+  const isSynced = Boolean(lyrics?.synced && syncedLines.length > 0);
+
+  // Maintain responsive preview clock synced to live player audio when playing & not expanded.
+  useEffect(() => {
+    if (expanded || !isPlaying || !isSynced) return;
+
+    let rafId = 0;
+    const tick = () => {
+      if (player) {
+        setRafPreviewTime({ trackId: track.id, timeSec: player.getLivePlaybackTimeSec() });
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [expanded, isPlaying, isSynced, track.id, player]);
+
+  const activeTime =
+    !expanded &&
+    isPlaying &&
+    isSynced &&
+    rafPreviewTime &&
+    rafPreviewTime.trackId === track.id &&
+    Math.abs(rafPreviewTime.timeSec - currentTimeSec) < 0.75
+      ? rafPreviewTime.timeSec
+      : currentTimeSec;
+  const activeLineIdx = useMemo(() => {
+    if (!isSynced) return -1;
+    return findActiveLyricIndex(syncedLines, activeTime);
+  }, [isSynced, syncedLines, activeTime]);
+
+  // Auto-scroll fixed-height Lyrics Preview smoothly inside its internal scroll box.
+  useEffect(() => {
+    if (!isSynced || activeLineIdx < 0) return;
+    const container = previewScrollRef.current;
+    const activeEl = previewLineRefs.current[activeLineIdx];
+    if (!container || !activeEl || typeof container.scrollTo !== 'function') return;
+
+    const targetTop = Math.max(
+      0,
+      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2,
+    );
+    container.scrollTo({
+      top: targetTop,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  }, [isSynced, activeLineIdx, track.id]);
 
   const credits = useMemo(
     () => buildTrackCredits(track.title, track.channelTitle),
@@ -157,97 +186,117 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
   );
   const visibleCredits = showAllCredits ? credits.entries : credits.entries.slice(0, 2);
 
-  const previewLines = useMemo(() => {
-    if (!lyrics || lyrics.source === 'none') return [];
-    const lines = Array.isArray(lyrics.lines) ? lyrics.lines : [];
-    const plainLines = Array.isArray(lyrics.plainLines) ? lyrics.plainLines : [];
-    if (lyrics.synced && lines.length > 0) {
-      const start = Math.max(0, activeLineIdx);
-      return lines.slice(start, start + 3).map((line, offset) => ({
-        key: `${line.timeSec}-${start + offset}`,
-        text: line.text,
-        timeSec: line.timeSec,
-        isCurrent: offset === 0,
-      }));
-    }
-    return plainLines.slice(0, 3).map((text, idx) => ({
-      key: `${idx}-${text.slice(0, 12)}`,
-      text,
-      timeSec: undefined as number | undefined,
-      isCurrent: idx === 0,
-    }));
-  }, [lyrics, activeLineIdx]);
-
-  const hasExpandableLyrics = Boolean(
-    lyrics &&
-      lyrics.source !== 'none' &&
-      ((Array.isArray(lyrics.lines) && lyrics.lines.length > 0) ||
-        (Array.isArray(lyrics.plainLines) && lyrics.plainLines.length > 0)),
-  );
-
   return (
-    <div className="space-y-3" data-testid="now-playing-extras">
-      {/* Cover-tinted Lyrics Preview Card */}
+    <div className="space-y-2.5" data-testid="now-playing-extras">
+      {/* Fixed-height, theme-unified Lyrics Preview Card */}
       <section
         aria-label={t.queue.lyricsPreviewTitle}
         data-testid="lyrics-preview-card"
-        className="relative overflow-hidden rounded-2xl border p-3.5 text-white [box-shadow:var(--arc-shadow-card)] transition-colors duration-300"
+        className="relative flex h-[168px] shrink-0 flex-col overflow-hidden rounded-2xl border p-3.5 [box-shadow:var(--arc-shadow-card)] transition-[background-color,border-color,color] duration-300"
         style={{
-          backgroundColor: surface.bg,
-          borderColor: surface.border,
-          backgroundImage:
-            'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.22) 100%)',
+          backgroundColor: 'var(--arc-lyrics-bg)',
+          borderColor: 'var(--arc-lyrics-border)',
+          color: 'var(--arc-lyrics-ink)',
         }}
       >
-        <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="mb-2 shrink-0 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Music2 className="h-3.5 w-3.5 shrink-0 text-white/80" aria-hidden="true" />
-            <h3 className="text-xs font-bold tracking-wide text-white/95 truncate">
+            <Music2
+              className="h-3.5 w-3.5 shrink-0"
+              style={{ color: 'var(--arc-accent-text)' }}
+              aria-hidden="true"
+            />
+            <h3 className="text-xs font-bold tracking-wide truncate">
               {t.queue.lyricsPreviewTitle}
             </h3>
           </div>
-          {hasExpandableLyrics && (
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              aria-label={t.queue.lyricsExpand}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white/90 hover:bg-black/40 transition-colors"
-            >
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
+
+          <button
+            type="button"
+            data-testid="expand-lyrics-button"
+            onClick={() => setExpanded(true)}
+            aria-label={t.queue.lyricsExpand}
+            title={t.queue.lyricsExpand}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--arc-lyrics-border)] bg-[var(--arc-card)]/80 text-[var(--arc-lyrics-ink)] hover:bg-[var(--arc-surface-secondary)] transition-colors"
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
 
-        {loading ? (
-          <p className="text-xs font-medium text-white/75 animate-pulse">{t.queue.lyricsLoading}</p>
-        ) : previewLines.length > 0 ? (
-          <div className="space-y-1.5">
-            {previewLines.map((line) => (
+        <div
+          ref={previewScrollRef}
+          data-testid="lyrics-preview-body"
+          className="min-h-0 flex-1 overflow-y-auto arc-scrollbar pr-1 space-y-1.5"
+        >
+          {loading ? (
+            <div className="flex h-full items-center">
               <p
-                key={line.key}
-                onClick={line.timeSec !== undefined && onSeekTo ? () => onSeekTo(line.timeSec!) : undefined}
-                className={`text-sm leading-snug transition-all duration-200 ${
-                  line.timeSec !== undefined && onSeekTo ? 'cursor-pointer hover:text-white' : ''
-                } ${
-                  line.isCurrent
-                    ? 'font-bold text-white'
-                    : 'font-semibold text-white/58'
-                }`}
+                className="text-xs font-medium animate-pulse"
+                style={{ color: 'var(--arc-lyrics-ink-muted)' }}
               >
-                {line.text}
+                {t.queue.lyricsLoading}
               </p>
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs leading-relaxed text-white/70">{t.queue.lyricsUnavailable}</p>
-        )}
+            </div>
+          ) : isSynced ? (
+            syncedLines.map((line, idx) => {
+              const isCurrent = idx === activeLineIdx;
+              return (
+                <button
+                  key={`${line.timeSec}-${idx}`}
+                  ref={(el) => {
+                    previewLineRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  onClick={() => onSeekTo?.(line.timeSec)}
+                  className={`block w-full text-left text-[13px] leading-snug rounded-lg px-1.5 py-0.5 transition-all duration-200 ${
+                    isCurrent
+                      ? 'font-bold opacity-100'
+                      : idx < activeLineIdx
+                        ? 'font-medium opacity-45 hover:opacity-80'
+                        : 'font-medium opacity-65 hover:opacity-90'
+                  }`}
+                  style={
+                    isCurrent
+                      ? {
+                          color: 'var(--arc-lyrics-ink)',
+                          backgroundColor:
+                            'color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent)',
+                        }
+                      : { color: 'var(--arc-lyrics-ink)' }
+                  }
+                >
+                  {line.text}
+                </button>
+              );
+            })
+          ) : plainLines.length > 0 ? (
+            plainLines.map((line, idx) => (
+              <p
+                key={`${idx}-${line.slice(0, 12)}`}
+                className="text-[13px] font-medium leading-snug opacity-85"
+                style={{ color: 'var(--arc-lyrics-ink)' }}
+              >
+                {line}
+              </p>
+            ))
+          ) : (
+            <div className="flex h-full items-center">
+              <p
+                className="text-xs leading-relaxed"
+                style={{ color: 'var(--arc-lyrics-ink-muted)' }}
+              >
+                {t.queue.lyricsUnavailable}
+              </p>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Credits Card with Follow Artist */}
       <section
         aria-label={t.queue.creditsTitle}
         data-testid="credits-card"
-        className="rounded-2xl border border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)]/55 p-3.5 space-y-3"
+        className="rounded-2xl border border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)]/55 p-3.5 space-y-2.5"
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold tracking-wide text-[var(--md-sys-color-on-surface)]">
@@ -264,7 +313,7 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
           )}
         </div>
 
-        <ul className="space-y-2.5">
+        <ul className="space-y-2">
           {visibleCredits.map((credit) => {
             const isFollowed = library?.isFollowingArtist(credit.name) ?? false;
             return (
@@ -301,81 +350,13 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
         </ul>
       </section>
 
-      {/* Full Synced Lyrics Overlay Modal */}
-      {expanded && hasExpandableLyrics && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t.queue.lyricsPreviewTitle}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
-          onClick={() => setExpanded(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-[26px] border text-white shadow-2xl"
-            style={{
-              backgroundColor: surface.bg,
-              borderColor: surface.border,
-              backgroundImage:
-                'linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.32) 100%)',
-            }}
-          >
-            <div className="flex items-center justify-between border-b border-white/15 px-5 py-4">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-white">{track.title}</p>
-                <p className="truncate text-xs text-white/75">{credits.mainArtist}</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setExpanded(false)}
-                  aria-label={t.queue.lyricsCollapse}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/25 text-white hover:bg-black/45"
-                >
-                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExpanded(false)}
-                  aria-label={t.queue.closeQueueView}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/25 text-white hover:bg-black/45"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto arc-scrollbar px-5 py-5 space-y-2.5">
-              {lyrics?.synced && lyrics.lines.length > 0
-                ? lyrics.lines.map((line, idx) => {
-                    const isActive = idx === activeLineIdx;
-                    return (
-                      <button
-                        key={`${line.timeSec}-${idx}`}
-                        ref={isActive ? activeModalLineRef : undefined}
-                        type="button"
-                        onClick={() => onSeekTo?.(line.timeSec)}
-                        className={`block w-full text-left text-base sm:text-lg leading-snug transition-colors ${
-                          isActive
-                            ? 'font-bold text-white'
-                            : idx < activeLineIdx
-                              ? 'font-semibold text-white/45 hover:text-white/80'
-                              : 'font-semibold text-white/65 hover:text-white'
-                        }`}
-                      >
-                        {line.text}
-                      </button>
-                    );
-                  })
-                : lyrics?.plainLines.map((line, idx) => (
-                    <p key={idx} className="text-base leading-relaxed font-semibold text-white/90">
-                      {line}
-                    </p>
-                  ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <FullscreenLyricsModal
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        track={track}
+        lyrics={lyrics}
+        loading={loading}
+      />
     </div>
   );
 }

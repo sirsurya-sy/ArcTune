@@ -6,18 +6,29 @@ import { usePlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { SlidingSegmentedGroup } from '@/components/motion/SlidingSegmentedGroup';
+import { isSameUnderlyingSong } from '@/lib/music/recommendations';
 
 interface QueuePanelProps {
   onClose?: () => void;
 }
 
-/** Compact "Next in queue" card showing strictly 1 upcoming song plus an "Open queue" button. */
+/** Compact "Next in queue" card showing strictly 1 distinct upcoming song plus an "Open queue" button. */
 export function NextInQueueCard({ onOpenQueue }: { onOpenQueue: () => void }) {
-  const { queue, currentIndex, playQueueIndex } = usePlayer();
+  const { queue, currentIndex, currentTrack, playQueueIndex } = usePlayer();
   const { t } = useOptionalLanguage();
 
-  const nextIndex = currentIndex >= 0 ? currentIndex + 1 : 0;
-  const nextTrack = queue[nextIndex] ?? null;
+  let nextIndex = -1;
+  const startIdx = currentIndex >= 0 ? currentIndex + 1 : 0;
+  for (let i = startIdx; i < queue.length; i += 1) {
+    const candidate = queue[i];
+    if (!candidate) continue;
+    if (currentTrack && (candidate.id === currentTrack.id || isSameUnderlyingSong(candidate, currentTrack))) {
+      continue;
+    }
+    nextIndex = i;
+    break;
+  }
+  const nextTrack = nextIndex >= 0 ? queue[nextIndex] ?? null : null;
 
   return (
     <section

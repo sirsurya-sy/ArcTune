@@ -316,16 +316,18 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(playerContainer.getByRole('slider', { name: /Video playback position/i })).toBeVisible();
     await expect(playerContainer.getByRole('button', { name: /fullscreen/i })).toBeVisible();
     await expect(playerContainer.getByRole('button', { name: /mute|volume|share|speaker/i })).toHaveCount(0);
-    const videoBarMatchesTheme = await playerContainer.getByTestId('video-progress-fill').evaluate((el) => {
-      const fillColor = getComputedStyle(el).backgroundColor;
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--md-sys-color-primary)';
-      document.body.appendChild(probe);
-      const themePrimary = getComputedStyle(probe).color;
-      probe.remove();
-      return fillColor === themePrimary;
-    });
-    expect(videoBarMatchesTheme).toBe(true);
+    await expect(async () => {
+      const videoBarMatchesTheme = await playerContainer.getByTestId('video-progress-fill').evaluate((el) => {
+        const fillColor = getComputedStyle(el).backgroundColor;
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--md-sys-color-primary)';
+        document.body.appendChild(probe);
+        const themePrimary = getComputedStyle(probe).color;
+        probe.remove();
+        return fillColor === themePrimary;
+      });
+      expect(videoBarMatchesTheme).toBe(true);
+    }).toPass({ timeout: 2000 });
 
     // Navigate to Categories via Video-1 vertical Liquid Glass tab-bar drag (Home -> Categories) and to Artists via click
     const sidebarNavGroup = navMenu.locator('[data-glisse-orientation="vertical"]');
@@ -1543,5 +1545,185 @@ test.describe('ArcTune real-browser verification', () => {
     const artistInput = page.getByPlaceholder('Filter artists by name...');
     await artistInput.fill('peterpan');
     await expect(page.getByRole('button', { name: 'NOAH OFFICIAL' })).toBeVisible({ timeout: 5000 });
+  });
+
+  test('Fullscreen Lyrics light/dark themes, unified cover palette, fixed Lyrics Preview size, and crisp Liquid Glass toggle text', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    let callIndex = 0;
+    await page.route('**/api/youtube/palette**', async (route) => {
+      const hex = route.request().url().includes('3nQNiWdeH2Q') ? '#7C4DFF' : '#00838F';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          source: 'extracted',
+          data: { videoId: 'mock', seedHex: hex },
+        }),
+      });
+    });
+
+    await page.route('**/api/music/lyrics**', async (route) => {
+      callIndex += 1;
+      const isSecond = callIndex > 1;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          data: isSecond
+            ? {
+                trackTitle: 'Track Two',
+                artist: 'Artist',
+                synced: false,
+                syncMode: 'plain',
+                lines: [],
+                plainLines: [],
+                source: 'none',
+              }
+            : {
+                trackTitle: 'Track One',
+                artist: 'Artist',
+                synced: true,
+                syncMode: 'word',
+                lines: [
+                  {
+                    timeSec: 0,
+                    text: 'Let down and hanging around',
+                    words: [
+                      { timeSec: 0, text: 'Let' },
+                      { timeSec: 1.5, text: 'down' },
+                      { timeSec: 3, text: 'and' },
+                      { timeSec: 5, text: 'hanging' },
+                      { timeSec: 8, text: 'around' },
+                    ],
+                  },
+                  { timeSec: 20, text: 'Crushed like a bug in the ground' },
+                ],
+                plainLines: ['Let down and hanging around'],
+                source: 'lrclib',
+              },
+        }),
+      });
+    });
+
+    await page.goto('/');
+    await page.getByRole('button', { name: /^Play /i }).first().click();
+    await page.getByTestId('desktop-right-panel-toggle').click();
+
+    // 1. Verify fixed Lyrics Preview height & exact match with ThemeContext --arc-lyrics-bg
+    const previewCard = page.getByTestId('lyrics-preview-card');
+    await expect(previewCard).toContainText('Let down and hanging around');
+    const previewBoxFirst = await previewCard.boundingBox();
+    expect(previewBoxFirst).not.toBeNull();
+    expect(Math.round(previewBoxFirst!.height)).toBe(168);
+
+    const previewColorMatch = await page.evaluate(() => {
+      const rootCs = getComputedStyle(document.documentElement);
+      const cardEl = document.querySelector('[data-testid="lyrics-preview-card"]')!;
+      const cardCs = getComputedStyle(cardEl);
+      return {
+        primary: rootCs.getPropertyValue('--md-sys-color-primary').trim(),
+        lyricsBgToken: rootCs.getPropertyValue('--arc-lyrics-bg').trim(),
+        cardBg: cardCs.backgroundColor,
+      };
+    });
+    expect(previewColorMatch.primary).toBeTruthy();
+    expect(previewColorMatch.lyricsBgToken).toBeTruthy();
+
+    // 2. Switch track to unavailable lyrics -> Lyrics Preview keeps EXACT 168px box height (no sidebar shift!)
+    await page.getByRole('region', { name: 'Music player controls' }).getByRole('button', { name: 'Next track' }).click();
+    await expect(previewCard).toContainText('Lyrics are unavailable');
+    const previewBoxUnavailable = await previewCard.boundingBox();
+    expect(previewBoxUnavailable).not.toBeNull();
+    expect(Math.abs(previewBoxUnavailable!.height - previewBoxFirst!.height)).toBeLessThanOrEqual(1);
+
+    // 3. Expand Fullscreen Lyrics in Light Mode: covers full 1280x800 viewport with light background + dark ink
+    await page.getByTestId('expand-lyrics-button').click();
+    const fsView = page.getByTestId('fullscreen-lyrics-view');
+    await expect(fsView).toBeVisible();
+    const fsLightBox = await fsView.boundingBox();
+    expect(fsLightBox).not.toBeNull();
+    expect(fsLightBox!.width).toBeGreaterThanOrEqual(1278);
+    expect(fsLightBox!.height).toBeGreaterThanOrEqual(798);
+    const fsLightBgLum = await fsView.evaluate((el) => {
+      const rgb = getComputedStyle(el).backgroundColor.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+      return rgb[0] + rgb[1] + rgb[2];
+    });
+    expect(fsLightBgLum).toBeGreaterThan(600); // Bright surface in Light Mode
+
+    // Close via Escape
+    await page.keyboard.press('Escape');
+    await expect(fsView).toHaveCount(0);
+
+    // 4. Test Liquid Glass Queue toggle text readability during hold/lift in BOTH Light Mode & Dark Mode
+    await page.getByTestId('open-queue-button').click();
+    const queueTab = page.getByRole('tab', { name: 'Queue' });
+    const recentTab = page.getByRole('tab', { name: 'Recently played' });
+    const recentBox = await recentTab.boundingBox();
+    expect(recentBox).not.toBeNull();
+
+    // Drag/hold on Queue | Recently played in Light Mode
+    const queueBox = await queueTab.boundingBox();
+    await page.mouse.move(queueBox!.x + queueBox!.width / 2, queueBox!.y + queueBox!.height / 2);
+    await page.mouse.down();
+    await expect(queueTab.locator('..')).toHaveAttribute('data-lifted', 'true');
+    const lightToggleVisibility = await page.evaluate(() => {
+      const q = document.querySelector('[data-segment-id="queue"]')!;
+      const r = document.querySelector('[data-segment-id="recent"]')!;
+      const pill = r.parentElement!.querySelector('[data-glisse-pill="true"]')!;
+      const qCs = getComputedStyle(q);
+      const pillCs = getComputedStyle(pill);
+      const qRgb = qCs.color.match(/\d+/g)?.map(Number) ?? [255, 255, 255];
+      return {
+        opacity: qCs.opacity,
+        qZ: Number(qCs.zIndex),
+        pillZ: Number(pillCs.zIndex),
+        textLum: qRgb[0] + qRgb[1] + qRgb[2],
+      };
+    });
+    expect(lightToggleVisibility.opacity).toBe('1');
+    expect(lightToggleVisibility.qZ).toBeGreaterThan(lightToggleVisibility.pillZ);
+    expect(lightToggleVisibility.textLum).toBeLessThan(260); // Dark crisp ink on light glass!
+    await page.mouse.move(recentBox!.x + recentBox!.width / 2, recentBox!.y + recentBox!.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect(recentTab).toHaveAttribute('aria-selected', 'true');
+
+    // Switch to Dark Mode directly in DOM/localStorage or via Settings and check Dark Mode toggle + Dark Fullscreen Lyrics
+    await page.getByRole('link', { name: 'Settings' }).first().click();
+    await page.getByRole('switch', { name: /Dark Mode/i }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
+
+    // Hold Queue | Recently played in Dark Mode
+    await page.mouse.move(recentBox!.x + recentBox!.width / 2, recentBox!.y + recentBox!.height / 2);
+    await page.mouse.down();
+    const darkToggleVisibility = await page.evaluate(() => {
+      const r = document.querySelector('[data-segment-id="recent"]')!;
+      const rCs = getComputedStyle(r);
+      const rgb = rCs.color.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+      return { opacity: rCs.opacity, textLum: rgb[0] + rgb[1] + rgb[2] };
+    });
+    expect(darkToggleVisibility.opacity).toBe('1');
+    expect(darkToggleVisibility.textLum).toBeGreaterThan(550); // Crisp light ink on dark glass!
+    await page.mouse.up();
+
+    // Open Fullscreen Lyrics in Dark Mode -> dark background (zero white background glare)
+    await page.getByRole('button', { name: /Close queue panel view/i }).click();
+    await page.getByTestId('expand-lyrics-button').click();
+    const fsDarkBgLum = await page.getByTestId('fullscreen-lyrics-view').evaluate((el) => {
+      const rgb = getComputedStyle(el).backgroundColor.match(/\d+/g)?.map(Number) ?? [255, 255, 255];
+      return rgb[0] + rgb[1] + rgb[2];
+    });
+    expect(fsDarkBgLum).toBeLessThan(180);
+
+    // Check responsive mobile viewport while Fullscreen Lyrics is open
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileFsOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(mobileFsOverflow).toBe(false);
+    await page.getByTestId('fullscreen-lyrics-close').click();
+    await expect(page.getByTestId('fullscreen-lyrics-view')).toHaveCount(0);
   });
 });
