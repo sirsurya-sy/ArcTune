@@ -199,6 +199,7 @@ test.describe('ArcTune real-browser verification', () => {
       expect(pillAfter!.x).toBeGreaterThan(pillBefore!.x + 12);
     }).toPass({ timeout: 2000 });
     await page.getByRole('group', { name: /Bahasa tampilan/i }).getByRole('button', { name: 'EN' }).click();
+    await expect(langGroup).toHaveAttribute('data-lifted', 'true');
     await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
 
     // Open Settings page: open switch list without card boxes, right-aligned switches, custom pipette color, and Dark Mode drag
@@ -296,6 +297,20 @@ test.describe('ArcTune real-browser verification', () => {
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(200);
     expect(box!.height).toBeGreaterThanOrEqual(200);
+    await expect(playerContainer.getByTestId('video-custom-overlay')).toBeVisible();
+    await expect(playerContainer.getByRole('slider', { name: /Video playback position/i })).toBeVisible();
+    await expect(playerContainer.getByRole('button', { name: /fullscreen/i })).toBeVisible();
+    await expect(playerContainer.getByRole('button', { name: /mute|volume|share|speaker/i })).toHaveCount(0);
+    const videoBarMatchesTheme = await playerContainer.getByTestId('video-progress-fill').evaluate((el) => {
+      const fillColor = getComputedStyle(el).backgroundColor;
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--md-sys-color-primary)';
+      document.body.appendChild(probe);
+      const themePrimary = getComputedStyle(probe).color;
+      probe.remove();
+      return fillColor === themePrimary;
+    });
+    expect(videoBarMatchesTheme).toBe(true);
 
     // Navigate to Categories via Video-1 vertical Liquid Glass tab-bar drag (Home -> Categories) and to Artists via click
     const sidebarNavGroup = navMenu.locator('[data-glisse-orientation="vertical"]');
@@ -336,6 +351,10 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(
       page.getByText(/Browse performers across trending charts and your local listening collection\./i),
     ).toHaveCount(0);
+    const firstArtistCardBox = await page.locator('.arc-card-hover').first().boundingBox();
+    expect(firstArtistCardBox).not.toBeNull();
+    // Artists page matches Categories vertical square-thumbnail card layout (height > width)
+    expect(firstArtistCardBox!.height).toBeGreaterThan(firstArtistCardBox!.width);
 
     // Save playing track from Now Playing actions, verify sidebar Playlists drawer + Library persistence
     await page.getByRole('link', { name: 'Home' }).first().click();

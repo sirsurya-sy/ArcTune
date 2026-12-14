@@ -125,6 +125,11 @@ export interface Messages {
     nextTrack: string;
     play: string;
     pause: string;
+    videoPlay: string;
+    videoPause: string;
+    videoSeekLabel: string;
+    enterFullscreen: string;
+    exitFullscreen: string;
     seekLabel: string;
     shuffleLabel: string;
     repeatLabel: (mode: 'off' | 'all' | 'one') => string;
@@ -440,6 +445,11 @@ const EN_MESSAGES: Messages = {
     nextTrack: 'Next track',
     play: 'Play track',
     pause: 'Pause track',
+    videoPlay: 'Play video',
+    videoPause: 'Pause video',
+    videoSeekLabel: 'Video playback position',
+    enterFullscreen: 'Enter fullscreen video',
+    exitFullscreen: 'Exit fullscreen video',
     seekLabel: 'Seek track position',
     shuffleLabel: 'Shuffle queue',
     repeatLabel: (mode) => `Repeat mode: ${mode}`,
@@ -777,6 +787,11 @@ const ID_MESSAGES: Messages = {
     nextTrack: 'Lagu berikutnya',
     play: 'Putar lagu',
     pause: 'Jeda lagu',
+    videoPlay: 'Putar video',
+    videoPause: 'Jeda video',
+    videoSeekLabel: 'Geser posisi video',
+    enterFullscreen: 'Tampilkan layar penuh',
+    exitFullscreen: 'Keluar dari layar penuh',
     seekLabel: 'Geser posisi lagu',
     shuffleLabel: 'Acak antrean',
     repeatLabel: (mode) => `Mode ulangi: ${mode}`,

@@ -22,11 +22,11 @@ const THUMB_PAD = 3;
 const OFF_X = THUMB_PAD;
 const ON_X = TRACK_W - THUMB_W - THUMB_PAD;
 
-// Medium-paced underdamped springs providing visible elastic bounce on settle.
-const REST_SLIDE: readonly [number, number] = [300, 17.5];
-const REST_LIFT: readonly [number, number] = [320, 16.5];
-const DRAG_SLIDE: readonly [number, number] = [1700, 68];
-const DRAG_LIFT: readonly [number, number] = [420, 22];
+// Smooth medium-paced underdamped springs with visible elastic bounce on both click and drag settle.
+const REST_SLIDE: readonly [number, number] = [180, 13.5];
+const REST_LIFT: readonly [number, number] = [210, 14.0];
+const DRAG_SLIDE: readonly [number, number] = [1500, 62];
+const DRAG_LIFT: readonly [number, number] = [320, 19.5];
 
 function rubberband(overshoot: number, span = 28): number {
   return (overshoot * span * 0.32) / (span + 0.32 * Math.abs(overshoot));
@@ -131,14 +131,15 @@ export function LiquidGlassSwitch({
 
     if (changed && !instant) {
       if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
-      springs.lift.set(0.92, false);
+      springs.lift.tune(DRAG_LIFT[0], DRAG_LIFT[1]);
+      springs.lift.set(1.0, false);
       pulseTimerRef.current = window.setTimeout(() => {
         pulseTimerRef.current = null;
         if (!gestureActiveRef.current) {
           springsRef.current?.lift.tune(REST_LIFT[0], REST_LIFT[1]);
           springsRef.current?.lift.set(0);
         }
-      }, 130);
+      }, 300);
     } else if (instant) {
       springs.lift.set(0, true);
     }
@@ -265,7 +266,7 @@ export function LiquidGlassSwitch({
         return;
       }
 
-      // Tap without drag: settle lift smoothly unless click handler launches toggle pulse.
+      // Tap without drag: settle smoothly if click doesn't toggle state (e.g. cancelled or already settled).
       if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
       pulseTimerRef.current = window.setTimeout(() => {
         pulseTimerRef.current = null;
@@ -273,7 +274,7 @@ export function LiquidGlassSwitch({
           springsRef.current?.lift.tune(REST_LIFT[0], REST_LIFT[1]);
           springsRef.current?.lift.set(0);
         }
-      }, 65);
+      }, 220);
     };
 
     const onWindowBlur = () => {

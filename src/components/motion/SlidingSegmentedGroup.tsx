@@ -37,11 +37,11 @@ interface SlotBox {
   cy: number;
 }
 
-// Medium-paced underdamped springs with distinct elastic bounce on settle.
-const REST_SLIDE: readonly [number, number] = [310, 18.2];
-const REST_LIFT: readonly [number, number] = [330, 17.5];
-const DRAG_SLIDE: readonly [number, number] = [1700, 68];
-const DRAG_LIFT: readonly [number, number] = [420, 22];
+// Smooth medium-paced underdamped springs with distinct elastic bounce on both click and drag settle.
+const REST_SLIDE: readonly [number, number] = [180, 13.5];
+const REST_LIFT: readonly [number, number] = [210, 14.0];
+const DRAG_SLIDE: readonly [number, number] = [1500, 62];
+const DRAG_LIFT: readonly [number, number] = [320, 19.5];
 
 function clamp(val: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, val));
@@ -209,7 +209,7 @@ export function SlidingSegmentedGroup({
     const springs = springsRef.current;
     if (!container || !springs || gestureActiveRef.current) return;
 
-    const measureAndSettle = (forceInstant: boolean) => {
+    const measureAndSettle = (fromResize: boolean) => {
       const slots = measureSlotBoxes(container);
       const target = slots.find((slot) => slot.key === activeKey);
       if (!target || target.w <= 0 || target.h <= 0) {
@@ -219,7 +219,11 @@ export function SlidingSegmentedGroup({
       }
 
       const keyChanged = prevKeyRef.current !== null && prevKeyRef.current !== activeKey;
-      const instant = forceInstant || prevKeyRef.current === null || prefersReducedMotion();
+      // Only force instant snap on initial mount or reduced motion; never snap-kill an ongoing click bounce on resize.
+      const instant = prevKeyRef.current === null || prefersReducedMotion();
+      if (fromResize && !instant && (pulseTimerRef.current !== null || keyChanged)) {
+        return;
+      }
 
       prevKeyRef.current = activeKey;
       setPillReady(true);
@@ -230,21 +234,23 @@ export function SlidingSegmentedGroup({
       springs.h.tune(REST_SLIDE[0], REST_SLIDE[1]);
       springs.lift.tune(REST_LIFT[0], REST_LIFT[1]);
 
-      springs.x.set(target.x, instant);
-      springs.y.set(target.y, instant);
-      springs.w.set(target.w, instant);
-      springs.h.set(target.h, instant);
+      const alignNow = instant || (fromResize && pulseTimerRef.current === null && Math.abs(coordsRef.current.lift) < 0.05);
+      springs.x.set(target.x, alignNow);
+      springs.y.set(target.y, alignNow);
+      springs.w.set(target.w, alignNow);
+      springs.h.set(target.h, alignNow);
 
       if (keyChanged && !instant) {
         if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
-        springs.lift.set(0.9, false);
+        springs.lift.tune(DRAG_LIFT[0], DRAG_LIFT[1]);
+        springs.lift.set(1.0, false);
         pulseTimerRef.current = window.setTimeout(() => {
           pulseTimerRef.current = null;
           if (!gestureActiveRef.current) {
             springsRef.current?.lift.tune(REST_LIFT[0], REST_LIFT[1]);
             springsRef.current?.lift.set(0);
           }
-        }, 140);
+        }, 320);
       } else if (instant) {
         springs.lift.set(0, true);
       }
@@ -366,7 +372,7 @@ export function SlidingSegmentedGroup({
       gestureActiveRef.current = true;
       setPillReady(true);
 
-      const startOnActive = originSlot.key === activeKeyRef.current;
+      const activeSlot = slots.find((s) => s.key === activeKeyRef.current) ?? originSlot;
       gesture = {
         pointerId: event.pointerId,
         startClientX: event.clientX,
@@ -385,27 +391,17 @@ export function SlidingSegmentedGroup({
         currentOver: originSlot,
       };
 
-      setOverSlot(originSlot);
+      setOverSlot(activeSlot);
       updateLensLight(event.clientX);
 
-      // Hold lifts immediately into the clear optical Liquid Glass lens.
-      springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
-      springs.y.tune(REST_SLIDE[0], REST_SLIDE[1]);
-      springs.w.tune(REST_SLIDE[0], REST_SLIDE[1]);
-      springs.h.tune(REST_SLIDE[0], REST_SLIDE[1]);
+      // Hold lifts smoothly into Liquid Glass; keep active position anchored until click commits or user drags.
       springs.lift.tune(DRAG_LIFT[0], DRAG_LIFT[1]);
-
-      if (!startOnActive && prevKeyRef.current === null) {
-        springs.x.set(originSlot.x, true);
-        springs.y.set(originSlot.y, true);
-        springs.w.set(originSlot.w, true);
-        springs.h.set(originSlot.h, true);
-        prevKeyRef.current = originSlot.key;
-      } else {
-        springs.x.set(originSlot.x);
-        springs.y.set(originSlot.y);
-        springs.w.set(originSlot.w);
-        springs.h.set(originSlot.h);
+      if (prevKeyRef.current === null) {
+        springs.x.set(activeSlot.x, true);
+        springs.y.set(activeSlot.y, true);
+        springs.w.set(activeSlot.w, true);
+        springs.h.set(activeSlot.h, true);
+        prevKeyRef.current = activeSlot.key;
       }
       springs.lift.set(1);
 
@@ -526,14 +522,16 @@ export function SlidingSegmentedGroup({
         return;
       }
 
-      // Non-drag tap: browser click fires cleanly; schedule lift settle after potential route/state change.
+      // Non-drag tap: let browser/Next.js click commit cleanly; if key didn't change (e.g. tapped active tab), settle lift gently.
+      clearHoverMarks();
+      const targetKeyAtTap = current.originSlot.key;
       if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
       pulseTimerRef.current = window.setTimeout(() => {
         pulseTimerRef.current = null;
-        if (!gestureActiveRef.current) {
+        if (!gestureActiveRef.current && targetKeyAtTap === activeKeyRef.current) {
           settleToCurrentActive(false);
         }
-      }, 45);
+      }, 220);
     };
 
     const onCaptureClick = (event: MouseEvent) => {

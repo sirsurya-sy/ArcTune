@@ -645,7 +645,11 @@ export function PlayerProvider({
         const playerVars: Record<string, string | number> = {
           autoplay: 1,
           playsinline: 1,
+          controls: 0,
+          fs: 0,
           rel: 0,
+          iv_load_policy: 3,
+          disablekb: 1,
           modestbranding: 1,
           enablejsapi: 1,
         };

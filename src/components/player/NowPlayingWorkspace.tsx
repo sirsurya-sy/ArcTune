@@ -167,6 +167,9 @@ export function NowPlayingWorkspace({
                 }
               >
                 <YouTubeFrame
+                  fullscreenButtonClassName={
+                    !isSheetOpen && onOpenSheet ? 'hidden xl:inline-flex' : 'inline-flex'
+                  }
                   className={
                     isSheetOpen
                       ? 'w-full h-[208px] xl:h-[200px] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-card)]'
@@ -179,7 +182,7 @@ export function NowPlayingWorkspace({
                     type="button"
                     onClick={onOpenSheet}
                     aria-label={t.player.expandNowPlaying}
-                    className="xl:hidden absolute top-2 right-2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
+                    className="xl:hidden absolute top-2 right-2 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
                   >
                     <Maximize2 className="h-4 w-4" aria-hidden="true" />
                   </button>

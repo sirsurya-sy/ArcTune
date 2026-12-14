@@ -50,6 +50,7 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     onStateChange?: (e: { data: number; target: unknown }) => void;
     onError?: (e: { data: number; target: unknown }) => void;
   } = {};
+  let capturedPlayerVars: Record<string, string | number> | undefined;
   let mockPlayerInstance: {
     getDuration: () => number;
     setVolume: () => void;
@@ -83,11 +84,13 @@ describe('PlayerBar & Dynamic Material You sync', () => {
       destroy: vi.fn(),
     };
 
+    capturedPlayerVars = undefined;
     window.YT = {
       Player: function MockYTPlayer(
         _el: HTMLElement,
-        opts: { events?: typeof capturedEvents },
+        opts: { events?: typeof capturedEvents; playerVars?: Record<string, string | number> },
       ) {
+        capturedPlayerVars = opts.playerVars;
         capturedEvents = opts.events ?? {};
         queueMicrotask(() => capturedEvents.onReady?.({ target: mockPlayerInstance }));
         return mockPlayerInstance;
@@ -147,6 +150,16 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     const ytContainer = screen.getByTestId('youtube-player-frame-container');
     expect(ytContainer.className).toContain('min-w-[200px]');
     expect(ytContainer.className).toContain('min-h-[200px]');
+    expect(capturedPlayerVars?.controls).toBe(0);
+    expect(capturedPlayerVars?.fs).toBe(0);
+    expect(capturedPlayerVars?.iv_load_policy).toBe(3);
+
+    const videoOverlay = within(ytContainer).getByTestId('video-custom-overlay');
+    expect(videoOverlay).toBeInTheDocument();
+    expect(
+      within(ytContainer).getByTestId('video-progress-fill').style.backgroundColor,
+    ).toBe('var(--md-sys-color-primary)');
+    expect(within(ytContainer).queryByRole('button', { name: /mute|volume|share|speaker/i })).toBeNull();
 
     // Once onReady/PLAYING fires, loading text is gone and artist channel is shown
     act(() => {

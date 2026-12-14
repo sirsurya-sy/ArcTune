@@ -7,6 +7,7 @@ import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
+import { CoverMediaCard } from '@/components/music/CoverMediaCard';
 
 export default function ArtistsPage() {
   const { t } = useOptionalLanguage();
@@ -139,31 +140,19 @@ export default function ArtistsPage() {
           <p className="text-sm font-semibold">{t.artists.emptyTitle}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3.5 sm:gap-4">
-          {filteredArtists.map((artist) => (
-            <button
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
+          {filteredArtists.map((artist, idx) => (
+            <CoverMediaCard
               key={artist.key}
-              type="button"
+              title={artist.name}
+              subtitle={t.artists.songCount(artist.tracks.length)}
+              imageUrl={artist.coverUrl}
+              imageAlt={artist.name}
+              seedTrackId={artist.tracks[0]?.id}
+              priority={idx < 2}
+              ariaLabel={artist.name}
               onClick={() => setSelectedArtistKey(artist.key)}
-              className="arc-card-hover group flex items-center gap-3.5 rounded-[20px] p-3 text-left bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:border-[var(--arc-border-strong)]"
-            >
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={artist.coverUrl}
-                  alt=""
-                  width={112}
-                  height={112}
-                  className="arc-card-img h-full w-full object-cover scale-[1.36]"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{artist.name}</p>
-                <p className="mt-0.5 text-xs text-[var(--arc-text-secondary)]">
-                  {t.artists.songCount(artist.tracks.length)}
-                </p>
-              </div>
-            </button>
+            />
           ))}
         </div>
       )}
