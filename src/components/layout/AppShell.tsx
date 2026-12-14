@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   Home,
   LayoutGrid,
   ListMusic,
-  PanelRightClose,
-  PanelRightOpen,
   Settings,
   Users,
 } from 'lucide-react';
@@ -153,16 +153,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 title={isSheetOpen ? t.header.hideRightPanel : t.header.showRightPanel}
                 aria-expanded={isSheetOpen}
                 aria-controls="arctune-right-panel"
-                className={`m3-spring m3-state-layer flex h-11 w-11 items-center justify-center rounded-full border [box-shadow:var(--arc-shadow-control)] transition-colors ${
+                className={`m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] ${
                   isSheetOpen
-                    ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
-                    : 'bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
+                    ? 'text-[var(--arc-accent-text)] hover:text-[var(--md-sys-color-on-surface)]'
+                    : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
                 }`}
               >
                 {isSheetOpen ? (
-                  <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 ) : (
-                  <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 )}
               </button>
             )}
@@ -447,16 +447,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                           }
                           aria-expanded={desktopToolbarPanelOpen}
                           aria-controls="arctune-right-panel"
-                          className={`m3-spring m3-state-layer inline-flex h-11 w-11 items-center justify-center rounded-full border [box-shadow:var(--arc-shadow-control)] transition-colors ${
+                          className={`m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] ${
                             desktopToolbarPanelOpen
-                              ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)] hover:bg-[var(--arc-nav-active-hover)]'
-                              : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                              ? 'text-[var(--arc-accent-text)] hover:text-[var(--md-sys-color-on-surface)]'
+                              : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
                           }`}
                         >
                           {desktopToolbarPanelOpen ? (
-                            <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+                            <ChevronRight className="h-5 w-5" aria-hidden="true" />
                           ) : (
-                            <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+                            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                           )}
                         </button>
                       )}

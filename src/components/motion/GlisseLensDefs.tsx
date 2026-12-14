@@ -40,12 +40,12 @@ export function useGlisseLensFilter() {
 export function GlisseLensDefs({
   filterId,
   feImageRef,
-  displacementScale = 28,
+  displacementScale = 40,
 }: GlisseLensDefsProps & {
   filterId: string;
   feImageRef: React.RefObject<SVGFEImageElement | null>;
 }) {
-  const blueScale = Math.round(displacementScale * 1.15);
+  const blueScale = Math.round(displacementScale * 1.24);
 
   return (
     <svg

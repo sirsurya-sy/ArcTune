@@ -23,7 +23,9 @@ import {
   removeTrackFromPlaylist as detachTrack,
   renamePlaylist as updatePlaylistName,
   saveLibraryToStorage,
+  toggleFollowedArtist as flipFollowedArtist,
   toggleLikedTrack as flipLikedTrack,
+  togglePresavedRelease as flipPresavedRelease,
   updatePlaylistCover as patchPlaylistCover,
   type LibraryData,
 } from '@/lib/storage/libraryStorage';
@@ -97,8 +99,14 @@ interface LibraryContextValue {
   likedTracks: Track[];
   playlists: Playlist[];
   recentlyPlayed: Track[];
+  followedArtists: string[];
+  presavedReleaseIds: string[];
   isLiked: (trackId: string) => boolean;
   toggleLike: (track: Track) => void;
+  isFollowingArtist: (artistName: string) => boolean;
+  toggleFollowArtist: (artistName: string) => void;
+  isReleasePresaved: (releaseId: string) => boolean;
+  togglePresaveRelease: (releaseId: string) => void;
   recordPlay: (track: Track) => void;
   createPlaylist: (
     name: string,
@@ -132,10 +140,38 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     [library.likedTracks],
   );
 
+  const followedArtistSet = useMemo(
+    () => new Set((library.followedArtists ?? []).map((name) => name.toLowerCase())),
+    [library.followedArtists],
+  );
+
+  const presavedSet = useMemo(
+    () => new Set(library.presavedReleaseIds ?? []),
+    [library.presavedReleaseIds],
+  );
+
   const isLiked = useCallback((trackId: string) => likedIdSet.has(trackId), [likedIdSet]);
 
   const toggleLike = useCallback((track: Track) => {
     updateStoredLibrary((prev) => flipLikedTrack(prev, track));
+  }, []);
+
+  const isFollowingArtist = useCallback(
+    (artistName: string) => followedArtistSet.has(artistName.trim().toLowerCase()),
+    [followedArtistSet],
+  );
+
+  const toggleFollowArtist = useCallback((artistName: string) => {
+    updateStoredLibrary((prev) => flipFollowedArtist(prev, artistName));
+  }, []);
+
+  const isReleasePresaved = useCallback(
+    (releaseId: string) => presavedSet.has(releaseId.trim()),
+    [presavedSet],
+  );
+
+  const togglePresaveRelease = useCallback((releaseId: string) => {
+    updateStoredLibrary((prev) => flipPresavedRelease(prev, releaseId));
   }, []);
 
   const recordPlay = useCallback((track: Track) => {
@@ -211,8 +247,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       likedTracks: library.likedTracks,
       playlists: library.playlists,
       recentlyPlayed: library.recentlyPlayed,
+      followedArtists: library.followedArtists ?? [],
+      presavedReleaseIds: library.presavedReleaseIds ?? [],
       isLiked,
       toggleLike,
+      isFollowingArtist,
+      toggleFollowArtist,
+      isReleasePresaved,
+      togglePresaveRelease,
       recordPlay,
       createPlaylist,
       renamePlaylist,
@@ -228,8 +270,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       library.likedTracks,
       library.playlists,
       library.recentlyPlayed,
+      library.followedArtists,
+      library.presavedReleaseIds,
       isLiked,
       toggleLike,
+      isFollowingArtist,
+      toggleFollowArtist,
+      isReleasePresaved,
+      togglePresaveRelease,
       recordPlay,
       createPlaylist,
       renamePlaylist,

@@ -1,0 +1,353 @@
+import type { RegionCode, Track } from '@/types/music';
+import type { Messages } from '@/lib/i18n/messages';
+import {
+  buildRecommendedQueueTracks,
+  extractSongIdentity,
+  inferTrackProfile,
+  isSameUnderlyingSong,
+  type MoodGenre,
+} from '@/lib/music/recommendations';
+import { buildYouTubeThumbnailUrl } from '@/lib/youtube/parsers';
+
+export interface MadeForYouMix {
+  id: string;
+  kind: 'daily-mix' | 'discover-weekly' | 'release-radar';
+  title: string;
+  subtitle: string;
+  tracks: Track[];
+  coverUrl: string;
+  seedTrackId?: string;
+}
+
+export interface UpcomingRelease {
+  id: string;
+  title: string;
+  artist: string;
+  releaseType: 'Album' | 'Single' | 'EP';
+  releaseOffsetDays: number;
+  releaseOffsetHours: number;
+  imageUrl: string;
+  accentSeedTrackId: string;
+  tracklist: string[];
+}
+
+export interface PersonalRecommendationShelf {
+  id: string;
+  title: string;
+  tracks: Track[];
+}
+
+export const UPCOMING_RELEASES: readonly UpcomingRelease[] = [
+  {
+    id: 'upcoming-tulus-orbit',
+    title: 'Orbit & Cahaya (Extended)',
+    artist: 'Tulus',
+    releaseType: 'Album',
+    releaseOffsetDays: 3,
+    releaseOffsetHours: 14,
+    imageUrl: buildYouTubeThumbnailUrl('cH4E_t3m3xM'),
+    accentSeedTrackId: 'cH4E_t3m3xM',
+    tracklist: ['Orbit Senja', 'Lampu Kota', 'Hati-Hati di Jalan (Reprise)', 'Langit Pagi'],
+  },
+  {
+    id: 'upcoming-weeknd-afterglow',
+    title: 'Neon Afterglow',
+    artist: 'The Weeknd',
+    releaseType: 'Single',
+    releaseOffsetDays: 5,
+    releaseOffsetHours: 8,
+    imageUrl: buildYouTubeThumbnailUrl('4NRXx6U8ABQ'),
+    accentSeedTrackId: '4NRXx6U8ABQ',
+    tracklist: ['Neon Afterglow', 'Neon Afterglow (Instrumental)'],
+  },
+  {
+    id: 'upcoming-coldplay-moon',
+    title: 'Horizon Signals (Deluxe EP)',
+    artist: 'Coldplay',
+    releaseType: 'EP',
+    releaseOffsetDays: 9,
+    releaseOffsetHours: 20,
+    imageUrl: buildYouTubeThumbnailUrl('dvgZkm1xWPE'),
+    accentSeedTrackId: 'dvgZkm1xWPE',
+    tracklist: ['Horizon Signals', 'Paper Stars', 'Everglow Echo'],
+  },
+  {
+    id: 'upcoming-keshi-velvet',
+    title: 'Velvet Dusk Sessions',
+    artist: 'keshi',
+    releaseType: 'Album',
+    releaseOffsetDays: 14,
+    releaseOffsetHours: 5,
+    imageUrl: buildYouTubeThumbnailUrl('u6wOyMUs74I'),
+    accentSeedTrackId: 'u6wOyMUs74I',
+    tracklist: ['Velvet Dusk', 'Midnight Train', 'Soft Static', 'LIMBO (Acoustic)'],
+  },
+];
+
+function seededHash(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function dedupePool(tracks: readonly Track[]): Track[] {
+  const seenIds = new Set<string>();
+  const out: Track[] = [];
+  for (const track of tracks) {
+    if (seenIds.has(track.id)) continue;
+    seenIds.add(track.id);
+    out.push(track);
+  }
+  return out;
+}
+
+/** Build Trending / Top Charts up to 50 tracks combining live chart results and curated pool. */
+export function buildTopChartsList(
+  chartTracks: readonly Track[],
+  poolTracks: readonly Track[],
+  region: RegionCode,
+): Track[] {
+  const prioritizedPool = [...poolTracks].sort((a, b) => {
+    const aIndo = inferTrackProfile(a).mood === 'Indonesian Pop' ? 0 : 1;
+    const bIndo = inferTrackProfile(b).mood === 'Indonesian Pop' ? 0 : 1;
+    return region === 'ID' ? aIndo - bIndo : bIndo - aIndo;
+  });
+
+  const combined = dedupePool([...chartTracks, ...prioritizedPool]);
+  return combined.slice(0, 50);
+}
+
+/** Select editorial Friday releases slice matching New Music Friday freshness. */
+export function buildNewMusicFridayTracks(
+  chartTracks: readonly Track[],
+  poolTracks: readonly Track[],
+): Track[] {
+  const merged = dedupePool([...poolTracks, ...chartTracks]);
+  const fridaySeed = getWeekSeedKey();
+  return [...merged]
+    .sort((a, b) => seededHash(`${fridaySeed}:${a.id}`) - seededHash(`${fridaySeed}:${b.id}`))
+    .slice(0, 8);
+}
+
+function getDaySeedKey(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function getWeekSeedKey(date = new Date()): string {
+  const utc = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() - (day - 1));
+  return utc.toISOString().slice(0, 10);
+}
+
+/** Build algorithmic Made for You mixes (Daily Mixes, Discover Weekly 30 tracks, Release Radar). */
+export function buildMadeForYouMixes(
+  poolTracks: readonly Track[],
+  likedTracks: readonly Track[],
+  recentlyPlayed: readonly Track[],
+  followedArtists: readonly string[],
+  t: Messages,
+): MadeForYouMix[] {
+  const pool = dedupePool([...poolTracks, ...likedTracks, ...recentlyPlayed]);
+  if (pool.length === 0) return [];
+
+  const dayKey = getDaySeedKey();
+  const weekKey = getWeekSeedKey();
+
+  const preferredMoodCounts = new Map<MoodGenre, number>();
+  for (const item of [...recentlyPlayed.slice(0, 12), ...likedTracks.slice(0, 12)]) {
+    const mood = (item.category as MoodGenre | undefined) ?? inferTrackProfile(item).mood;
+    preferredMoodCounts.set(mood, (preferredMoodCounts.get(mood) ?? 0) + 1);
+  }
+
+  const orderedMoods: MoodGenre[] = [
+    ...Array.from(preferredMoodCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map((entry) => entry[0]),
+    'Electronic',
+    'Global Pop',
+    'Indie & Chill',
+    'Focus & Chill',
+    'Rock & Classics',
+    'Indonesian Pop',
+  ];
+  const uniqueMoods = Array.from(new Set(orderedMoods)).slice(0, 3);
+
+  const mixes: MadeForYouMix[] = uniqueMoods.map((mood, idx) => {
+    const moodMatches = pool.filter((item) => inferTrackProfile(item).mood === mood);
+    const seedList = moodMatches.length >= 3 ? moodMatches : pool;
+    const rotated = [...seedList].sort(
+      (a, b) => seededHash(`${dayKey}:${mood}:${a.id}`) - seededHash(`${dayKey}:${mood}:${b.id}`),
+    );
+    const tracks = rotated.slice(0, 10);
+    const artistsSample = Array.from(
+      new Set(
+        tracks
+          .slice(0, 3)
+          .map((item) => item.channelTitle.replace(/\s*-\s*Topic$/i, '')),
+      ),
+    ).join(', ');
+
+    return {
+      id: `daily-mix-${idx + 1}`,
+      kind: 'daily-mix',
+      title: t.home.dailyMixLabel(idx + 1),
+      subtitle: artistsSample || mood,
+      tracks,
+      coverUrl: tracks[0]?.thumbnailUrl ?? '',
+      seedTrackId: tracks[0]?.id,
+    };
+  });
+
+  // Discover Weekly: up to 30 fresh tracks deterministic for current Monday week.
+  const recentIds = new Set(recentlyPlayed.slice(0, 5).map((item) => item.id));
+  const discoverPool = pool.filter((item) => !recentIds.has(item.id));
+  const weeklySource = (discoverPool.length >= 8 ? discoverPool : pool)
+    .slice()
+    .sort((a, b) => seededHash(`dw:${weekKey}:${a.id}`) - seededHash(`dw:${weekKey}:${b.id}`))
+    .slice(0, 30);
+
+  if (weeklySource.length > 0) {
+    mixes.push({
+      id: 'discover-weekly',
+      kind: 'discover-weekly',
+      title: t.home.discoverWeeklyLabel,
+      subtitle: t.home.tracksCount(weeklySource.length),
+      tracks: weeklySource,
+      coverUrl: weeklySource[0].thumbnailUrl,
+      seedTrackId: weeklySource[0].id,
+    });
+  }
+
+  // Release Radar: tailored toward followed artists when available, else top fresh pool.
+  const followLower = followedArtists.map((a) => a.toLowerCase());
+  const followHits = pool.filter((track) => {
+    const identity = extractSongIdentity(track.title, track.channelTitle);
+    const hay = `${track.channelTitle} ${identity.primaryArtist}`.toLowerCase();
+    return followLower.some((name) => hay.includes(name));
+  });
+  const radarTracks = dedupePool([...followHits, ...buildNewMusicFridayTracks([], pool)]).slice(0, 12);
+
+  if (radarTracks.length > 0) {
+    mixes.push({
+      id: 'release-radar',
+      kind: 'release-radar',
+      title: t.home.releaseRadarLabel,
+      subtitle:
+        followHits.length > 0
+          ? `${followedArtists[0]} & more`
+          : t.home.tracksCount(radarTracks.length),
+      tracks: radarTracks,
+      coverUrl: radarTracks[0].thumbnailUrl,
+      seedTrackId: radarTracks[0].id,
+    });
+  }
+
+  return mixes;
+}
+
+/** Collect tracks belonging to artists currently followed by the user. */
+export function buildFollowingFeedTracks(
+  poolTracks: readonly Track[],
+  followedArtists: readonly string[],
+): Track[] {
+  if (followedArtists.length === 0) return [];
+  const normFollowed = followedArtists.map((a) => a.trim().toLowerCase()).filter(Boolean);
+  return dedupePool(poolTracks).filter((track) => {
+    const identity = extractSongIdentity(track.title, track.channelTitle);
+    const hay = `${track.channelTitle} ${track.title} ${identity.primaryArtist}`.toLowerCase();
+    return normFollowed.some((artist) => hay.includes(artist));
+  });
+}
+
+/** Build personal recommendation rails ("Based on recent", "More like X", "Popular with listeners of Y"). */
+export function buildPersonalRecommendations(
+  poolTracks: readonly Track[],
+  likedTracks: readonly Track[],
+  recentlyPlayed: readonly Track[],
+  t: Messages,
+): PersonalRecommendationShelf[] {
+  const pool = dedupePool(poolTracks);
+  if (pool.length === 0) return [];
+
+  const shelves: PersonalRecommendationShelf[] = [];
+  const primaryAnchor = recentlyPlayed[0] ?? likedTracks[0] ?? pool[0];
+
+  if (primaryAnchor) {
+    const recentRecs = buildRecommendedQueueTracks(primaryAnchor, pool, 6);
+    if (recentRecs.length > 0) {
+      shelves.push({
+        id: 'based-on-recent',
+        title: t.home.basedOnRecentTitle,
+        tracks: recentRecs,
+      });
+    }
+
+    const artistName = primaryAnchor.channelTitle
+      .replace(/\s*-\s*Topic$/i, '')
+      .replace(/vevo$/i, '')
+      .trim();
+    const moreLike = buildRecommendedQueueTracks(
+      primaryAnchor,
+      pool.filter((item) => !isSameUnderlyingSong(item, primaryAnchor)),
+      6,
+    );
+    if (moreLike.length > 0) {
+      shelves.push({
+        id: 'more-like-anchor',
+        title: t.home.moreLikeTitle(artistName || primaryAnchor.channelTitle),
+        tracks: moreLike,
+      });
+    }
+  }
+
+  const secondaryAnchor = likedTracks.find((item) => item.id !== primaryAnchor?.id) ?? pool[4];
+  if (secondaryAnchor) {
+    const artistName = secondaryAnchor.channelTitle
+      .replace(/\s*-\s*Topic$/i, '')
+      .replace(/vevo$/i, '')
+      .trim();
+    const listenersRecs = buildRecommendedQueueTracks(secondaryAnchor, pool, 6);
+    if (listenersRecs.length > 0) {
+      shelves.push({
+        id: 'popular-with-listeners',
+        title: t.home.popularWithListenersTitle(artistName || secondaryAnchor.channelTitle),
+        tracks: listenersRecs,
+      });
+    }
+  }
+
+  return shelves;
+}
+
+/** Format remaining countdown components DD:HH:MM:SS cleanly from a future offset relative to a stable anchor. */
+export function computeReleaseTargetMs(release: UpcomingRelease, baseNowMs?: number): number {
+  const anchor = baseNowMs ?? Math.floor(Date.now() / (24 * 60 * 60 * 1000)) * 24 * 60 * 60 * 1000;
+  return (
+    anchor +
+    release.releaseOffsetDays * 24 * 60 * 60 * 1000 +
+    release.releaseOffsetHours * 60 * 60 * 1000
+  );
+}
+
+export function formatCountdownParts(targetMs: number, nowMs: number): {
+  days: string;
+  hours: string;
+  minutes: string;
+  seconds: string;
+} {
+  const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
+  const days = Math.floor(diffSec / 86400);
+  const hours = Math.floor((diffSec % 86400) / 3600);
+  const minutes = Math.floor((diffSec % 3600) / 60);
+  const seconds = diffSec % 60;
+  return {
+    days: String(days).padStart(2, '0'),
+    hours: String(hours).padStart(2, '0'),
+    minutes: String(minutes).padStart(2, '0'),
+    seconds: String(seconds).padStart(2, '0'),
+  };
+}

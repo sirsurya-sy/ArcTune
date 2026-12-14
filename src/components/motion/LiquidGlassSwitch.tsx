@@ -85,8 +85,8 @@ export function LiquidGlassSwitch({
       if (lift > 0.06) {
         btn.dataset.switchLifted = 'true';
         if (syncLensFilter(THUMB_W, THUMB_H, THUMB_H / 2)) {
-          thumb.style.backdropFilter = `url(#${filterId}) blur(0.4px) saturate(1.4)`;
-          thumb.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.4px) saturate(1.4)`);
+          thumb.style.backdropFilter = `url(#${filterId}) blur(0.6px) saturate(1.55)`;
+          thumb.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.6px) saturate(1.55)`);
         }
       } else {
         delete btn.dataset.switchLifted;
@@ -323,7 +323,7 @@ export function LiquidGlassSwitch({
       }}
       className={`relative inline-flex h-[34px] w-[62px] shrink-0 cursor-pointer items-center overflow-visible rounded-full select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
-      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={26} />
+      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={40} />
       <span
         aria-hidden="true"
         data-switch-track="true"

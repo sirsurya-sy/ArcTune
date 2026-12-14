@@ -4,7 +4,8 @@ import { GET as getDiscover } from '@/app/api/youtube/discover/route';
 import { GET as getResolve } from '@/app/api/youtube/resolve/route';
 import { GET as getSearch } from '@/app/api/youtube/search/route';
 import { GET as getSuggest } from '@/app/api/music/suggest/route';
-import { clearYouTubeServerCache } from '@/lib/youtube/apiClient';
+import { artistCache, clearYouTubeServerCache, searchArtistTracks } from '@/lib/youtube/apiClient';
+import { isOfficialMusic } from '@/lib/music/recommendations';
 import { clearItunesSuggestCache } from '@/lib/music/itunesSuggest';
 
 describe('YouTube Gateway API Routes', () => {
@@ -318,5 +319,124 @@ describe('YouTube Gateway API Routes', () => {
     expect(resolveRes.status).toBe(422);
     expect(resolveBody.ok).toBe(false);
     expect(resolveBody.error.code).toBe('VIDEO_NOT_EMBEDDABLE');
+  });
+
+  it('validates isOfficialMusic() positive official channels and rejects covers, live clips, tutorials, reactions, karaoke, and lyric videos', () => {
+    expect(isOfficialMusic({ title: 'Noah - Separuh Aku', channelTitle: 'NOAH OFFICIAL' })).toBe(true);
+    expect(isOfficialMusic({ title: 'The Weeknd - Starboy', channelTitle: 'TheWeekndVEVO' })).toBe(true);
+    expect(isOfficialMusic({ title: 'Tulus - Monokrom', channelTitle: 'TulusCompany Records' })).toBe(true);
+    expect(isOfficialMusic({ title: 'Artist Song', channelTitle: 'Artist - Topic' })).toBe(true);
+    expect(isOfficialMusic({ title: 'Song Title', channelTitle: 'Studio Music Entertainment' })).toBe(true);
+    expect(isOfficialMusic({ title: 'Peterpan - Bintang di Surga', channelTitle: 'Peterpan' }, 'peterpan')).toBe(true);
+
+    expect(isOfficialMusic({ title: 'Noah - Separuh Aku (Live at GBK)', channelTitle: 'NOAH OFFICIAL' })).toBe(false);
+    expect(isOfficialMusic({ title: 'Separuh Aku Acoustic Cover', channelTitle: 'Music Channel' })).toBe(false);
+    expect(isOfficialMusic({ title: 'Separuh Aku Guitar Tutorial', channelTitle: 'Guitar Official' })).toBe(false);
+    expect(isOfficialMusic({ title: 'First Time Reaction Peterpan', channelTitle: 'React Music' })).toBe(false);
+    expect(isOfficialMusic({ title: 'Mungkin Nanti Lyric Video', channelTitle: 'Label Music' })).toBe(false);
+    expect(isOfficialMusic({ title: 'Bintang di Surga Karaoke', channelTitle: 'Karaoke Official' })).toBe(false);
+    expect(isOfficialMusic({ title: 'Clean Song Title', channelTitle: 'Random Fan Uploads' })).toBe(false);
+  });
+
+  it('resolves artist channels first via type=channel, populates artistCache, and skips channel search on cache hit', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      // 1. Channel search (type=channel)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [{ id: { channelId: 'UCnoahOfficial01' }, snippet: { title: 'NOAH OFFICIAL' } }],
+          }),
+          { status: 200 },
+        ),
+      )
+      // 2. Channel videos search (type=video&channelId=...&videoCategoryId=10&order=viewCount)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              { id: { videoId: 'petVid00001' }, snippet: { title: 'Peterpan - Menghapus Jejakmu', channelTitle: 'NOAH OFFICIAL' } },
+              { id: { videoId: 'petLive0002' }, snippet: { title: 'Peterpan - Menghapus Jejakmu (Live)', channelTitle: 'NOAH OFFICIAL' } },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      // 3. Video details enrichment
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'petVid00001',
+                snippet: { title: 'Peterpan - Menghapus Jejakmu', channelTitle: 'NOAH OFFICIAL' },
+                contentDetails: { duration: 'PT3M15S' },
+                status: { embeddable: true, privacyStatus: 'public' },
+              },
+              {
+                id: 'petLive0002',
+                snippet: { title: 'Peterpan - Menghapus Jejakmu (Live)', channelTitle: 'NOAH OFFICIAL' },
+                contentDetails: { duration: 'PT4M10S' },
+                status: { embeddable: true, privacyStatus: 'public' },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      // 4 & 5. Repeat call with bypassResultCache -> ONLY 1 video search + 1 details (NO channel search!)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              { id: { videoId: 'petVid00001' }, snippet: { title: 'Peterpan - Menghapus Jejakmu', channelTitle: 'NOAH OFFICIAL' } },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'petVid00001',
+                snippet: { title: 'Peterpan - Menghapus Jejakmu', channelTitle: 'NOAH OFFICIAL' },
+                contentDetails: { duration: 'PT3M15S' },
+                status: { embeddable: true, privacyStatus: 'public' },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const firstRes = await getSearch(new NextRequest('http://localhost/api/youtube/search?q=peterpan&mode=artist'));
+    const firstBody = (await firstRes.json()) as {
+      ok: boolean;
+      data: { tracks: Array<{ id: string; category?: string }> };
+    };
+    expect(firstRes.status).toBe(200);
+    expect(firstBody.ok).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(fetchSpy.mock.calls[0]?.[0]).toContain('type=channel');
+    expect(fetchSpy.mock.calls[1]?.[0]).toContain('channelId=UCnoahOfficial01');
+    expect(fetchSpy.mock.calls[1]?.[0]).toContain('videoCategoryId=10');
+    expect(fetchSpy.mock.calls[1]?.[0]).toContain('order=viewCount');
+    expect(artistCache.get('peterpan')).toBe('UCnoahOfficial01');
+    expect(firstBody.data.tracks.map((t) => t.id)).toEqual(['petVid00001']);
+    expect(firstBody.data.tracks[0].category).toBeTruthy();
+
+    // Exact same HTTP request hits full response cache (0 additional fetch calls)
+    const cachedRes = await getSearch(new NextRequest('http://localhost/api/youtube/search?q=Peterpan&mode=artist'));
+    expect((await cachedRes.json()).cached).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+
+    // Calling searchArtistTracks with bypassResultCache uses artistCache -> skips type=channel step cleanly
+    await searchArtistTracks('Peterpan', '127.0.0.1', { bypassResultCache: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(5);
+    expect(fetchSpy.mock.calls[3]?.[0]).toContain('channelId=UCnoahOfficial01');
+    expect(fetchSpy.mock.calls[3]?.[0]).not.toContain('type=channel');
   });
 });

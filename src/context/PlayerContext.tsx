@@ -49,7 +49,12 @@ import {
   type FadeCurve,
 } from '@/lib/player/audioTransitions';
 import { getAllCachedSearchTracks } from '@/lib/search/searchCache';
-import { isSameUnderlyingSong } from '@/lib/music/recommendations';
+import {
+  buildRecommendedQueueTracks,
+  inferTrackProfile,
+  isSameUnderlyingSong,
+} from '@/lib/music/recommendations';
+import { RELATED_MOOD_POOL } from '@/lib/youtube/seeds';
 import { loadYouTubeIframeApi, type YTPlayer } from '@/lib/player/youtubeIframeLoader';
 import { useTheme } from '@/context/ThemeContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
@@ -157,12 +162,16 @@ export function PlayerProvider({
   const { settings: themeSettings, applyTrackSeed } = useTheme();
   const crossfadeEnabledRef = useRef(themeSettings.crossfadeEnabled);
   const audioFadeEnabledRef = useRef(themeSettings.audioFadeEnabled);
+  const autoRecommendEnabledRef = useRef(themeSettings.autoRecommendEnabled);
   useEffect(() => {
     crossfadeEnabledRef.current = themeSettings.crossfadeEnabled;
   }, [themeSettings.crossfadeEnabled]);
   useEffect(() => {
     audioFadeEnabledRef.current = themeSettings.audioFadeEnabled;
   }, [themeSettings.audioFadeEnabled]);
+  useEffect(() => {
+    autoRecommendEnabledRef.current = themeSettings.autoRecommendEnabled;
+  }, [themeSettings.autoRecommendEnabled]);
   const { t } = useOptionalLanguage();
   const tRef = useRef(t);
   useEffect(() => {
@@ -536,7 +545,21 @@ export function PlayerProvider({
       }
 
       const cue = autoCueRef.current;
-      const advanced = advanceNextTrack(activeState, { manual: false });
+      let advanced = advanceNextTrack(activeState, { manual: false });
+      if (advanced.reachedEnd && autoRecommendEnabledRef.current) {
+        const moodPool = buildRecommendedQueueTracks(
+          current,
+          [...activeState.queue, ...getAllCachedSearchTracks(), ...RELATED_MOOD_POOL],
+          10,
+        ).filter((cand) => !activeState.queue.some((q) => isSameUnderlyingSong(q, cand)));
+        if (moodPool.length > 0) {
+          let extended = activeState;
+          for (const item of moodPool) {
+            extended = addTrackToQueue(extended, item);
+          }
+          advanced = advanceNextTrack(extended, { manual: false });
+        }
+      }
       if (!advanced.reachedEnd) {
         const nextItem = getCurrentTrack(advanced.state);
         desiredPlayingRef.current = true;
@@ -1232,7 +1255,27 @@ export function PlayerProvider({
       setCurrentTimeSec(0);
       setMeasuredDurationSec(track.durationSec);
 
-      const nextState = playTrackInQueue(queueStateRef.current, track, contextList);
+      const enrichedTrack: Track = track.category
+        ? track
+        : { ...track, category: inferTrackProfile(track).mood };
+      const normalizedContext = contextList?.map((item) =>
+        item.category ? item : { ...item, category: inferTrackProfile(item).mood },
+      );
+      const effectiveContext =
+        normalizedContext && normalizedContext.length > 1
+          ? normalizedContext
+          : autoRecommendEnabledRef.current
+            ? [
+                enrichedTrack,
+                ...buildRecommendedQueueTracks(
+                  enrichedTrack,
+                  [...getAllCachedSearchTracks(), ...RELATED_MOOD_POOL],
+                  12,
+                ),
+              ]
+            : normalizedContext ?? [enrichedTrack];
+
+      const nextState = playTrackInQueue(queueStateRef.current, enrichedTrack, effectiveContext);
       const willCrossfade =
         (isPlayingRef.current || desiredPlayingRef.current) &&
         Boolean(getCurrentTrack(queueStateRef.current)) &&
@@ -1319,9 +1362,40 @@ export function PlayerProvider({
     resumeSeekRef.current = 0;
     pendingSeekSecRef.current = 0;
     const activeState = queueStateRef.current;
-    const result = advanceNextTrack(activeState, { manual: true });
+    const current = getCurrentTrack(activeState);
+    let result = advanceNextTrack(activeState, { manual: true });
+
+    // If queue reached end (e.g. end of playlist or 1-song queue), replenish with mood/genre-matched tracks.
+    if (result.reachedEnd && current && autoRecommendEnabledRef.current) {
+      const moodCandidates = buildRecommendedQueueTracks(
+        current,
+        [...activeState.queue, ...getAllCachedSearchTracks(), ...RELATED_MOOD_POOL],
+        10,
+      ).filter((cand) => !activeState.queue.some((q) => isSameUnderlyingSong(q, cand)));
+      if (moodCandidates.length > 0) {
+        let extended = activeState;
+        for (const cand of moodCandidates) {
+          extended = addTrackToQueue(extended, cand);
+        }
+        result = advanceNextTrack(extended, { manual: true });
+      }
+    }
+
     lastCompletedKeyRef.current = null;
     setCurrentTimeSec(0);
+
+    const nextItem = !result.reachedEnd ? getCurrentTrack(result.state) : null;
+    console.log('[PlayerContext] next()', {
+      currentId: current?.id ?? null,
+      currentTitle: current?.title ?? null,
+      currentMood: current ? current.category ?? inferTrackProfile(current).mood : null,
+      nextId: nextItem?.id ?? null,
+      nextTitle: nextItem?.title ?? null,
+      nextMood: nextItem ? nextItem.category ?? inferTrackProfile(nextItem).mood : null,
+      repeat: activeState.repeat,
+      shuffle: activeState.shuffle,
+      reachedEnd: result.reachedEnd,
+    });
 
     if (result.reachedEnd) {
       cancelAutoCue();
@@ -1333,7 +1407,6 @@ export function PlayerProvider({
       return;
     }
 
-    const nextItem = getCurrentTrack(result.state);
     retryStateRef.current = createIdleRetryState(nextItem?.id ?? '');
     setMeasuredDurationSec(nextItem?.durationSec ?? 0);
     desiredPlayingRef.current = true;

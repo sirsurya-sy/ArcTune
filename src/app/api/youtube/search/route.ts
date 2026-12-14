@@ -4,10 +4,11 @@ import { searchYouTubeTracks } from '@/lib/youtube/apiClient';
 /** Search YouTube tracks with URL short-circuit, normalized query cache, and rate protection. */
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get('q') ?? '';
+  const mode = request.nextUrl.searchParams.get('mode') === 'artist' ? 'artist' : 'track';
   const forwardedFor = request.headers.get('x-forwarded-for') ?? 'local';
   const clientIp = forwardedFor.split(',')[0]?.trim() || 'local';
 
-  const result = await searchYouTubeTracks(query, clientIp);
+  const result = await searchYouTubeTracks(query, clientIp, { mode });
   if (!result.ok) {
     return NextResponse.json(
       {

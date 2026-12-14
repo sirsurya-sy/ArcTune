@@ -1,12 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
-import { Pipette } from 'lucide-react';
-import {
-  DEFAULT_SEED_COLOR,
-  normalizeHexColor,
-  pickReadableInk,
-} from '@/lib/theme/m3Theme';
+import { type ReactNode } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { LiquidGlassSwitch } from '@/components/motion/LiquidGlassSwitch';
@@ -67,15 +61,13 @@ function SettingsGroup({ heading, children }: SettingsGroupProps) {
   );
 }
 
-/** Open-list full-page settings view with Glisse right-aligned Liquid Glass switches and inline custom accent picker. */
+/** Open-list full-page settings view with Glisse right-aligned Liquid Glass switches. */
 export function SettingsView() {
   const { t } = useOptionalLanguage();
   const {
     settings,
-    effectiveSeedColor,
     setMode,
     setColorSource,
-    setCustomColor,
     setCrossfadeEnabled,
     setAudioFadeEnabled,
     setAutoRecommendEnabled,
@@ -84,18 +76,7 @@ export function SettingsView() {
     setWavyProgressEnabled,
   } = useTheme();
 
-  const [editingHex, setEditingHex] = useState<string | null>(null);
-  const hexValue = editingHex ?? settings.seedColor;
-  const resolvedPickerColor = normalizeHexColor(hexValue, effectiveSeedColor);
   const followCoverArt = settings.colorSource === 'dynamic';
-
-  const handleHexSubmit = (value: string) => {
-    setEditingHex(value);
-    if (/^#?[0-9a-fA-F]{6}$/.test(value.trim())) {
-      setCustomColor(normalizeHexColor(value));
-      setEditingHex(null);
-    }
-  };
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8 pb-10 overflow-visible">
@@ -119,57 +100,6 @@ export function SettingsView() {
           checked={followCoverArt}
           onCheckedChange={(checked) => setColorSource(checked ? 'dynamic' : 'custom')}
         />
-
-        <div
-          className={`flex flex-wrap items-center justify-between gap-4 py-3.5 transition-opacity duration-200 ${
-            followCoverArt ? 'opacity-75' : 'opacity-100'
-          }`}
-        >
-          <div className="min-w-0 space-y-0.5">
-            <label
-              htmlFor="arctune-color-picker"
-              className="block cursor-pointer text-sm font-semibold text-[var(--md-sys-color-on-surface)]"
-            >
-              {t.settingsModal.customColor}
-            </label>
-            <p className="text-xs text-[var(--arc-text-secondary)]">
-              {t.settingsModal.customColorHint}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <label htmlFor="arctune-hex-input" className="sr-only">
-              {t.settingsModal.hexLabel}
-            </label>
-            <input
-              id="arctune-hex-input"
-              type="text"
-              value={hexValue}
-              onChange={(event) => handleHexSubmit(event.target.value)}
-              onBlur={() => setEditingHex(null)}
-              placeholder={DEFAULT_SEED_COLOR}
-              maxLength={7}
-              className="h-9 w-28 rounded-full px-3.5 text-center font-mono text-xs border bg-[var(--arc-input-bg)] text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)] focus:outline-none focus:border-[var(--md-sys-color-primary)]"
-            />
-            <div
-              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] transition-colors hover:border-[var(--arc-accent-border)] focus-within:ring-2 focus-within:ring-[var(--md-sys-color-primary)] focus-within:ring-offset-2"
-              style={{
-                backgroundColor: resolvedPickerColor,
-                color: pickReadableInk(resolvedPickerColor),
-              }}
-            >
-              <Pipette className="h-4 w-4 pointer-events-none" aria-hidden="true" />
-              <input
-                id="arctune-color-picker"
-                type="color"
-                value={resolvedPickerColor}
-                onChange={(event) => handleHexSubmit(event.target.value)}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                aria-label={t.settingsModal.customColorAria}
-              />
-            </div>
-          </div>
-        </div>
       </SettingsGroup>
 
       <SettingsGroup heading={t.settingsModal.audioSection}>

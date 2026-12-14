@@ -101,25 +101,75 @@ const VIDEO_INTENT_RE = /\b(?:video|mv|music\s+video|clip|live)\b/i;
 const TOPIC_OR_AUDIO_RE = /- Topic$/i;
 const OFFICIAL_AUDIO_RE = /\b(?:official\s+audio|audio\s+only)\b/i;
 const OFFICIAL_VIDEO_RE = /\bofficial\s*(?:music\s*)?video\b/i;
+const OFFICIAL_CHANNEL_RE = /(?:vevo|official|music|records|entertainment|studios|nocopyrightsounds|-\s*topic\b)/i;
+const EXCLUDED_OFFICIAL_TITLE_RE = /\b(?:live|cover|tutorial|reaction|lyric\s+video|karaoke)\b/i;
+
+/** Verify that a search track comes from an official artist/label channel and excludes covers, live clips, tutorials, reactions, karaoke, or lyric videos. */
+export function isOfficialMusic(
+  result: Pick<Track, 'title' | 'channelTitle'>,
+  artistHint?: string,
+): boolean {
+  const title = result.title ?? '';
+  const channel = result.channelTitle ?? '';
+  if (!title.trim() || !channel.trim()) return false;
+  if (EXCLUDED_OFFICIAL_TITLE_RE.test(title) || SPAM_NON_MUSIC_RE.test(title)) {
+    return false;
+  }
+  if (OFFICIAL_CHANNEL_RE.test(channel)) {
+    return true;
+  }
+  if (artistHint) {
+    const cleanChannel = cleanChannelArtist(channel);
+    const cleanHint = cleanChannelArtist(artistHint);
+    if (
+      cleanHint.length >= 2 &&
+      (cleanChannel === cleanHint ||
+        cleanChannel.includes(cleanHint) ||
+        cleanHint.includes(cleanChannel))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Filter candidate tracks to official music uploads while preserving inferred mood/genre metadata. */
+export function filterOfficialMusic(
+  tracks: readonly Track[],
+  artistHint?: string,
+): Track[] {
+  return tracks
+    .filter((track) => isOfficialMusic(track, artistHint))
+    .map((track) =>
+      track.category
+        ? { ...track }
+        : { ...track, category: inferTrackProfile(track).mood },
+    );
+}
 
 /** Score, filter non-music clutter, deduplicate same-song results, and retain alternate playable IDs as fallbacks. */
 export function filterAndRankSearchTracks(
   rawQuery: string,
   candidates: readonly Track[],
   limit = 16,
+  options: { filterOfficial?: boolean } = {},
 ): Track[] {
   const normalizedQuery = normalizeTextTokens(rawQuery);
   const queryTerms = normalizedQuery.split(' ').filter((term) => term.length > 0);
   if (queryTerms.length === 0) return [];
 
   const allowNonMusicTerm = SPAM_NON_MUSIC_RE.test(normalizedQuery);
-  const allowAltVersion = ALT_VERSION_PENALTY_RE.test(normalizedQuery);
+  const allowAltVersion = ALT_VERSION_PENALTY_RE.test(normalizedQuery) || EXCLUDED_OFFICIAL_TITLE_RE.test(normalizedQuery);
   const prefersVideoUpload = VIDEO_INTENT_RE.test(normalizedQuery);
+  const enforceOfficial = Boolean(options.filterOfficial) && !allowAltVersion && !allowNonMusicTerm;
 
   const scored: Array<{ track: Track; score: number }> = [];
 
   for (const track of candidates) {
     if (!allowNonMusicTerm && SPAM_NON_MUSIC_RE.test(track.title)) {
+      continue;
+    }
+    if (enforceOfficial && !isOfficialMusic(track, rawQuery)) {
       continue;
     }
 
@@ -174,8 +224,11 @@ export function filterAndRankSearchTracks(
       continue;
     }
     const existingFallbacks = sanitizeFallbackVideoIds(item.track.fallbackIds, item.track.id);
+    const enrichedCategory = item.track.category ?? inferTrackProfile(item.track).mood;
     picked.push(
-      existingFallbacks ? { ...item.track, fallbackIds: existingFallbacks } : { ...item.track },
+      existingFallbacks
+        ? { ...item.track, category: enrichedCategory, fallbackIds: existingFallbacks }
+        : { ...item.track, category: enrichedCategory },
     );
     if (picked.length >= limit) break;
   }
@@ -226,7 +279,7 @@ const MOOD_KEYWORDS: Array<{ mood: MoodGenre; pattern: RegExp; searchSeed: strin
   {
     mood: 'Indonesian Pop',
     pattern:
-      /\b(?:indonesia|indo|tulus|sheila on 7|dewa 19|pamungkas|hindia|nadin amizah|tiara andini|lyodra|mahalini|rizky febian|yura yunita|feast|juicy luicy|dangdut|koplo|amnesia|ajeng)\b/i,
+      /\b(?:indonesia|indo|tulus|peterpan|noah|sheila on 7|dewa 19|pamungkas|hindia|nadin amizah|tiara andini|lyodra|mahalini|rizky febian|yura yunita|feast|juicy luicy|raisa|afgan|isyana|rossa|judika|padi|nidji|ungu|wali|st12|d\s*masiv|dangdut|koplo|amnesia|ajeng)\b/i,
     searchSeed: 'lagu pop indie indonesia hits populer',
   },
 ];
@@ -319,7 +372,8 @@ export function buildRecommendedQueueTracks(
       continue;
     }
     artistCounts.set(artistKey, count + 1);
-    selected.push(entry.track);
+    const candMood = entry.track.category ?? inferTrackProfile(entry.track).mood;
+    selected.push(entry.track.category ? entry.track : { ...entry.track, category: candMood });
     if (selected.length >= limit) break;
   }
 

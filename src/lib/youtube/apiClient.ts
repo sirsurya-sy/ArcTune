@@ -10,6 +10,8 @@ import { CURATED_GLOBAL_TRACKS, CURATED_SHELVES, RELATED_MOOD_POOL, type Curated
 import {
   buildRecommendedQueueTracks,
   filterAndRankSearchTracks,
+  filterOfficialMusic,
+  inferTrackProfile,
   isSameUnderlyingSong,
 } from '@/lib/music/recommendations';
 
@@ -27,10 +29,12 @@ interface CacheEntry<T> {
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
 const ipRateBuckets = new Map<string, number[]>();
+export const artistCache = new Map<string, string>();
 
-/** Clear in-memory server caches and rate-limit buckets (used in tests). */
+/** Clear in-memory server caches, artist channel cache, and rate-limit buckets (used in tests). */
 export function clearYouTubeServerCache(): void {
   memoryCache.clear();
+  artistCache.clear();
   ipRateBuckets.clear();
 }
 
@@ -264,7 +268,7 @@ export async function getDiscoverTracks(region: RegionCode = 'US'): Promise<{
     chart: 'mostPopular',
     videoCategoryId: '10',
     regionCode: region,
-    maxResults: '24',
+    maxResults: '50',
     key: apiKey,
   });
 
@@ -445,14 +449,293 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
   };
 }
 
-/** Search YouTube music tracks with URL short-circuit, normalized cache, and curated fallback. */
-export async function searchYouTubeTracks(
-  rawQuery: string,
+interface RawYouTubeChannelItem {
+  id?: string | { channelId?: string };
+  snippet?: {
+    title?: string;
+    channelTitle?: string;
+  };
+}
+
+function extractItemChannelId(item: RawYouTubeChannelItem): string | null {
+  if (typeof item.id === 'string') return item.id.trim() || null;
+  if (item.id && typeof item.id === 'object' && typeof item.id.channelId === 'string') {
+    return item.id.channelId.trim() || null;
+  }
+  return null;
+}
+
+function inferRelevanceLanguage(query: string): string | undefined {
+  const lower = query.toLowerCase();
+  if (
+    /\b(?:peterpan|noah|tulus|sheila on 7|dewa|mahalini|tiara|lyodra|hindia|nadin|pamungkas|raisa|afgan|isyana|rossa|judika|wali|ungu|nidji|padi|armada|geisha|slank|lagu|cinta|bintang|sebuah|menghapus|indo)\b/.test(
+      lower,
+    )
+  ) {
+    return 'id';
+  }
+  if (/[\uac00-\ud7af]/.test(query)) return 'ko';
+  if (/[\u3040-\u30ff]/.test(query)) return 'ja';
+  return 'en';
+}
+
+function pickBestOfficialChannel(
+  artistQuery: string,
+  items: readonly RawYouTubeChannelItem[],
+): { channelId: string; channelTitle: string } | null {
+  const normalizedArtist = normalizeSearchQuery(artistQuery);
+  let best: { channelId: string; channelTitle: string; score: number } | null = null;
+
+  for (const item of items) {
+    const channelId = extractItemChannelId(item);
+    const channelTitle = (item.snippet?.title ?? item.snippet?.channelTitle ?? '').trim();
+    if (!channelId || !channelTitle) continue;
+
+    const lowerTitle = channelTitle.toLowerCase();
+    let score = 0;
+    if (lowerTitle === normalizedArtist) score += 60;
+    if (lowerTitle.includes(normalizedArtist)) score += 35;
+    if (/\b(?:official|vevo|music|records|entertainment|studios)\b|-\s*topic\b/i.test(lowerTitle)) {
+      score += 40;
+    }
+    if (/\b(?:cover|reaction|fanpage|karaoke|lyrics?)\b/i.test(lowerTitle)) {
+      score -= 45;
+    }
+
+    if (!best || score > best.score) {
+      best = { channelId, channelTitle, score };
+    }
+  }
+
+  return best ? { channelId: best.channelId, channelTitle: best.channelTitle } : null;
+}
+
+export type YouTubeSearchMode = 'track' | 'artist';
+
+/** Search official music videos from an artist's verified channel (max 2 search.list calls on cache miss, 1 on cache hit). */
+export async function searchArtistTracks(
+  rawArtistQuery: string,
   clientIp = 'anonymous',
+  options: { bypassResultCache?: boolean } = {},
 ): Promise<
   | { ok: true; data: SearchPayload; cached: boolean; source: ApiSource }
   | { ok: false; status: number; code: string; message: string }
 > {
+  const trimmed = rawArtistQuery.trim();
+  if (trimmed.length < 2 || trimmed.length > 120) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'INVALID_QUERY',
+      message: 'Kata kunci pencarian harus antara 2 hingga 120 karakter.',
+    };
+  }
+
+  const normalized = normalizeSearchQuery(trimmed);
+  const cacheKey = `artist:${normalized}`;
+  if (!options.bypassResultCache) {
+    const cached = getCachedValue<SearchPayload>(cacheKey);
+    if (cached) {
+      console.log('[YouTubeSearch][artist] Full response cache hit:', normalized);
+      return { ok: true, data: cached, cached: true, source: 'cache' };
+    }
+  }
+
+  const apiKey = getServerApiKey();
+  if (!apiKey) {
+    const matched = filterAndRankSearchTracks(trimmed, collectKnownLocalPool(), 16);
+    return {
+      ok: true,
+      data: {
+        query: trimmed,
+        tracks: matched,
+        apiKeyConfigured: false,
+        mode: 'search',
+      },
+      cached: false,
+      source: 'curated-fallback',
+    };
+  }
+
+  if (isSearchRateLimited(clientIp)) {
+    return {
+      ok: false,
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Terlalu banyak pencarian beruntun. Tunggu sebentar atau tempel tautan lagu langsung.',
+    };
+  }
+
+  const relevanceLanguage = inferRelevanceLanguage(trimmed);
+  let channelId = artistCache.get(normalized);
+  let resolvedChannelTitle = trimmed;
+
+  if (channelId) {
+    console.log('[YouTubeSearch][artist] artistCache HIT:', normalized, '->', channelId);
+  } else {
+    console.log('[YouTubeSearch][artist] artistCache MISS -> searching channel for:', normalized);
+    const channelParams = new URLSearchParams({
+      part: 'snippet',
+      type: 'channel',
+      maxResults: '5',
+      q: normalized,
+      key: apiKey,
+    });
+    if (relevanceLanguage) {
+      channelParams.set('relevanceLanguage', relevanceLanguage);
+    }
+
+    const channelRes = await fetchJsonSafe<{ items?: RawYouTubeChannelItem[] }>(
+      `${YOUTUBE_API_BASE}/search?${channelParams.toString()}`,
+    );
+
+    if (channelRes.status === 403 || channelRes.status === 429) {
+      const fallbackMatches = filterAndRankSearchTracks(trimmed, collectKnownLocalPool(), 16);
+      if (fallbackMatches.length > 0) {
+        return {
+          ok: true,
+          data: {
+            query: trimmed,
+            tracks: fallbackMatches,
+            apiKeyConfigured: true,
+            mode: 'search',
+            quotaLimited: true,
+          },
+          cached: false,
+          source: 'curated-fallback',
+        };
+      }
+      return {
+        ok: false,
+        status: 429,
+        code: 'YOUTUBE_QUOTA_EXCEEDED',
+        message:
+          'Kuota pencarian harian penuh. Kamu masih bisa memutar lagu dengan menempel tautan lagu langsung.',
+      };
+    }
+
+    const pickedChannel = channelRes.data?.items
+      ? pickBestOfficialChannel(normalized, channelRes.data.items)
+      : null;
+
+    if (pickedChannel) {
+      channelId = pickedChannel.channelId;
+      resolvedChannelTitle = pickedChannel.channelTitle;
+      artistCache.set(normalized, channelId);
+      console.log('[YouTubeSearch][artist] Cached official channel:', normalized, '->', channelId, resolvedChannelTitle);
+    } else {
+      console.log('[YouTubeSearch][artist] No dedicated channel found, falling back to filtered official track search:', normalized);
+    }
+  }
+
+  const videoParams = new URLSearchParams({
+    part: 'snippet',
+    type: 'video',
+    videoCategoryId: '10',
+    order: 'viewCount',
+    videoEmbeddable: 'true',
+    maxResults: '16',
+    key: apiKey,
+  });
+  if (relevanceLanguage) {
+    videoParams.set('relevanceLanguage', relevanceLanguage);
+  }
+
+  if (channelId) {
+    videoParams.set('channelId', channelId);
+    const isLabelChannel = /\b(?:records|studios|entertainment|label|musica)\b/i.test(resolvedChannelTitle);
+    if (isLabelChannel) {
+      videoParams.set('q', normalized);
+    }
+  } else {
+    videoParams.set('q', normalized);
+  }
+
+  console.log('[YouTubeSearch][artist] Fetching channel videos:', {
+    normalized,
+    channelId: channelId ?? null,
+    order: 'viewCount',
+    relevanceLanguage,
+  });
+
+  const videoRes = await fetchJsonSafe<{ items?: RawYouTubeVideoItem[] }>(
+    `${YOUTUBE_API_BASE}/search?${videoParams.toString()}`,
+  );
+
+  if (videoRes.status === 403 || videoRes.status === 429) {
+    const fallbackMatches = filterAndRankSearchTracks(trimmed, collectKnownLocalPool(), 16);
+    if (fallbackMatches.length > 0) {
+      return {
+        ok: true,
+        data: {
+          query: trimmed,
+          tracks: fallbackMatches,
+          apiKeyConfigured: true,
+          mode: 'search',
+          quotaLimited: true,
+        },
+        cached: false,
+        source: 'curated-fallback',
+      };
+    }
+    return {
+      ok: false,
+      status: 429,
+      code: 'YOUTUBE_QUOTA_EXCEEDED',
+      message:
+        'Kuota pencarian harian penuh. Kamu masih bisa memutar lagu dengan menempel tautan lagu langsung.',
+    };
+  }
+
+  if (!videoRes.data?.items) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'YOUTUBE_UPSTREAM_ERROR',
+      message: 'Gagal menghubungi layanan pencarian musik. Coba lagi sesaat lagi.',
+    };
+  }
+
+  const ids = videoRes.data.items
+    .map(extractItemVideoId)
+    .filter((id): id is string => id !== null);
+  const enriched = await enrichVideoDurations(ids, apiKey);
+  const fallbackMapped = videoRes.data.items
+    .map(mapRawVideoToTrack)
+    .filter((t): t is Track => t !== null);
+
+  const rawTracks = enriched.apiResponded ? enriched.tracks : fallbackMapped;
+  const officialTracks = filterOfficialMusic(rawTracks, `${trimmed} ${resolvedChannelTitle}`);
+  const dedupedOfficial = officialTracks.filter(
+    (item, idx, arr) => !arr.slice(0, idx).some((prev) => isSameUnderlyingSong(prev, item)),
+  );
+
+  const payload: SearchPayload = {
+    query: trimmed,
+    tracks: dedupedOfficial,
+    apiKeyConfigured: true,
+    mode: 'search',
+  };
+  setCachedValue(cacheKey, payload, SEARCH_CACHE_TTL_MS);
+
+  return { ok: true, data: payload, cached: false, source: 'youtube-api' };
+}
+
+/** Search YouTube music tracks with URL short-circuit, normalized cache, official music filtering, and artist mode support. */
+export async function searchYouTubeTracks(
+  rawQuery: string,
+  clientIp = 'anonymous',
+  options: { mode?: YouTubeSearchMode; bypassResultCache?: boolean } = {},
+): Promise<
+  | { ok: true; data: SearchPayload; cached: boolean; source: ApiSource }
+  | { ok: false; status: number; code: string; message: string }
+> {
+  if (options.mode === 'artist') {
+    return searchArtistTracks(rawQuery, clientIp, {
+      bypassResultCache: options.bypassResultCache,
+    });
+  }
+
   const trimmed = rawQuery.trim();
   if (trimmed.length < 2 || trimmed.length > 120) {
     return {
@@ -469,9 +752,11 @@ export async function searchYouTubeTracks(
 
   const normalized = normalizeSearchQuery(trimmed);
   const cacheKey = `search:${normalized}`;
-  const cached = getCachedValue<SearchPayload>(cacheKey);
-  if (cached) {
-    return { ok: true, data: cached, cached: true, source: 'cache' };
+  if (!options.bypassResultCache) {
+    const cached = getCachedValue<SearchPayload>(cacheKey);
+    if (cached) {
+      return { ok: true, data: cached, cached: true, source: 'cache' };
+    }
   }
 
   const apiKey = getServerApiKey();
@@ -502,14 +787,25 @@ export async function searchYouTubeTracks(
     };
   }
 
+  const relevanceLanguage = inferRelevanceLanguage(trimmed);
   const searchParams = new URLSearchParams({
     part: 'snippet',
     type: 'video',
     videoCategoryId: '10',
+    order: 'viewCount',
     videoEmbeddable: 'true',
     maxResults: '16',
     q: normalized,
     key: apiKey,
+  });
+  if (relevanceLanguage) {
+    searchParams.set('relevanceLanguage', relevanceLanguage);
+  }
+
+  console.log('[YouTubeSearch][track] Querying YouTube videos:', {
+    normalized,
+    order: 'viewCount',
+    relevanceLanguage,
   });
 
   const searchRes = await fetchJsonSafe<{ items?: RawYouTubeVideoItem[] }>(
@@ -559,15 +855,21 @@ export async function searchYouTubeTracks(
     .map(mapRawVideoToTrack)
     .filter((t): t is Track => t !== null);
 
-  const rawTracks = enriched.apiResponded ? enriched.tracks : fallbackMapped;
-  const rankedTracks = filterAndRankSearchTracks(trimmed, rawTracks, 16);
+  const rawTracks = (enriched.apiResponded ? enriched.tracks : fallbackMapped).map((track) =>
+    track.category ? track : { ...track, category: inferTrackProfile(track).mood },
+  );
+  const officialRanked = filterAndRankSearchTracks(trimmed, rawTracks, 16, {
+    filterOfficial: true,
+  });
+  const permissiveRanked =
+    officialRanked.length > 0 ? officialRanked : filterAndRankSearchTracks(trimmed, rawTracks, 16);
   const dedupedFallback = rawTracks.filter(
     (item, idx, arr) => !arr.slice(0, idx).some((prev) => isSameUnderlyingSong(prev, item)),
   );
 
   const payload: SearchPayload = {
     query: trimmed,
-    tracks: rankedTracks.length > 0 ? rankedTracks : dedupedFallback,
+    tracks: permissiveRanked.length > 0 ? permissiveRanked : dedupedFallback,
     apiKeyConfigured: true,
     mode: 'search',
   };

@@ -75,6 +75,24 @@ export interface Messages {
     emptyCategory: string;
     viewAllTracks: string;
     recentlyPlayedHeading: string;
+    newMusicFridayTitle: string;
+    newMusicFridaySubtitle: string;
+    madeForYouTitle: string;
+    madeForYouSubtitle: string;
+    dailyMixLabel: (index: number) => string;
+    discoverWeeklyLabel: string;
+    releaseRadarLabel: string;
+    followingFeedTitle: string;
+    followingFeedEmpty: string;
+    upcomingReleasesTitle: string;
+    upcomingReleasesSubtitle: string;
+    presave: string;
+    presaved: string;
+    personalRecsTitle: string;
+    moreLikeTitle: (artist: string) => string;
+    popularWithListenersTitle: (artist: string) => string;
+    basedOnRecentTitle: string;
+    tracksCount: (count: number) => string;
   };
   categories: {
     title: string;
@@ -92,6 +110,8 @@ export interface Messages {
     backToAllArtists: string;
     emptyTitle: string;
     tracksByArtist: string;
+    follow: string;
+    following: string;
   };
   spotlight: {
     viewTrack: (title: string) => string;
@@ -157,6 +177,22 @@ export interface Messages {
     playFromQueue: (title: string) => string;
     removeFromQueue: (title: string) => string;
     mobileButton: (count: number) => string;
+    nextInQueueTitle: string;
+    openQueue: string;
+    tabQueue: string;
+    tabRecentlyPlayed: string;
+    nowPlayingSection: string;
+    nextUpSection: string;
+    recentlyPlayedEmpty: string;
+    closeQueueView: string;
+    lyricsPreviewTitle: string;
+    lyricsExpand: string;
+    lyricsCollapse: string;
+    lyricsUnavailable: string;
+    lyricsLoading: string;
+    creditsTitle: string;
+    showAll: string;
+    showLess: string;
   };
   library: {
     title: string;
@@ -395,6 +431,24 @@ const EN_MESSAGES: Messages = {
     emptyCategory: 'No tracks available in this category yet.',
     viewAllTracks: 'View All Tracks',
     recentlyPlayedHeading: 'Recently Played',
+    newMusicFridayTitle: 'New Music Friday',
+    newMusicFridaySubtitle: 'Fresh editorial releases curated every Friday',
+    madeForYouTitle: 'Made for You',
+    madeForYouSubtitle: 'Personalized mixes shaped by your listening taste',
+    dailyMixLabel: (index) => `Daily Mix ${index}`,
+    discoverWeeklyLabel: 'Discover Weekly',
+    releaseRadarLabel: 'Release Radar',
+    followingFeedTitle: 'Following Feed',
+    followingFeedEmpty: 'Follow artists from Artists or Now Playing to get their latest drops here.',
+    upcomingReleasesTitle: 'Upcoming Releases',
+    upcomingReleasesSubtitle: 'Countdown pages — pre-save upcoming albums and singles',
+    presave: 'Pre-save',
+    presaved: 'Pre-saved',
+    personalRecsTitle: 'Recommended For You',
+    moreLikeTitle: (artist) => `More like ${artist}`,
+    popularWithListenersTitle: (artist) => `Popular with listeners of ${artist}`,
+    basedOnRecentTitle: 'Based on your recent listening',
+    tracksCount: (count) => `${count} ${count === 1 ? 'track' : 'tracks'}`,
   },
   categories: {
     title: 'Music Categories',
@@ -412,6 +466,8 @@ const EN_MESSAGES: Messages = {
     backToAllArtists: 'All Artists',
     emptyTitle: 'No artists found.',
     tracksByArtist: 'Available Tracks',
+    follow: 'Follow',
+    following: 'Following',
   },
   spotlight: {
     viewTrack: (title) => `Select highlight ${title}`,
@@ -479,6 +535,22 @@ const EN_MESSAGES: Messages = {
     playFromQueue: (title) => `Play ${title} from queue`,
     removeFromQueue: (title) => `Remove ${title} from queue`,
     mobileButton: (count) => `Queue (${count})`,
+    nextInQueueTitle: 'Next in queue',
+    openQueue: 'Open queue',
+    tabQueue: 'Queue',
+    tabRecentlyPlayed: 'Recently played',
+    nowPlayingSection: 'Now playing',
+    nextUpSection: 'Next up',
+    recentlyPlayedEmpty: 'Tracks you listen to will appear here.',
+    closeQueueView: 'Close queue panel view',
+    lyricsPreviewTitle: 'Lyrics preview',
+    lyricsExpand: 'Expand lyrics',
+    lyricsCollapse: 'Collapse lyrics',
+    lyricsUnavailable: 'Lyrics are unavailable for this track.',
+    lyricsLoading: 'Loading lyrics...',
+    creditsTitle: 'Credits',
+    showAll: 'Show all',
+    showLess: 'Show less',
   },
   library: {
     title: 'My Library',
@@ -737,6 +809,24 @@ const ID_MESSAGES: Messages = {
     emptyCategory: 'Belum ada lagu untuk kategori ini.',
     viewAllTracks: 'Lihat Semua Lagu',
     recentlyPlayedHeading: 'Diputar Terakhir',
+    newMusicFridayTitle: 'New Music Friday',
+    newMusicFridaySubtitle: 'Rilis terbaru pilihan editorial yang diperbarui tiap Jumat',
+    madeForYouTitle: 'Dibuat Untukmu',
+    madeForYouSubtitle: 'Playlist berbasis algoritma dari selera putarmu',
+    dailyMixLabel: (index) => `Daily Mix ${index}`,
+    discoverWeeklyLabel: 'Discover Weekly',
+    releaseRadarLabel: 'Release Radar',
+    followingFeedTitle: 'Following Feed',
+    followingFeedEmpty: 'Ikuti artis favoritmu di halaman Artis atau panel Sedang Diputar agar rilisnya tampil di sini.',
+    upcomingReleasesTitle: 'Rilis Mendatang',
+    upcomingReleasesSubtitle: 'Halaman hitung mundur — pre-save album & single yang akan segera rilis',
+    presave: 'Pre-save',
+    presaved: 'Tersimpan',
+    personalRecsTitle: 'Rekomendasi Personal',
+    moreLikeTitle: (artist) => `Lebih banyak seperti ${artist}`,
+    popularWithListenersTitle: (artist) => `Populer di pendengar ${artist}`,
+    basedOnRecentTitle: 'Berdasarkan putaran terakhirmu',
+    tracksCount: (count) => `${count} lagu`,
   },
   categories: {
     title: 'Kategori Musik',
@@ -754,6 +844,8 @@ const ID_MESSAGES: Messages = {
     backToAllArtists: 'Semua Artis',
     emptyTitle: 'Artis tidak ditemukan.',
     tracksByArtist: 'Daftar Lagu',
+    follow: 'Ikuti',
+    following: 'Mengikuti',
   },
   spotlight: {
     viewTrack: (title) => `Lihat sorotan ${title}`,
@@ -821,6 +913,22 @@ const ID_MESSAGES: Messages = {
     playFromQueue: (title) => `Putar ${title} dari antrean`,
     removeFromQueue: (title) => `Hapus ${title} dari antrean`,
     mobileButton: (count) => `Antrean (${count})`,
+    nextInQueueTitle: 'Berikutnya di antrean',
+    openQueue: 'Buka antrean',
+    tabQueue: 'Antrean',
+    tabRecentlyPlayed: 'Terakhir diputar',
+    nowPlayingSection: 'Sedang diputar',
+    nextUpSection: 'Berikutnya',
+    recentlyPlayedEmpty: 'Lagu yang baru kamu dengarkan akan muncul di sini.',
+    closeQueueView: 'Tutup tampilan antrean penuh',
+    lyricsPreviewTitle: 'Pratinjau lirik',
+    lyricsExpand: 'Perbesar lirik',
+    lyricsCollapse: 'Perkecil lirik',
+    lyricsUnavailable: 'Lirik belum tersedia untuk lagu ini.',
+    lyricsLoading: 'Memuat lirik...',
+    creditsTitle: 'Kredit',
+    showAll: 'Lihat semua',
+    showLess: 'Lebih sedikit',
   },
   library: {
     title: 'Koleksi Saya',

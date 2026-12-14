@@ -71,12 +71,22 @@ test.describe('ArcTune real-browser verification', () => {
     expect(sideCardOpacity).toBe(1);
 
     const nextSpotlightBtn = page.getByRole('button', { name: 'Next highlight' });
+    const arrowOpacityBeforeHover = await nextSpotlightBtn.evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).opacity),
+    );
+    expect(arrowOpacityBeforeHover).toBe(0);
     const nextBtnBefore = await nextSpotlightBtn.boundingBox();
     expect(nextBtnBefore).not.toBeNull();
     await page.mouse.move(
       nextBtnBefore!.x + nextBtnBefore!.width / 2,
       nextBtnBefore!.y + nextBtnBefore!.height / 2,
     );
+    await expect(async () => {
+      const hoverOpacity = await nextSpotlightBtn.evaluate((el) =>
+        Number.parseFloat(getComputedStyle(el).opacity),
+      );
+      expect(hoverOpacity).toBeGreaterThan(0.9);
+    }).toPass({ timeout: 1500 });
     await page.mouse.down();
     await page.waitForTimeout(80);
     const nextBtnWhileDown = await nextSpotlightBtn.boundingBox();
@@ -220,7 +230,16 @@ test.describe('ArcTune real-browser verification', () => {
     const initialPrimary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
     );
-    await page.locator('#arctune-hex-input').fill('#FF5252');
+    expect(initialPrimary).toBeTruthy();
+    await expect(page.locator('#arctune-hex-input')).toHaveCount(0);
+    await expect(page.getByLabel(/Pick custom color/i)).toHaveCount(0);
+
+    const followCoverSwitch = page.getByRole('switch', { name: /Follow Cover Art/i });
+    await expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
+    await followCoverSwitch.click();
+    await expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
+    await followCoverSwitch.click();
+    await expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
 
     const darkSwitch = page.getByRole('switch', { name: /Dark Mode/i });
     const darkSwitchBox = await darkSwitch.boundingBox();
@@ -243,10 +262,6 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(
       page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.svg"]').first(),
     ).toBeVisible();
-    const updatedPrimary = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
-    );
-    expect(updatedPrimary).not.toBe(initialPrimary);
     await darkSwitch.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
     await navMenu.getByRole('link', { name: 'Home' }).click();
@@ -562,6 +577,7 @@ test.describe('ArcTune real-browser verification', () => {
     await page.getByTestId('desktop-right-panel-toggle').click();
     const playerContainer = page.getByTestId('youtube-player-frame-container');
     await expect(playerContainer).toBeVisible();
+    await page.getByTestId('open-queue-button').click();
 
     // Up Next should contain multiple tracks with zero duplicate "On & On" items
     const queueItems = await page.getByLabel('Up next queue list').locator('li').count();
@@ -680,6 +696,7 @@ test.describe('ArcTune real-browser verification', () => {
 
     await page.getByRole('button', { name: /^Play /i }).first().click();
     await page.getByTestId('desktop-right-panel-toggle').click();
+    await page.getByTestId('open-queue-button').click();
 
     const controls = page.getByRole('region', { name: 'Music player controls' });
     const pauseBtn = controls.getByRole('button', { name: 'Pause track' });
@@ -839,7 +856,7 @@ test.describe('ArcTune real-browser verification', () => {
 
     const mainBoxCollapsed = await mainEl.boundingBox();
 
-    // Open right sidebar while music plays
+    // Open right sidebar while music plays, then switch into Open queue view
     await toggle.click();
     await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
     await expect(toggle).toHaveAttribute('title', 'Hide Now Playing panel');
@@ -848,6 +865,7 @@ test.describe('ArcTune real-browser verification', () => {
       expect(box?.width ?? 0).toBeGreaterThan(300);
     }).toPass({ timeout: 2000 });
 
+    await page.getByTestId('open-queue-button').click();
     const initialQueueCount = await page.getByLabel('Up next queue list').locator('li').count();
     expect(initialQueueCount).toBeGreaterThan(1);
     const mainBoxExpanded = await mainEl.boundingBox();
@@ -1278,29 +1296,57 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(mainNav.getByRole('link', { name: 'Settings' })).toHaveCount(0);
     await expect(sidebarAside.getByRole('link', { name: 'Settings' })).toBeVisible();
 
-    // Right panel Now Playing info has no wrapper container, queue omits numbers, and active item animates equalizer
+    // Right panel header toggle & Now Playing actions omit container borders; Open queue keeps container ONLY on active item
     await page.getByRole('button', { name: /^Play /i }).first().click();
-    await page.getByTestId('desktop-right-panel-toggle').click();
-    await expect(page.locator('#arctune-right-panel')).toHaveAttribute('data-panel-state', 'expanded');
+    const rightToggleBtn = page.getByTestId('desktop-right-panel-toggle');
+    const toggleStyle = await rightToggleBtn.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundColor, border: cs.borderTopWidth };
+    });
+    expect(toggleStyle.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(toggleStyle.border).toBe('0px');
 
+    await rightToggleBtn.click();
+    await expect(page.locator('#arctune-right-panel')).toHaveAttribute('data-panel-state', 'expanded');
+    await expect(page.getByTestId('lyrics-preview-card')).toBeVisible();
+    await expect(page.getByTestId('credits-card')).toBeVisible();
+    await expect(page.getByTestId('next-in-queue-preview')).toBeVisible();
+
+    const actionButtonsStyle = await page
+      .locator('#arctune-right-panel [data-testid="now-playing-actions"] button')
+      .first()
+      .evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { bg: cs.backgroundColor, border: cs.borderTopWidth };
+      });
+    expect(actionButtonsStyle.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(actionButtonsStyle.border).toBe('0px');
+
+    await page.getByTestId('open-queue-button').click();
     const panelChecks = await page.evaluate(() => {
       const panel = document.querySelector('#arctune-right-panel')!;
-      const infoWrapper = panel.querySelector('[data-testid="now-playing-info"]');
-      const infoStyle = infoWrapper ? getComputedStyle(infoWrapper) : null;
-      const queueItems = Array.from(panel.querySelectorAll('ul[aria-label="Up next queue list"] li'));
-      const secondHasBadge = Boolean(queueItems[1]?.querySelector('span.font-mono'));
-      const activeEq = queueItems[0]?.querySelector('[data-testid="queue-equalizer"]');
+      const items = Array.from(panel.querySelectorAll('ul[aria-label="Up next queue list"] li'));
+      const firstRow = items[0]?.querySelector('[data-active-queue-item="true"] > div, li[data-active-queue-item="true"] > div');
+      const secondRow = items[1]?.querySelector('div');
+      const firstStyle = firstRow ? getComputedStyle(firstRow) : null;
+      const secondStyle = secondRow ? getComputedStyle(secondRow) : null;
+      const secondHasBadge = Boolean(items[1]?.querySelector('span.font-mono'));
+      const activeEq = items[0]?.querySelector('[data-testid="queue-equalizer"]');
       return {
-        infoBg: infoStyle?.backgroundColor ?? null,
-        infoBorder: infoStyle?.borderTopWidth ?? null,
+        firstHasContainer: Boolean(firstStyle && firstStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' && firstStyle.borderTopWidth !== '0px'),
+        secondBg: secondStyle?.backgroundColor ?? null,
+        secondBorder: secondStyle?.borderTopWidth ?? null,
         secondHasBadge,
         eqVisible: Boolean(activeEq),
       };
     });
-    expect(panelChecks.infoBg).toBe('rgba(0, 0, 0, 0)');
-    expect(panelChecks.infoBorder).toBe('0px');
+    expect(panelChecks.firstHasContainer).toBe(true);
+    expect(panelChecks.secondBg).toBe('rgba(0, 0, 0, 0)');
+    expect(panelChecks.secondBorder).toBe('0px');
     expect(panelChecks.secondHasBadge).toBe(false);
     expect(panelChecks.eqVisible).toBe(true);
+    await page.getByRole('button', { name: /Close queue panel view/i }).click();
+    await expect(page.getByTestId('now-playing-info')).toBeVisible();
     await page.getByTestId('desktop-right-panel-toggle').click();
 
     // Verify Categories & Artists headings omit title icons
@@ -1400,5 +1446,102 @@ test.describe('ArcTune real-browser verification', () => {
     expect(playlistEmptyLayout.borderWidth).toBe('0px');
     expect(Math.abs(playlistEmptyLayout.statusCenterX - playlistEmptyLayout.mainCenterX)).toBeLessThan(4);
     expect(playlistEmptyLayout.statusCenterY).toBeGreaterThan(playlistEmptyLayout.mainTop + 200);
+  });
+
+  test('six Home discovery sections, Pre-save countdown, Follow feed, Lyrics, Open queue tabs, and Artists live search', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Stub network endpoints deterministically for LRCLIB lyrics and artist channel search
+    await page.route('**/api/music/lyrics**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            trackTitle: 'On & On',
+            artist: 'Cartoon',
+            synced: true,
+            lines: [
+              { timeSec: 0, text: 'Hold me close now' },
+              { timeSec: 5, text: 'Through the night we go on and on' },
+              { timeSec: 12, text: 'Shining brighter till dawn' },
+            ],
+            plainLines: ['Hold me close now', 'Through the night we go on and on'],
+            source: 'lrclib',
+          },
+        }),
+      });
+    });
+
+    await page.route('**/api/youtube/search?**mode=artist**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          cached: false,
+          source: 'youtube-api',
+          data: {
+            query: 'peterpan',
+            apiKeyConfigured: true,
+            mode: 'search',
+            tracks: [
+              {
+                id: 'petVid00001',
+                title: 'Peterpan - Menghapus Jejakmu',
+                channelTitle: 'NOAH OFFICIAL',
+                thumbnailUrl: 'https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg',
+                durationSec: 195,
+                category: 'Indonesian Pop',
+              },
+            ],
+          },
+        }),
+      });
+    });
+
+    await page.goto('/');
+
+    // All 6 discovery sections visible on Home
+    await expect(page.getByRole('heading', { name: /Global Charts/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New Music Friday' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Made for You' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Following Feed' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Upcoming Releases' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recommended For You' })).toBeVisible();
+
+    // Pre-save toggle persists on reload
+    const presaveBtn = page.getByTestId('presave-btn-upcoming-tulus-orbit');
+    await presaveBtn.scrollIntoViewIfNeeded();
+    await expect(presaveBtn).toHaveAttribute('aria-pressed', 'false');
+    await presaveBtn.click();
+    await expect(presaveBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(presaveBtn).toHaveText(/Pre-saved/i);
+
+    // Clicking Discover Weekly opens algorithmic mix detail dialog
+    await page.getByRole('button', { name: 'Discover Weekly' }).click();
+    await expect(page.getByRole('dialog', { name: 'Discover Weekly' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Discover Weekly' }).getByRole('button', { name: /Close queue panel view/i }).click();
+
+    // Play a track, open Right Panel, inspect Lyrics preview + Follow credit + Queue/Recently played tabs
+    await page.getByRole('button', { name: /^Play /i }).first().click();
+    await page.getByTestId('desktop-right-panel-toggle').click();
+    await expect(page.getByTestId('lyrics-preview-card')).toContainText('Hold me close now');
+    await page.getByTestId('credit-follow-button').first().click();
+    await expect(page.getByTestId('credit-follow-button').first()).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByTestId('open-queue-button').click();
+    await page.getByRole('tab', { name: 'Recently played' }).click();
+    await expect(page.getByRole('tab', { name: 'Recently played' })).toHaveAttribute('aria-selected', 'true');
+
+    // Navigate to Artists and verify live artist search for "peterpan" finds NOAH OFFICIAL
+    await page.getByRole('link', { name: 'Artists' }).first().click();
+    await expect(page).toHaveURL(/\/artists$/);
+    const artistInput = page.getByPlaceholder('Filter artists by name...');
+    await artistInput.fill('peterpan');
+    await expect(page.getByRole('button', { name: 'NOAH OFFICIAL' })).toBeVisible({ timeout: 5000 });
   });
 });

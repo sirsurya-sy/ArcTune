@@ -6,6 +6,7 @@ import {
   createInitialQueueState,
   cycleRepeat,
   getCurrentTrack,
+  getNextSong,
   markTrackFailedAndAdvance,
   nextTrack,
   playNextInQueue,
@@ -146,5 +147,48 @@ describe('queueReducer pure state machine', () => {
     );
     expect(getCurrentTrack(swapped)?.fallbackIds).toEqual(['altTrack002']);
     expect(swapped.queue.map((t) => t.id)).toEqual(['altTrack001', T2.id]);
+  });
+
+  it('getNextSong() skips duplicate uploads of the same underlying song while preserving repeat modes', () => {
+    const mvUpload: Track = {
+      id: 'mvUpload001',
+      title: 'Daft Punk - One More Time (Official Video)',
+      channelTitle: 'Daft Punk',
+      thumbnailUrl: 'https://i.ytimg.com/vi/mvUpload001/hqdefault.jpg',
+      durationSec: 320,
+      category: 'Electronic',
+    };
+    const duplicateTopicUpload: Track = {
+      id: 'topicDup002',
+      title: 'One More Time',
+      channelTitle: 'Daft Punk - Topic',
+      thumbnailUrl: 'https://i.ytimg.com/vi/topicDup002/hqdefault.jpg',
+      durationSec: 320,
+      category: 'Electronic',
+    };
+    const distinctTrack: Track = {
+      id: 'nextElec003',
+      title: 'Porter Robinson & Madeon - Shelter',
+      channelTitle: 'Porter Robinson',
+      thumbnailUrl: 'https://i.ytimg.com/vi/nextElec003/hqdefault.jpg',
+      durationSec: 219,
+      category: 'Electronic',
+    };
+
+    const initial = playTrack(createInitialQueueState(), mvUpload, [
+      mvUpload,
+      duplicateTopicUpload,
+      distinctTrack,
+    ]);
+    const nextRes = getNextSong(initial, { manual: true });
+    expect(nextRes.reachedEnd).toBe(false);
+    expect(nextRes.track?.id).toBe(distinctTrack.id);
+
+    const repeatOneState = cycleRepeat(cycleRepeat(initial));
+    expect(repeatOneState.repeat).toBe('one');
+    const autoRepeat = getNextSong(repeatOneState, { manual: false });
+    expect(autoRepeat.track?.id).toBe(mvUpload.id);
+    const manualRepeat = getNextSong(repeatOneState, { manual: true });
+    expect(manualRepeat.track?.id).toBe(distinctTrack.id);
   });
 });

@@ -101,7 +101,7 @@ export function TrackSpotlight({
 
   return (
     <div
-      className="arc-spotlight-container relative w-full py-3 overflow-x-clip overflow-y-visible select-none touch-pan-y"
+      className="arc-spotlight-container group/spotlight relative w-full py-3 overflow-x-clip overflow-y-visible select-none touch-pan-y"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrag}
@@ -280,7 +280,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepPrev}
               aria-label={t.spotlight.previous}
-              className="m3-state-layer glisse-glass-elevated glisse-sheen absolute top-1/2 left-1 sm:left-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [transform:translateY(-50%)]"
+              className="m3-state-layer glisse-glass-elevated glisse-sheen absolute top-1/2 left-1 sm:left-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] opacity-0 transition-opacity duration-200 group-hover/spotlight:opacity-100 focus-visible:opacity-100 [transform:translateY(-50%)]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -289,7 +289,7 @@ export function TrackSpotlight({
               data-spotlight-control="true"
               onClick={stepNext}
               aria-label={t.spotlight.next}
-              className="m3-state-layer glisse-glass-elevated glisse-sheen absolute top-1/2 right-1 sm:right-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] [transform:translateY(-50%)]"
+              className="m3-state-layer glisse-glass-elevated glisse-sheen absolute top-1/2 right-1 sm:right-2.5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--arc-border-strong)] text-[var(--md-sys-color-on-surface)] opacity-0 transition-opacity duration-200 group-hover/spotlight:opacity-100 focus-visible:opacity-100 [transform:translateY(-50%)]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>

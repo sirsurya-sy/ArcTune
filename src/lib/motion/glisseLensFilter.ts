@@ -75,9 +75,10 @@ export function getCapsuleDisplacementMap(
 
       let ox = 0;
       let oy = 0;
-      if (normD >= 0.55 && normD <= 1.0 && dist > 0.001) {
-        const rimT = (normD - 0.55) / 0.45;
-        const bend = Math.pow(rimT, 1.5) * 126;
+      if (normD >= 0.38 && normD <= 1.0 && dist > 0.001) {
+        const rimT = (normD - 0.38) / 0.62;
+        const fluidMeniscus = Math.sin(rimT * Math.PI * 1.1) * 18;
+        const bend = Math.min(127, Math.pow(rimT, 1.15) * 114 + fluidMeniscus);
         ox = (cx / dist) * bend;
         oy = (cy / dist) * bend;
       }

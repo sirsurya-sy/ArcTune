@@ -33,21 +33,19 @@ describe('SettingsPage & ThemeContext', () => {
       </LanguageProvider>,
     );
 
-    const initialPrimary = screen.getByTestId('primary').textContent;
     expect(screen.getByTestId('mode')).toHaveTextContent('light');
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Coral Pulse/i })).toBeNull();
+    expect(screen.queryByLabelText(/Pick custom color/i)).toBeNull();
+    expect(document.querySelector('#arctune-hex-input')).toBeNull();
 
     const followCoverSwitch = screen.getByRole('switch', { name: /Follow Cover Art/i });
     expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
     expect(followCoverSwitch.parentElement?.querySelector('label svg')).toBeNull();
-
-    const colorPicker = screen.getByLabelText(/Pick custom color/i);
-    expect(colorPicker.parentElement?.querySelector('svg')).not.toBeNull();
-    fireEvent.change(colorPicker, { target: { value: '#FF5252' } });
-    expect(screen.getByTestId('seed')).toHaveTextContent('#FF5252');
-    expect(screen.getByTestId('primary').textContent).not.toBe(initialPrimary);
+    fireEvent.click(followCoverSwitch);
     expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByTestId('seed')).toHaveTextContent('#B18D19');
+    expect(screen.getByTestId('primary').textContent).toBeTruthy();
 
     const darkSwitch = screen.getByRole('switch', { name: /Dark Mode/i });
     fireEvent.click(darkSwitch);

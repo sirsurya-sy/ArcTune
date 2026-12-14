@@ -18,7 +18,7 @@ interface SlidingSegmentedGroupProps {
   activeKey: string;
   orientation?: SegmentOrientation;
   variant?: SegmentVariant;
-  role?: 'group' | 'radiogroup' | 'none';
+  role?: 'group' | 'radiogroup' | 'tablist' | 'none';
   ariaLabel?: string;
   className?: string;
   pillClassName?: string;
@@ -147,9 +147,9 @@ export function SlidingSegmentedGroup({
       const safeW = Math.max(1, w);
       const safeH = Math.max(1, h);
 
-      // Expand noticeably outside the container layout during hold & drag.
-      const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 28 : 30) : 34;
-      const growY = variantRef.current === 'tab-bar' ? 24 : 28;
+      // Match Settings LiquidGlassSwitch compact proportions (~14-16px horizontal, 15-16px vertical swell).
+      const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 14 : 16) : 16;
+      const growY = variantRef.current === 'tab-bar' ? 14 : 16;
       const sx = 1 + (growX / safeW) * lift;
       const sy = 1 + (growY / safeH) * lift;
 
@@ -161,8 +161,8 @@ export function SlidingSegmentedGroup({
         container.dataset.lifted = 'true';
         const cornerRadius = variantRef.current === 'tab-bar' ? 18 : h / 2;
         if (syncLensFilter(w, h, cornerRadius)) {
-          pill.style.backdropFilter = `url(#${filterId}) blur(0.4px) saturate(1.4)`;
-          pill.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.4px) saturate(1.4)`);
+          pill.style.backdropFilter = `url(#${filterId}) blur(0.6px) saturate(1.55)`;
+          pill.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.6px) saturate(1.55)`);
         }
       } else {
         delete container.dataset.lifted;
@@ -595,7 +595,7 @@ export function SlidingSegmentedGroup({
       data-glisse-orientation={orientation}
       className={`relative select-none touch-pan-y overflow-visible ${className}`}
     >
-      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={28} />
+      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={44} />
       <span
         ref={pillRef}
         aria-hidden="true"

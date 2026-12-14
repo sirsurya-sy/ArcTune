@@ -1,5 +1,6 @@
 import type { RepeatMode, Track } from '@/types/music';
 import { buildYouTubeThumbnailUrl } from '@/lib/youtube/parsers';
+import { isSameUnderlyingSong } from '@/lib/music/recommendations';
 
 export interface QueueState {
   queue: Track[];
@@ -84,7 +85,7 @@ export function playAtIndex(state: QueueState, index: number): QueueState {
   };
 }
 
-/** Advance to the next track respecting repeat mode and skipping failed tracks. */
+/** Advance to the next distinct track respecting repeat mode and skipping failed or same-song duplicates. */
 export function nextTrack(
   state: QueueState,
   options: { manual?: boolean } = {},
@@ -98,24 +99,66 @@ export function nextTrack(
     return { state, reachedEnd: false };
   }
 
+  const current = getCurrentTrack(state);
   const failedSet = new Set(state.failedIds);
+  const canWrap = state.repeat === 'all' || (state.repeat === 'one' && Boolean(options.manual));
+
+  // Prefer the next playable track representing a different underlying song.
   for (let step = 1; step <= total; step++) {
     const candidate = state.currentIndex + step;
-    if (candidate >= total) {
-      if (state.repeat === 'all' || (state.repeat === 'one' && options.manual)) {
-        const wrapped = candidate % total;
-        if (!failedSet.has(state.queue[wrapped].id)) {
-          return { state: { ...state, currentIndex: wrapped }, reachedEnd: false };
-        }
-      } else {
-        return { state, reachedEnd: true };
+    const resolvedIdx = candidate >= total ? (canWrap ? candidate % total : -1) : candidate;
+    if (resolvedIdx < 0) {
+      return { state, reachedEnd: true };
+    }
+
+    const candidateTrack = state.queue[resolvedIdx];
+    if (!candidateTrack || failedSet.has(candidateTrack.id)) {
+      continue;
+    }
+    if (current && candidateTrack.id === current.id) {
+      continue;
+    }
+    if (current && isSameUnderlyingSong(candidateTrack, current)) {
+      continue;
+    }
+
+    console.log('[queueReducer] nextTrack()', {
+      fromIndex: state.currentIndex,
+      fromTitle: current?.title,
+      toIndex: resolvedIdx,
+      toTitle: candidateTrack.title,
+      category: candidateTrack.category ?? null,
+      repeat: state.repeat,
+      shuffle: state.shuffle,
+    });
+    return { state: { ...state, currentIndex: resolvedIdx }, reachedEnd: false };
+  }
+
+  // Fallback for wrap-around queues that contain multiple uploads of a single track.
+  if (canWrap) {
+    for (let step = 1; step <= total; step++) {
+      const resolvedIdx = (state.currentIndex + step) % total;
+      const candidateTrack = state.queue[resolvedIdx];
+      if (candidateTrack && !failedSet.has(candidateTrack.id)) {
+        return { state: { ...state, currentIndex: resolvedIdx }, reachedEnd: false };
       }
-    } else if (!failedSet.has(state.queue[candidate].id)) {
-      return { state: { ...state, currentIndex: candidate }, reachedEnd: false };
     }
   }
 
   return { state, reachedEnd: true };
+}
+
+/** Alias returning the next resolved track alongside updated QueueState for queue advancement callers. */
+export function getNextSong(
+  state: QueueState,
+  options: { manual?: boolean } = {},
+): { state: QueueState; track: Track | null; reachedEnd: boolean } {
+  const result = nextTrack(state, options);
+  return {
+    state: result.state,
+    track: result.reachedEnd ? null : getCurrentTrack(result.state),
+    reachedEnd: result.reachedEnd,
+  };
 }
 
 /** Return to previous track or restart current track if elapsed time exceeds 3 seconds. */

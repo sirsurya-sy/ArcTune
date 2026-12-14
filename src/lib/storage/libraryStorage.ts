@@ -13,6 +13,8 @@ export interface LibraryData {
   likedTracks: Track[];
   playlists: Playlist[];
   recentlyPlayed: Track[];
+  followedArtists?: string[];
+  presavedReleaseIds?: string[];
 }
 
 export function createEmptyLibrary(): LibraryData {
@@ -21,6 +23,8 @@ export function createEmptyLibrary(): LibraryData {
     likedTracks: [],
     playlists: [],
     recentlyPlayed: [],
+    followedArtists: [],
+    presavedReleaseIds: [],
   };
 }
 
@@ -128,12 +132,34 @@ function sanitizeLibraryData(value: unknown): LibraryData {
         .filter((t): t is Track => t !== null)
         .slice(0, MAX_RECENTLY_PLAYED)
     : [];
+  const followedArtists = Array.isArray(candidate.followedArtists)
+    ? Array.from(
+        new Set(
+          candidate.followedArtists
+            .filter((item): item is string => typeof item === 'string')
+            .map((item) => item.trim())
+            .filter((item) => item.length > 0),
+        ),
+      ).slice(0, 100)
+    : [];
+  const presavedReleaseIds = Array.isArray(candidate.presavedReleaseIds)
+    ? Array.from(
+        new Set(
+          candidate.presavedReleaseIds
+            .filter((item): item is string => typeof item === 'string')
+            .map((item) => item.trim())
+            .filter((item) => item.length > 0),
+        ),
+      ).slice(0, 100)
+    : [];
 
   return {
     version: 1,
     likedTracks,
     playlists,
     recentlyPlayed,
+    followedArtists,
+    presavedReleaseIds,
   };
 }
 
@@ -176,6 +202,31 @@ export function recordRecentlyPlayed(data: LibraryData, track: Track): LibraryDa
     ...data,
     recentlyPlayed: [track, ...filtered].slice(0, MAX_RECENTLY_PLAYED),
   };
+}
+
+/** Toggle following status for an artist name cleanly using case-insensitive matching. */
+export function toggleFollowedArtist(data: LibraryData, rawArtistName: string): LibraryData {
+  const name = rawArtistName.trim();
+  if (!name) return data;
+  const current = data.followedArtists ?? [];
+  const norm = name.toLowerCase();
+  const exists = current.some((item) => item.toLowerCase() === norm);
+  const followedArtists = exists
+    ? current.filter((item) => item.toLowerCase() !== norm)
+    : [name, ...current];
+  return { ...data, followedArtists };
+}
+
+/** Toggle pre-save bookmark status for an upcoming release ID. */
+export function togglePresavedRelease(data: LibraryData, releaseId: string): LibraryData {
+  const id = releaseId.trim();
+  if (!id) return data;
+  const current = data.presavedReleaseIds ?? [];
+  const exists = current.includes(id);
+  const presavedReleaseIds = exists
+    ? current.filter((item) => item !== id)
+    : [id, ...current];
+  return { ...data, presavedReleaseIds };
 }
 
 function generatePlaylistId(): string {
@@ -347,10 +398,21 @@ export function importLibraryJson(rawJson: string, existing: LibraryData): Libra
     if (!mergedRecentMap.has(track.id)) mergedRecentMap.set(track.id, track);
   }
 
+  const mergedFollowSet = new Set([
+    ...(existing.followedArtists ?? []),
+    ...(incoming.followedArtists ?? []),
+  ]);
+  const mergedPresaveSet = new Set([
+    ...(existing.presavedReleaseIds ?? []),
+    ...(incoming.presavedReleaseIds ?? []),
+  ]);
+
   return {
     version: 1,
     likedTracks: Array.from(mergedLikesMap.values()),
     playlists: [...importedPlaylists, ...existing.playlists],
     recentlyPlayed: Array.from(mergedRecentMap.values()).slice(0, MAX_RECENTLY_PLAYED),
+    followedArtists: Array.from(mergedFollowSet),
+    presavedReleaseIds: Array.from(mergedPresaveSet),
   };
 }

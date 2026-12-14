@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, Heart, ListMusic, ListPlus, Maximize2, Plus } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
 import { YouTubeFrame } from '@/components/player/YouTubeFrame';
-import { QueuePanel } from '@/components/player/QueuePanel';
+import { NextInQueueCard, QueuePanel } from '@/components/player/QueuePanel';
+import { LyricsCard } from '@/components/player/LyricsCard';
 import type { Track } from '@/types/music';
 
 interface NowPlayingWorkspaceProps {
@@ -31,12 +32,12 @@ function NowPlayingActions({ track, compact = false, testId }: NowPlayingActions
   const liked = library ? library.isLiked(track.id) : false;
   const sizeClass = compact ? 'h-8 w-8' : 'h-9 w-9';
   const iconClass = compact ? 'h-3.5 w-3.5' : 'h-4 w-4';
-  const baseButtonClass = `m3-state-layer inline-flex ${sizeClass} items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]`;
-  const neutralButtonClass = `${baseButtonClass} bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]`;
-  const activeLikeClass = `${baseButtonClass} bg-[var(--md-sys-color-primary-container)] border-[var(--arc-border-strong)] text-[var(--arc-accent-text)]`;
+  const baseButtonClass = `m3-spring inline-flex ${sizeClass} items-center justify-center rounded-full border-0 bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)]`;
+  const neutralButtonClass = `${baseButtonClass} text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]`;
+  const activeLikeClass = `${baseButtonClass} text-[var(--md-sys-color-primary)]`;
 
   return (
-    <div data-testid={testId} className="flex items-center gap-1.5">
+    <div data-testid={testId} className="flex items-center gap-0.5 shrink-0">
       {library && (
         <button
           type="button"
@@ -80,9 +81,10 @@ export function NowPlayingWorkspace({
   onOpenSheet,
   onCloseSheet,
 }: NowPlayingWorkspaceProps) {
-  const { currentTrack, queue } = usePlayer();
+  const { currentTrack, queue, currentTimeSec, seekTo } = usePlayer();
   const { t } = useOptionalLanguage();
   const isDesktopViewport = useIsDesktopViewport();
+  const [queueOpen, setQueueOpen] = useState(false);
 
   useEffect(() => {
     if (!isSheetOpen || !onCloseSheet) return;
@@ -222,25 +224,41 @@ export function NowPlayingWorkspace({
             <div
               className={
                 isSheetOpen
-                  ? 'mt-4 flex flex-1 min-h-0 flex-col space-y-4'
-                  : 'hidden xl:mt-4 xl:flex xl:flex-1 xl:min-h-0 xl:flex-col xl:space-y-4'
+                  ? 'mt-3 flex flex-1 min-h-0 flex-col space-y-3'
+                  : 'hidden xl:mt-3 xl:flex xl:flex-1 xl:min-h-0 xl:flex-col xl:space-y-3'
               }
             >
-              {currentTrack && (
-                <div data-testid="now-playing-info" className="px-1 space-y-2.5">
-                  <div className="space-y-1 min-w-0">
-                    <p className="line-clamp-2 text-sm font-semibold leading-snug">
-                      {currentTrack.title}
-                    </p>
-                    <p className="truncate text-xs text-[var(--arc-text-secondary)]">
-                      {currentTrack.channelTitle}
-                    </p>
-                  </div>
-                  <NowPlayingActions track={currentTrack} testId="now-playing-actions" />
+              {queueOpen ? (
+                <QueuePanel onClose={() => setQueueOpen(false)} />
+              ) : (
+                <div className="min-h-0 flex-1 overflow-y-auto arc-scrollbar pr-0.5 space-y-3">
+                  {currentTrack && (
+                    <div data-testid="now-playing-info" className="px-0.5 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2 min-w-0">
+                        <div className="space-y-0.5 min-w-0 flex-1">
+                          <p className="line-clamp-2 text-sm font-semibold leading-snug">
+                            {currentTrack.title}
+                          </p>
+                          <p className="truncate text-xs text-[var(--arc-text-secondary)]">
+                            {currentTrack.channelTitle}
+                          </p>
+                        </div>
+                        <NowPlayingActions track={currentTrack} testId="now-playing-actions" />
+                      </div>
+                    </div>
+                  )}
+
+                  {currentTrack && (
+                    <LyricsCard
+                      track={currentTrack}
+                      currentTimeSec={currentTimeSec}
+                      onSeekTo={seekTo}
+                    />
+                  )}
+
+                  <NextInQueueCard onOpenQueue={() => setQueueOpen(true)} />
                 </div>
               )}
-
-              <QueuePanel />
             </div>
           </div>
         )}

@@ -170,9 +170,21 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     const controlsRegion = screen.getByRole('region', { name: 'Music player controls' });
     expect(within(controlsRegion).getByText('NoCopyrightSounds')).toBeInTheDocument();
 
-    // Queue hides numeric badges on inactive items and animates equalizer reactively with mute/volume
+    // Right sidebar default overview shows Lyrics preview, Credits with Follow toggle, and 1-track Next in queue preview
+    expect(screen.getByTestId('lyrics-preview-card')).toBeInTheDocument();
+    expect(screen.getByTestId('credits-card')).toBeInTheDocument();
+    const nextPreview = screen.getByTestId('next-in-queue-preview');
+    expect(within(nextPreview).getAllByRole('button', { name: /Play .* from queue/i })).toHaveLength(1);
+
+    // Open queue reveals tabbed Queue | Recently played view with equalizer and containerless upcoming items
+    fireEvent.click(screen.getByTestId('open-queue-button'));
+    expect(screen.getByRole('tab', { name: 'Queue' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Recently played' })).toHaveAttribute('aria-selected', 'false');
+
     const queueList = screen.getByRole('list', { name: 'Up next queue list' });
     const queueItems = within(queueList).getAllByRole('listitem');
+    expect(queueItems[0]).toHaveAttribute('data-active-queue-item', 'true');
+    expect(queueItems[1]).toHaveAttribute('data-active-queue-item', 'false');
     expect(within(queueItems[1]).queryByText('2')).not.toBeInTheDocument();
     const equalizer = within(queueItems[0]).getByTestId('queue-equalizer');
     expect(equalizer).toHaveAttribute('data-eq-state', 'active');
@@ -190,6 +202,13 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     );
     expect(quietEnergy).toBeLessThan(loudEnergy);
 
+    // Return to overview so now-playing-info actions (containerless) are verified
+    fireEvent.click(screen.getByRole('button', { name: /Close queue panel view/i }));
+    const nowPlayingInfo = screen.getByTestId('now-playing-info');
+    expect(within(nowPlayingInfo).getByRole('button', { name: /Like Cartoon - On & On/i })).toBeInTheDocument();
+    expect(within(nowPlayingInfo).getByRole('button', { name: /Add Cartoon - On & On to queue/i })).toBeInTheDocument();
+    expect(within(nowPlayingInfo).getByRole('button', { name: /Save Cartoon - On & On to playlist/i })).toBeInTheDocument();
+
     // Simulate Space key inside input (must NOT toggle pause) vs outside input
     const testInput = screen.getByRole('textbox', { name: 'Kolom teks uji' });
     testInput.focus();
@@ -202,12 +221,6 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     expect(pauseButton.className).toContain('m3-play-morph');
     expect(pauseButton.className).not.toContain('rounded-full');
     expect(screen.getByTestId('wavy-progress-slider')).toHaveAttribute('data-playing', 'true');
-
-    // Now Playing title section displays Like, Add to queue, and Save to playlist actions
-    const nowPlayingInfo = screen.getByTestId('now-playing-info');
-    expect(within(nowPlayingInfo).getByRole('button', { name: /Like Cartoon - On & On/i })).toBeInTheDocument();
-    expect(within(nowPlayingInfo).getByRole('button', { name: /Add Cartoon - On & On to queue/i })).toBeInTheDocument();
-    expect(within(nowPlayingInfo).getByRole('button', { name: /Save Cartoon - On & On to playlist/i })).toBeInTheDocument();
 
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space' });
     await waitFor(() => {
