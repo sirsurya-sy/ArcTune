@@ -3,6 +3,7 @@ import type { Messages } from '@/lib/i18n/messages';
 import {
   buildRecommendedQueueTracks,
   extractSongIdentity,
+  inferTrackLanguage,
   inferTrackProfile,
   isSameUnderlyingSong,
   type MoodGenre,
@@ -130,6 +131,87 @@ export function buildTopChartsList(
   });
 
   return dedupePool(prioritizedPool).slice(0, maxLimit);
+}
+
+function isIndonesianTrack(track: Track): boolean {
+  if (inferTrackLanguage(track) === 'id') return true;
+  return inferTrackProfile(track).mood.startsWith('Indonesian');
+}
+
+function getDailyWibDateKey(date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+/**
+ * Select 5 daily-rotating banner tracks matching the active market selector while
+ * excluding the top visible My Wave chart cards.
+ */
+export function buildDailySpotlightTracks(
+  topCharts: readonly Track[],
+  poolTracks: readonly Track[],
+  region: RegionCode,
+  dateKey?: string,
+  limit = 5,
+): Track[] {
+  if (limit <= 0) return [];
+  const dayKey = dateKey?.trim() || getDailyWibDateKey();
+  const excludedTopCount =
+    topCharts.length > 10 ? 10 : Math.min(5, Math.floor(topCharts.length / 2));
+  const excludedTopTracks = topCharts.slice(0, excludedTopCount);
+  const excludedTopIds = new Set(excludedTopTracks.map((track) => track.id));
+
+  const isExcludedTop = (track: Track): boolean =>
+    excludedTopIds.has(track.id) ||
+    excludedTopTracks.some((top) => isSameUnderlyingSong(top, track));
+
+  const nonTopChartTracks = dedupePool(topCharts.slice(excludedTopCount)).filter(
+    (track) => !isExcludedTop(track),
+  );
+  const nonTopPoolTracks = dedupePool(poolTracks).filter((track) => !isExcludedTop(track));
+
+  const matchesMarket = (track: Track): boolean =>
+    region === 'ID' ? isIndonesianTrack(track) : !isIndonesianTrack(track);
+
+  const buckets: Track[][] =
+    region === 'ID'
+      ? [
+          nonTopChartTracks.filter(isIndonesianTrack),
+          nonTopPoolTracks.filter(isIndonesianTrack),
+          nonTopChartTracks,
+          dedupePool(poolTracks).filter(isIndonesianTrack),
+          dedupePool(topCharts).filter(isIndonesianTrack),
+          dedupePool(topCharts),
+        ]
+      : [
+          nonTopChartTracks.filter(matchesMarket),
+          nonTopPoolTracks.filter(matchesMarket),
+          nonTopChartTracks,
+          nonTopPoolTracks,
+          dedupePool(topCharts).filter(matchesMarket),
+          dedupePool(topCharts),
+        ];
+
+  const picked: Track[] = [];
+  for (const bucket of buckets) {
+    if (picked.length >= limit) break;
+    const shuffled = [...bucket].sort(
+      (a, b) =>
+        seededHash(`spotlight:${dayKey}:${region}:${a.id}`) -
+        seededHash(`spotlight:${dayKey}:${region}:${b.id}`),
+    );
+    for (const candidate of shuffled) {
+      if (picked.some((existing) => isSameUnderlyingSong(existing, candidate))) continue;
+      picked.push(candidate);
+      if (picked.length >= limit) break;
+    }
+  }
+
+  return picked;
 }
 
 /** Select editorial Friday releases slice matching New Music Friday freshness. */

@@ -49,7 +49,8 @@ describe('ArcTune Home discover page', () => {
 
     expect(screen.getByRole('heading', { name: 'Worldwave' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'My Wave' })).toBeInTheDocument();
-    expect(screen.getByTestId('active-market-origin')).toHaveTextContent('Global (US, UK, JP, KR)');
+    expect(screen.queryByTestId('active-market-origin')).not.toBeInTheDocument();
+    expect(screen.queryByText(/YouTube Trends/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Global' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Indonesia' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'United States' })).not.toBeInTheDocument();
@@ -63,6 +64,14 @@ describe('ArcTune Home discover page', () => {
     await waitFor(() => {
       expect(screen.getAllByText(CURATED_GLOBAL_TRACKS[0].title).length).toBeGreaterThanOrEqual(1);
     });
+
+    // Spotlight banner must NOT display the top 10 My Wave cards
+    const activeBannerImg = document.querySelector('[data-spotlight-active="true"] img');
+    const top10Ids = new Set(CURATED_GLOBAL_TRACKS.slice(0, 10).map((item) => item.id));
+    const activeBannerTitle = activeBannerImg?.getAttribute('alt') ?? '';
+    expect(
+      CURATED_GLOBAL_TRACKS.slice(0, 10).some((item) => top10Ids.has(item.id) && item.title === activeBannerTitle),
+    ).toBe(false);
 
     // Containerless View All button & Top Artist cards in Following Feed
     const viewAllBtn = screen.getByTestId('view-all-tracks-button');

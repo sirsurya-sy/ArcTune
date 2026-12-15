@@ -7,6 +7,7 @@ import {
   parseLrcLines,
 } from '@/lib/music/lyrics';
 import {
+  buildDailySpotlightTracks,
   buildFollowingFeedTracks,
   buildMadeForYouMixes,
   formatCountdownParts,
@@ -74,5 +75,63 @@ describe('Lyrics parser, library social toggles & Home discovery engine', () => 
 
     const countdown = formatCountdownParts(1000 * 60 * 60 * 26 + 65_000, 0);
     expect(countdown).toEqual({ days: '01', hours: '02', minutes: '01', seconds: '05' });
+  });
+
+  it('builds daily-rotating region-matched banner tracks excluding the top 10 My Wave cards', () => {
+    const globalCharts = RELATED_MOOD_POOL.filter(
+      (t) => !t.category?.startsWith('Indonesian'),
+    ).slice(0, 20);
+    const idCharts = [
+      ...Array.from({ length: 12 }, (_, idx) => ({
+        id: `idTop${idx}`,
+        title: `Tulus - Lagu Indonesia ${idx + 1}`,
+        channelTitle: 'Tulus',
+        thumbnailUrl: `https://i.ytimg.com/vi/idTop${idx}/hqdefault.jpg`,
+        durationSec: 210,
+        category: 'Indonesian Pop',
+        language: 'id' as const,
+      })),
+      ...Array.from({ length: 8 }, (_, idx) => ({
+        id: `idExtra${idx}`,
+        title: `Nadin Amizah - Bertaut ${idx + 1}`,
+        channelTitle: 'Nadin Amizah',
+        thumbnailUrl: `https://i.ytimg.com/vi/idExtra${idx}/hqdefault.jpg`,
+        durationSec: 220,
+        category: 'Indonesian Indie',
+        language: 'id' as const,
+      })),
+      {
+        id: 'globalNoiseInIdChart',
+        title: 'The Weeknd - Blinding Lights',
+        channelTitle: 'TheWeekndVEVO',
+        thumbnailUrl: 'https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg',
+        durationSec: 200,
+        category: 'Global Pop',
+        language: 'en' as const,
+      },
+    ];
+
+    // Global selector excludes top 10 Global My Wave tracks and rotates across days
+    const globalDay1 = buildDailySpotlightTracks(globalCharts, RELATED_MOOD_POOL, 'GLOBAL', '2026-12-15');
+    const globalDay2 = buildDailySpotlightTracks(globalCharts, RELATED_MOOD_POOL, 'GLOBAL', '2026-12-16');
+    const globalTop10Ids = new Set(globalCharts.slice(0, 10).map((t) => t.id));
+
+    expect(globalDay1).toHaveLength(5);
+    expect(globalDay2).toHaveLength(5);
+    expect(globalDay1.every((t) => !globalTop10Ids.has(t.id))).toBe(true);
+    expect(globalDay1.every((t) => !t.category?.startsWith('Indonesian'))).toBe(true);
+    expect(globalDay1.map((t) => t.id)).not.toEqual(globalDay2.map((t) => t.id));
+
+    // Indonesia selector excludes top 10 ID My Wave tracks, shows only Indonesian tracks, and rotates across days
+    const idDay1 = buildDailySpotlightTracks(idCharts, [...idCharts, ...RELATED_MOOD_POOL], 'ID', '2026-12-15');
+    const idDay2 = buildDailySpotlightTracks(idCharts, [...idCharts, ...RELATED_MOOD_POOL], 'ID', '2026-12-16');
+    const idTop10Ids = new Set(idCharts.slice(0, 10).map((t) => t.id));
+
+    expect(idDay1).toHaveLength(5);
+    expect(idDay2).toHaveLength(5);
+    expect(idDay1.every((t) => !idTop10Ids.has(t.id))).toBe(true);
+    expect(idDay1.every((t) => t.id !== 'globalNoiseInIdChart')).toBe(true);
+    expect(idDay1.every((t) => t.category?.startsWith('Indonesian') || t.language === 'id')).toBe(true);
+    expect(idDay1.map((t) => t.id)).not.toEqual(idDay2.map((t) => t.id));
   });
 });

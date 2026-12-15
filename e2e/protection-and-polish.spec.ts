@@ -30,10 +30,25 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     await expect(page.locator('h1').first()).toBeVisible();
     await expect(page.locator('main img').first()).toBeVisible({ timeout: 15000 });
 
-    // 0. Verify Worldwave/My Wave, 2 market selectors (Global & Indonesia), containerless View All button, removed subtitles, Top Artist cards & Search Border Beam
+    // 0. Verify Worldwave/My Wave, 2 market selectors (Global & Indonesia), no YouTube Trends label, daily non-top-10 spotlight banner, containerless View All button, removed subtitles, Top Artist cards & Search Border Beam
     await expect(page.getByRole('heading', { name: 'Worldwave' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'My Wave' })).toBeVisible();
-    await expect(page.getByTestId('active-market-origin')).toContainText('YouTube Trends · Global (US, UK, JP, KR)');
+    await expect(page.getByTestId('active-market-origin')).toHaveCount(0);
+    await expect(page.getByText(/YouTube Trends|Tren YouTube/i)).toHaveCount(0);
+
+    const readActiveBannerAlt = () =>
+      page.locator('[data-spotlight-active="true"] img').getAttribute('alt');
+    const readMyWaveTop10Titles = () =>
+      page
+        .getByTestId('charts-grid')
+        .locator('.arc-card-hover img')
+        .evaluateAll((imgs) => imgs.slice(0, 10).map((img) => img.getAttribute('alt') ?? ''));
+
+    const globalBannerTitle = await readActiveBannerAlt();
+    const globalTop10 = await readMyWaveTop10Titles();
+    expect(globalBannerTitle).toBeTruthy();
+    expect(globalTop10).not.toContain(globalBannerTitle);
+
     const marketGroup = page.getByRole('group', { name: /Select music market|Pilih wilayah musik/i });
     await expect(marketGroup.getByRole('button')).toHaveCount(2);
     await expect(marketGroup.getByRole('button', { name: 'Global' })).toBeVisible();
@@ -42,9 +57,19 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
       await expect(marketGroup.getByRole('button', { name: removedMarket })).toHaveCount(0);
     }
     await marketGroup.getByRole('button', { name: 'Indonesia' }).click();
-    await expect(page.getByTestId('active-market-origin')).toContainText('Indonesia (ID)');
+    await expect(page.getByTestId('active-market-origin')).toHaveCount(0);
+    await expect
+      .poll(async () => readActiveBannerAlt(), { timeout: 10000 })
+      .not.toBe(globalBannerTitle);
+    const idBannerTitle = await readActiveBannerAlt();
+    const idTop10 = await readMyWaveTop10Titles();
+    expect(idTop10).not.toContain(idBannerTitle);
+
     await marketGroup.getByRole('button', { name: 'Global' }).click();
-    await expect(page.getByTestId('active-market-origin')).toContainText('Global (US, UK, JP, KR)');
+    await expect(page.getByTestId('active-market-origin')).toHaveCount(0);
+    await expect
+      .poll(async () => readActiveBannerAlt(), { timeout: 10000 })
+      .toBe(globalBannerTitle);
     const viewAllBtn = page.getByTestId('view-all-tracks-button');
     if (await viewAllBtn.count()) {
       const viewAllStyle = await viewAllBtn.evaluate((el) => {

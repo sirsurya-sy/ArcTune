@@ -13,6 +13,7 @@ import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import {
+  buildDailySpotlightTracks,
   buildFollowingFeedTracks,
   buildMadeForYouMixes,
   buildNewMusicFridayTracks,
@@ -22,7 +23,7 @@ import {
 
 /** Home discovery page featuring Global/Indonesia Top Charts, Editorial Friday releases, Made for You, Following feed, Upcoming countdowns, and personal recommendations. */
 export default function HomePage() {
-  const { region, setRegion, tracks, allPoolTracks, loading, error, retry } = useCatalog();
+  const { region, setRegion, updatedDate, tracks, allPoolTracks, loading, error, retry } = useCatalog();
   const player = useOptionalPlayer();
   const library = useOptionalLibrary();
   const { t } = useOptionalLanguage();
@@ -42,6 +43,15 @@ export default function HomePage() {
     [tracks, allPoolTracks, region],
   );
   const visibleCharts = showAllCharts ? topCharts : topCharts.slice(0, 10);
+
+  const spotlightTracks = useMemo(
+    () => buildDailySpotlightTracks(topCharts, allPoolTracks, region, updatedDate ?? undefined),
+    [topCharts, allPoolTracks, region, updatedDate],
+  );
+  const spotlightPlayQueue = useMemo(() => {
+    const spotlightIds = new Set(spotlightTracks.map((item) => item.id));
+    return [...spotlightTracks, ...topCharts.filter((item) => !spotlightIds.has(item.id))];
+  }, [spotlightTracks, topCharts]);
 
   const topMarketArtists = useMemo(
     () => groupChannelsInOrder(topCharts.length > 0 ? topCharts : allPoolTracks).slice(0, 6),
@@ -85,23 +95,14 @@ export default function HomePage() {
     code: market.code as RegionCode,
     label: t.home.markets?.[market.code] ?? market.label,
   }));
-  const activeMarketName = t.home.markets?.[region] ?? region;
 
   return (
     <div className="space-y-9 pb-6">
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              {t.home.headingGlobal}
-            </h1>
-            <span
-              data-testid="active-market-origin"
-              className="text-xs font-semibold text-[var(--arc-text-secondary)]"
-            >
-              {t.home.marketOriginLabel(activeMarketName, region)}
-            </span>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            {t.home.headingGlobal}
+          </h1>
 
           <SlidingSegmentedGroup
             activeKey={region}
@@ -134,12 +135,13 @@ export default function HomePage() {
           </SlidingSegmentedGroup>
         </div>
 
-        {!loading && !error && tracks.length > 0 && (
+        {!loading && !error && spotlightTracks.length > 0 && (
           <TrackSpotlight
-            tracks={tracks}
+            key={region}
+            tracks={spotlightTracks}
             activeTrackId={player?.currentTrack?.id}
             isPlaying={Boolean(player?.isPlaying)}
-            onPlay={player ? (item) => handlePlayTrack(item, tracks) : undefined}
+            onPlay={player ? (item) => handlePlayTrack(item, spotlightPlayQueue) : undefined}
           />
         )}
       </section>

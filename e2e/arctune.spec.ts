@@ -202,7 +202,8 @@ test.describe('ArcTune real-browser verification', () => {
     await page.mouse.up();
 
     await expect(page.getByRole('heading', { name: /Worldwave/i })).toBeVisible();
-    await expect(page.getByTestId('active-market-origin')).toContainText(/Tren YouTube/i);
+    await expect(page.getByTestId('active-market-origin')).toHaveCount(0);
+    await expect(page.getByText(/Tren YouTube|YouTube Trends/i)).toHaveCount(0);
     await expect(async () => {
       const pillAfter = await page
         .getByRole('group', { name: /Bahasa tampilan/i })
@@ -561,7 +562,7 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(page.getByRole('button', { name: 'Search songs' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Search$/i })).toHaveCount(0);
     await expect(page.locator('form[role="search"]')).not.toContainText(/youtube/i);
-    await expect(page.getByTestId('active-market-origin')).toBeVisible();
+    await expect(page.getByTestId('active-market-origin')).toHaveCount(0);
 
     await searchBox.click();
     await searchBox.fill('chill');
