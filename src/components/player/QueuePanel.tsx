@@ -65,6 +65,7 @@ export function NextInQueueCard({ onOpenQueue }: { onOpenQueue: () => void }) {
               alt={nextTrack.title}
               width={72}
               height={72}
+              draggable={false}
               className="h-full w-full object-cover scale-[1.28]"
             />
           </div>
@@ -249,6 +250,7 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
                             alt={track.title}
                             width={64}
                             height={64}
+                            draggable={false}
                             className="h-full w-full object-cover scale-[1.28]"
                           />
                         </div>
@@ -301,6 +303,7 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
                     alt={track.title}
                     width={64}
                     height={64}
+                    draggable={false}
                     className="h-full w-full object-cover scale-[1.28]"
                   />
                 </div>

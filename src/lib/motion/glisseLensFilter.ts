@@ -75,10 +75,10 @@ export function getCapsuleDisplacementMap(
 
       let ox = 0;
       let oy = 0;
-      if (normD >= 0.30 && normD <= 1.0 && dist > 0.001) {
-        const rimT = (normD - 0.30) / 0.70;
-        const fluidMeniscus = Math.sin(rimT * Math.PI * 1.15) * 22;
-        const bend = Math.min(127, Math.pow(rimT, 1.08) * 116 + fluidMeniscus);
+      if (normD > 0.08 && normD <= 1.0 && dist > 0.001) {
+        const t = (normD - 0.08) / 0.92;
+        // Gentle monotonic meniscus curve so text flows into the rim without detached ghost edges.
+        const bend = Math.min(112, Math.pow(t, 1.65) * 112);
         ox = (cx / dist) * bend;
         oy = (cy / dist) * bend;
       }

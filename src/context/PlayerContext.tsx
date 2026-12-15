@@ -90,9 +90,15 @@ interface PlayerContextValue {
   notice: PlayerNotice | null;
   activeDeck: DeckIndex;
   isCrossfading: boolean;
+  sleepTimerMode: 'off' | 'duration' | 'end-of-track';
+  sleepTimerRemainingSec: number;
   attachPlayerHost: (element: HTMLElement | null) => void;
   attachDeckHost: (deck: DeckIndex, element: HTMLElement | null) => void;
-  playTrack: (track: Track, contextList?: readonly Track[]) => void;
+  playTrack: (
+    track: Track,
+    contextList?: readonly Track[],
+    options?: { skipAutoRecommendFetch?: boolean },
+  ) => void;
   playQueueIndex: (index: number) => void;
   togglePlayPause: () => void;
   next: () => void;
@@ -108,6 +114,9 @@ interface PlayerContextValue {
   removeFromQueue: (index: number) => void;
   clearQueue: () => void;
   dismissNotice: () => void;
+  setSleepTimerMinutes: (minutes: number) => void;
+  setSleepTimerEndOfTrack: () => void;
+  cancelSleepTimer: () => void;
 }
 
 const PlayerContext = createContext<PlayerContextValue | null>(null);
@@ -190,6 +199,13 @@ export function PlayerProvider({
   const [notice, setNotice] = useState<PlayerNotice | null>(null);
   const [activeDeck, setActiveDeck] = useState<DeckIndex>(0);
   const [isCrossfading, setIsCrossfading] = useState(false);
+  const [sleepTimerMode, setSleepTimerMode] = useState<'off' | 'duration' | 'end-of-track'>('off');
+  const [sleepTimerEndAt, setSleepTimerEndAt] = useState<number | null>(null);
+  const [sleepTimerRemainingSec, setSleepTimerRemainingSec] = useState(0);
+  const sleepTimerModeRef = useRef<'off' | 'duration' | 'end-of-track'>('off');
+  useEffect(() => {
+    sleepTimerModeRef.current = sleepTimerMode;
+  }, [sleepTimerMode]);
   const [deckHosts, setDeckHosts] = useState<[HTMLElement | null, HTMLElement | null]>([
     null,
     null,
@@ -541,6 +557,19 @@ export function PlayerProvider({
       endFadeTrackKeyRef.current = null;
 
       if (activeState.repeat === 'one') {
+        if (sleepTimerModeRef.current === 'end-of-track') {
+          sleepTimerModeRef.current = 'off';
+          setSleepTimerMode('off');
+          setSleepTimerEndAt(null);
+          setSleepTimerRemainingSec(0);
+          cancelAutoCue();
+          desiredPlayingRef.current = false;
+          syncIsPlaying(false);
+          setIsBuffering(false);
+          envelopesRef.current[deckIdx] = createIdleEnvelope(1);
+          pushNotice('info', tRef.current.player.sleepTimerEndedNotice);
+          return;
+        }
         cancelAutoCue();
         desiredPlayingRef.current = true;
         syncIsPlaying(true);
@@ -556,13 +585,30 @@ export function PlayerProvider({
         return;
       }
 
+      if (sleepTimerModeRef.current === 'end-of-track') {
+        sleepTimerModeRef.current = 'off';
+        setSleepTimerMode('off');
+        setSleepTimerEndAt(null);
+        setSleepTimerRemainingSec(0);
+        cancelAutoCue();
+        desiredPlayingRef.current = false;
+        syncIsPlaying(false);
+        setIsBuffering(false);
+        envelopesRef.current[deckIdx] = createIdleEnvelope(1);
+        pushNotice('info', tRef.current.player.sleepTimerEndedNotice);
+        return;
+      }
+
       const cue = autoCueRef.current;
       let advanced = advanceNextTrack(activeState, { manual: false });
       if (advanced.reachedEnd && autoRecommendEnabledRef.current) {
+        const legacySeedIds = RELATED_MOOD_POOL.map((item) => item.id);
+        const recentQueueIds = activeState.queue.slice(-10).map((item) => item.id);
         const moodPool = buildRecommendedQueueTracks(
           current,
           [...activeState.queue, ...getAllCachedSearchTracks(), ...RELATED_MOOD_POOL],
           10,
+          { excludeIds: recentQueueIds, legacySeedIds, strictLanguage: true },
         ).filter((cand) => !activeState.queue.some((q) => isSameUnderlyingSong(q, cand)));
         if (moodPool.length > 0) {
           let extended = activeState;
@@ -629,7 +675,7 @@ export function PlayerProvider({
       setIsBuffering(false);
       envelopesRef.current[deckIdx] = createIdleEnvelope(1);
     },
-    [applyDeckVolume, cancelAutoCue, syncIsPlaying, triggerDeckFadeIn],
+    [applyDeckVolume, cancelAutoCue, pushNotice, syncIsPlaying, triggerDeckFadeIn],
   );
 
   const ensureDeckMountedOrLoaded = useCallback(
@@ -1065,6 +1111,7 @@ export function PlayerProvider({
           // Auto-crossfade into the next different track near the end when dual decks are mounted.
           if (
             crossfadeEnabledRef.current &&
+            sleepTimerModeRef.current !== 'end-of-track' &&
             activeItem &&
             desiredPlayingRef.current &&
             ytState === 1 &&
@@ -1260,8 +1307,40 @@ export function PlayerProvider({
     [applyDeckVolume, cancelAutoCue, ensureFadeLoopRunning, triggerDeckFadeIn],
   );
 
+  const replaceUpcoming = useCallback((anchorTrackId: string, tracks: readonly Track[]) => {
+    setQueueState((prev) => replaceUpcomingQueue(prev, anchorTrackId, tracks));
+  }, []);
+
+  const enrichUpcomingFromServer = useCallback(
+    (anchorTrack: Track, excludeIds: readonly string[] = []) => {
+      if (typeof fetch !== 'function') return;
+      const params = new URLSearchParams({
+        videoId: anchorTrack.id,
+        title: anchorTrack.title,
+        channelTitle: anchorTrack.channelTitle,
+      });
+      if (anchorTrack.category) params.set('category', anchorTrack.category);
+      if (excludeIds.length > 0) params.set('excludeIds', excludeIds.join(','));
+      void fetch(`/api/youtube/recommendations?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { ok?: boolean; data?: { tracks?: Track[] } } | null) => {
+          if (json?.ok && Array.isArray(json.data?.tracks) && json.data.tracks.length > 0) {
+            replaceUpcoming(anchorTrack.id, json.data.tracks);
+          }
+        })
+        .catch(() => {
+          // Keep existing local queue seamlessly when offline or mocked.
+        });
+    },
+    [replaceUpcoming],
+  );
+
   const playTrack = useCallback(
-    (track: Track, contextList?: readonly Track[]) => {
+    (
+      track: Track,
+      contextList?: readonly Track[],
+      options?: { skipAutoRecommendFetch?: boolean },
+    ) => {
       clearPendingRetry();
       retryStateRef.current = createIdleRetryState(track.id);
       resumeSeekRef.current = 0;
@@ -1276,6 +1355,8 @@ export function PlayerProvider({
       const normalizedContext = contextList?.map((item) =>
         item.category ? item : { ...item, category: inferTrackProfile(item).mood },
       );
+      const isSingleTrackPlay = !normalizedContext || normalizedContext.length <= 1;
+      const legacySeedIds = RELATED_MOOD_POOL.map((item) => item.id);
       const effectiveContext =
         normalizedContext && normalizedContext.length > 1
           ? normalizedContext
@@ -1286,6 +1367,7 @@ export function PlayerProvider({
                   enrichedTrack,
                   [...getAllCachedSearchTracks(), ...RELATED_MOOD_POOL],
                   12,
+                  { legacySeedIds, strictLanguage: true },
                 ),
               ]
             : normalizedContext ?? [enrichedTrack];
@@ -1312,8 +1394,12 @@ export function PlayerProvider({
       transitionToTrack(track, true);
       queueStateRef.current = nextState;
       setQueueState(nextState);
+
+      if (isSingleTrackPlay && autoRecommendEnabledRef.current && !options?.skipAutoRecommendFetch) {
+        enrichUpcomingFromServer(enrichedTrack);
+      }
     },
-    [clearPendingRetry, syncIsPlaying, transitionToTrack],
+    [clearPendingRetry, enrichUpcomingFromServer, syncIsPlaying, transitionToTrack],
   );
 
   const playQueueIndex = useCallback(
@@ -1382,10 +1468,13 @@ export function PlayerProvider({
 
     // If queue reached end (e.g. end of playlist or 1-song queue), replenish with mood/genre-matched tracks.
     if (result.reachedEnd && current && autoRecommendEnabledRef.current) {
+      const legacySeedIds = RELATED_MOOD_POOL.map((item) => item.id);
+      const recentQueueIds = activeState.queue.slice(-10).map((item) => item.id);
       const moodCandidates = buildRecommendedQueueTracks(
         current,
         [...activeState.queue, ...getAllCachedSearchTracks(), ...RELATED_MOOD_POOL],
         10,
+        { excludeIds: recentQueueIds, legacySeedIds, strictLanguage: true },
       ).filter((cand) => !activeState.queue.some((q) => isSameUnderlyingSong(q, cand)));
       if (moodCandidates.length > 0) {
         let extended = activeState;
@@ -1577,10 +1666,6 @@ export function PlayerProvider({
     [pushNotice],
   );
 
-  const replaceUpcoming = useCallback((anchorTrackId: string, tracks: readonly Track[]) => {
-    setQueueState((prev) => replaceUpcomingQueue(prev, anchorTrackId, tracks));
-  }, []);
-
   const removeFromQueue = useCallback((index: number) => {
     setQueueState((prev) => removeQueueItem(prev, index));
   }, []);
@@ -1691,6 +1776,75 @@ export function PlayerProvider({
     return Math.max(0, currentTimeRef.current);
   }, []);
 
+  const cancelSleepTimer = useCallback(() => {
+    sleepTimerModeRef.current = 'off';
+    setSleepTimerMode('off');
+    setSleepTimerEndAt(null);
+    setSleepTimerRemainingSec(0);
+  }, []);
+
+  const setSleepTimerMinutes = useCallback(
+    (minutes: number) => {
+      const clean = Math.round(minutes);
+      if (!Number.isFinite(clean) || clean <= 0) {
+        cancelSleepTimer();
+        return;
+      }
+      const clampedMinutes = Math.min(480, clean);
+      const endAt = Date.now() + clampedMinutes * 60_000;
+      sleepTimerModeRef.current = 'duration';
+      setSleepTimerMode('duration');
+      setSleepTimerEndAt(endAt);
+      setSleepTimerRemainingSec(clampedMinutes * 60);
+      pushNotice('info', tRef.current.player.sleepTimerSetNotice(clampedMinutes));
+    },
+    [cancelSleepTimer, pushNotice],
+  );
+
+  const setSleepTimerEndOfTrack = useCallback(() => {
+    sleepTimerModeRef.current = 'end-of-track';
+    setSleepTimerMode('end-of-track');
+    setSleepTimerEndAt(null);
+    setSleepTimerRemainingSec(0);
+    pushNotice('info', tRef.current.player.sleepTimerEndOfTrackNotice);
+  }, [pushNotice]);
+
+  // Countdown tick for sleep timer; smoothly fades out and pauses playback when expired.
+  useEffect(() => {
+    if (sleepTimerMode !== 'duration' || sleepTimerEndAt === null) return;
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((sleepTimerEndAt - Date.now()) / 1000));
+      setSleepTimerRemainingSec(remaining);
+      if (remaining > 0) return;
+
+      sleepTimerModeRef.current = 'off';
+      setSleepTimerMode('off');
+      setSleepTimerEndAt(null);
+      setSleepTimerRemainingSec(0);
+      clearPendingRetry();
+      cancelAutoCue();
+      desiredPlayingRef.current = false;
+      lastToggleIntentRef.current = { playing: false, at: Date.now() };
+      syncIsPlaying(false);
+      setIsBuffering(false);
+      fadeOutDeck(activeDeckRef.current, Math.max(FADE_OUT_PAUSE_MS, 1200), 'pause', 'smoothstep');
+      pushNotice('info', tRef.current.player.sleepTimerEndedNotice);
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [
+    sleepTimerMode,
+    sleepTimerEndAt,
+    clearPendingRetry,
+    cancelAutoCue,
+    syncIsPlaying,
+    fadeOutDeck,
+    pushNotice,
+  ]);
+
   const value = useMemo<PlayerContextValue>(
     () => ({
       queue: queueState.queue,
@@ -1708,6 +1862,8 @@ export function PlayerProvider({
       notice,
       activeDeck,
       isCrossfading,
+      sleepTimerMode,
+      sleepTimerRemainingSec,
       attachPlayerHost,
       attachDeckHost,
       playTrack,
@@ -1726,6 +1882,9 @@ export function PlayerProvider({
       removeFromQueue,
       clearQueue,
       dismissNotice,
+      setSleepTimerMinutes,
+      setSleepTimerEndOfTrack,
+      cancelSleepTimer,
     }),
     [
       queueState.queue,
@@ -1743,6 +1902,8 @@ export function PlayerProvider({
       notice,
       activeDeck,
       isCrossfading,
+      sleepTimerMode,
+      sleepTimerRemainingSec,
       attachPlayerHost,
       attachDeckHost,
       playTrack,
@@ -1761,6 +1922,9 @@ export function PlayerProvider({
       removeFromQueue,
       clearQueue,
       dismissNotice,
+      setSleepTimerMinutes,
+      setSleepTimerEndOfTrack,
+      cancelSleepTimer,
     ],
   );
 

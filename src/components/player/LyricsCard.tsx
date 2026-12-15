@@ -9,6 +9,7 @@ import { useOptionalLanguage } from '@/context/LanguageContext';
 import { FullscreenLyricsModal } from '@/components/player/FullscreenLyricsModal';
 import {
   animateScrollLyricToCenter,
+  buildDisplayLyricLines,
   buildTrackCredits,
   findActiveLyricIndex,
   findActiveWordIndex,
@@ -130,11 +131,16 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
     () => (Array.isArray(lyrics?.lines) ? lyrics.lines : []),
     [lyrics],
   );
+  const trackDurationSec = player?.durationSec || track.durationSec || 0;
+  const displaySyncedLines = useMemo(
+    () => (syncedLines.length > 0 ? buildDisplayLyricLines(syncedLines, trackDurationSec) : []),
+    [syncedLines, trackDurationSec],
+  );
   const plainLines = useMemo(
     () => (Array.isArray(lyrics?.plainLines) ? lyrics.plainLines : []),
     [lyrics],
   );
-  const isSynced = Boolean(lyrics?.synced && syncedLines.length > 0);
+  const isSynced = Boolean(lyrics?.synced && displaySyncedLines.length > 0);
 
   // Maintain responsive preview clock synced to live player audio when playing & not expanded.
   useEffect(() => {
@@ -163,8 +169,8 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
   const syncMode = lyrics?.syncMode ?? (isSynced ? 'line' : 'plain');
   const activeLineIdx = useMemo(() => {
     if (!isSynced) return -1;
-    return findActiveLyricIndex(syncedLines, activeTime);
-  }, [isSynced, syncedLines, activeTime]);
+    return findActiveLyricIndex(displaySyncedLines, activeTime);
+  }, [isSynced, displaySyncedLines, activeTime]);
 
   // Reset preview scroll top immediately when switching tracks so prior scroll position never carries over.
   useEffect(() => {
@@ -179,7 +185,7 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
     const container = previewScrollRef.current;
     const activeEl = previewLineRefs.current[activeLineIdx];
     if (!container || !activeEl) return;
-    return animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 420);
+    return animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 520);
   }, [isSynced, activeLineIdx, track.id]);
 
   const credits = useMemo(
@@ -250,7 +256,7 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
               </p>
             </div>
           ) : isSynced ? (
-            syncedLines.map((line, idx) => {
+            displaySyncedLines.map((line, idx) => {
               const isCurrent = idx === activeLineIdx;
               const isPast = idx < activeLineIdx;
               const activeWordIdx =
@@ -259,26 +265,34 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
                   : -1;
               return (
                 <button
-                  key={`${line.timeSec}-${idx}`}
+                  key={`${line.timeSec}-${line.isInstrumental ? 'inst' : 'voc'}-${idx}`}
                   ref={(el) => {
                     previewLineRefs.current[idx] = el;
                   }}
                   type="button"
                   data-preview-active-lyric={isCurrent ? 'true' : 'false'}
+                  data-instrumental={line.isInstrumental ? 'true' : 'false'}
                   onClick={() => onSeekTo?.(line.timeSec)}
-                  className={`block w-full text-left text-[13.5px] leading-snug px-0.5 py-0.5 origin-left transition-[opacity,transform,color] duration-350 ease-out ${
+                  className={`arc-lyric-line block w-full text-left text-[13.5px] leading-snug px-0.5 py-0.5 origin-left ${
                     isCurrent
-                      ? 'font-extrabold opacity-100 scale-[1.02]'
+                      ? 'font-bold opacity-100 scale-[1.03]'
                       : isPast
-                        ? 'font-medium opacity-35 hover:opacity-75'
-                        : 'font-medium opacity-55 hover:opacity-85'
+                        ? 'font-medium opacity-35 hover:opacity-75 scale-100'
+                        : 'font-medium opacity-55 hover:opacity-85 scale-100'
                   }`}
                   style={{
                     color: 'var(--arc-lyrics-ink)',
                     backgroundColor: 'transparent',
                   }}
                 >
-                  {isCurrent && syncMode === 'word' && Array.isArray(line.words) ? (
+                  {line.isInstrumental ? (
+                    <span
+                      aria-label="Instrumental"
+                      className={isCurrent ? 'arc-instrumental-note-active inline-block' : 'inline-block opacity-80'}
+                    >
+                      ♪
+                    </span>
+                  ) : isCurrent && syncMode === 'word' && Array.isArray(line.words) ? (
                     <span>
                       {line.words.map((word, wIdx) => {
                         const spokenOrActive = wIdx <= activeWordIdx;

@@ -285,7 +285,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
     };
   }, []);
 
-  const handlePlayFromSearch = async (track: Track) => {
+  const handlePlayFromSearch = async (track: Track, freshSearchCohort?: readonly Track[]) => {
     if (!player) return;
     if (player.currentTrack?.id === track.id) {
       player.togglePlayPause();
@@ -298,9 +298,17 @@ export function GlobalSearchBar({ className }: { className?: string }) {
       return;
     }
 
-    const candidatePool = [...localPlayablePool, ...RELATED_MOOD_POOL, ...remoteTracks];
-    const localRecs = buildRecommendedQueueTracks(track, candidatePool, 12);
-    player.playTrack(track, [track, ...localRecs]);
+    const searchCohort = freshSearchCohort ?? remoteTracks;
+    const recentExcludeIds = (library?.recentlyPlayed ?? []).slice(0, 8).map((item) => item.id);
+    const legacySeedIds = RELATED_MOOD_POOL.map((item) => item.id);
+    const candidatePool = [...searchCohort, ...localPlayablePool, ...RELATED_MOOD_POOL];
+    const localRecs = buildRecommendedQueueTracks(track, candidatePool, 12, {
+      excludeIds: recentExcludeIds,
+      preferredIds: searchCohort.map((item) => item.id),
+      legacySeedIds,
+      strictLanguage: true,
+    });
+    player.playTrack(track, [track, ...localRecs], { skipAutoRecommendFetch: true });
     setIsOpen(false);
 
     try {
@@ -310,11 +318,22 @@ export function GlobalSearchBar({ className }: { className?: string }) {
         channelTitle: track.channelTitle,
       });
       if (track.category) params.set('category', track.category);
+      if (recentExcludeIds.length > 0) params.set('excludeIds', recentExcludeIds.join(','));
       const res = await fetch(`/api/youtube/recommendations?${params.toString()}`);
       if (!res.ok) return;
       const json = (await res.json()) as { ok: boolean; data?: { tracks?: Track[] } };
       if (json.ok && json.data?.tracks && json.data.tracks.length > 0) {
-        player.replaceUpcoming(track.id, json.data.tracks);
+        const merged = buildRecommendedQueueTracks(
+          track,
+          [...json.data.tracks, ...searchCohort],
+          14,
+          {
+            excludeIds: recentExcludeIds,
+            preferredIds: json.data.tracks.map((item) => item.id),
+            strictLanguage: true,
+          },
+        );
+        player.replaceUpcoming(track.id, merged.length > 0 ? merged : json.data.tracks);
       }
     } catch {
       // Keep local genre/mood queue seamlessly if remote enrichment fails.
@@ -341,7 +360,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
     const resolveQuery = `${suggestion.artist} ${suggestion.trackName}`;
     const cachedForSuggestion = getCachedSearchTracks(resolveQuery);
     if (cachedForSuggestion && cachedForSuggestion.length > 0) {
-      await handlePlayFromSearch(cachedForSuggestion[0]);
+      await handlePlayFromSearch(cachedForSuggestion[0], cachedForSuggestion);
       return;
     }
 
@@ -354,7 +373,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           saveCachedSearchTracks(trimmed, result.tracks);
         }
         setCacheRev((rev) => rev + 1);
-        await handlePlayFromSearch(result.tracks[0]);
+        await handlePlayFromSearch(result.tracks[0], result.tracks);
       }
     } finally {
       setResolvingKey(null);
@@ -513,6 +532,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                     href={externalSearchHref}
                     target="_blank"
                     rel="noreferrer"
+                    data-protection-allow="new-tab"
                     className="inline-flex items-center justify-center gap-1 font-bold underline"
                   >
                     <span>{t.search.openYoutubeSearch}</span>
@@ -583,6 +603,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                                 alt={item.title}
                                 width={96}
                                 height={96}
+                                draggable={false}
                                 className="h-full w-full object-cover"
                               />
                             ) : (

@@ -33,7 +33,7 @@ function ArcTuneLogo({ mode, className }: { mode: 'dark' | 'light'; className: s
   const src = mode === 'light' ? '/brand/arctune-logo-light.svg' : '/brand/arctune-logo-dark.svg';
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="ARC Tune" width={315} height={53} className={className} />
+    <img src={src} alt="ARC Tune" width={315} height={53} draggable={false} className={className} />
   );
 }
 

@@ -97,8 +97,8 @@ export function NowPlayingWorkspace({
 
   const isDesktopCollapsed = isDesktopViewport && !isDesktopOpen && !isSheetOpen;
   const desktopRailClasses = isDesktopOpen
-    ? 'xl:w-80 xl:p-4 xl:border-l xl:border-[var(--arc-border-subtle)] xl:[box-shadow:var(--arc-shadow-rail-right)] xl:opacity-100 xl:translate-x-0'
-    : 'xl:w-0 xl:p-0 xl:border-l-0 xl:[box-shadow:none] xl:opacity-0 xl:translate-x-6 xl:pointer-events-none';
+    ? 'xl:w-80 xl:px-4 xl:py-4 xl:border-l xl:border-[var(--arc-border-subtle)] xl:[box-shadow:var(--arc-shadow-rail-right)] xl:opacity-100 xl:translate-x-0'
+    : 'xl:w-0 xl:px-0 xl:py-4 xl:border-l-0 xl:[box-shadow:none] xl:opacity-0 xl:translate-x-6 xl:pointer-events-none';
 
   const hasPlayerStage = Boolean(currentTrack || isSheetOpen);
 
@@ -236,7 +236,7 @@ export function NowPlayingWorkspace({
                     <div data-testid="now-playing-info" className="shrink-0 px-0.5">
                       <div className="flex items-start justify-between gap-2 min-w-0">
                         <div className="space-y-0.5 min-w-0 flex-1">
-                          <p className="line-clamp-2 text-sm font-semibold leading-snug">
+                          <p className="line-clamp-2 h-[40px] text-sm font-semibold leading-[20px]">
                             {currentTrack.title}
                           </p>
                           <p className="truncate text-xs text-[var(--arc-text-secondary)]">

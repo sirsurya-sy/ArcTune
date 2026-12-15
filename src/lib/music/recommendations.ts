@@ -1,6 +1,8 @@
 import type { Track } from '@/types/music';
 import { sanitizeFallbackVideoIds } from '@/lib/youtube/parsers';
 
+export type TrackLanguage = 'id' | 'en' | 'ko' | 'ja' | 'es' | 'other';
+
 export type MoodGenre =
   | 'Electronic'
   | 'Indie & Chill'
@@ -8,7 +10,10 @@ export type MoodGenre =
   | 'Rock & Classics'
   | 'Focus & Chill'
   | 'R&B & Soul'
-  | 'Indonesian Pop';
+  | 'Hip-Hop & Rap'
+  | 'Indonesian Pop'
+  | 'Indonesian Indie'
+  | 'Indonesian Dangdut & Koplo';
 
 export interface SongIdentity {
   canonicalKey: string;
@@ -16,10 +21,12 @@ export interface SongIdentity {
   primaryArtist: string;
 }
 
-const NOISE_BRACKETS_RE = /\([^)]*(?:official|lyrics?|audio|video|mv|hd|hq|4k|live|session|color coded|visualizer|performance|ver\.?|version|sub\s*indo|terjemahan|feat\.?|ft\.?)[^)]*\)/gi;
+const NOISE_BRACKETS_RE =
+  /\([^)]*(?:official|lyrics?|lirik|audio|video|mv|hd|hq|4k|live|session|color coded|visualizer|performance|ver\.?|version|sub\s*indo|terjemahan|feat\.?|ft\.?)[^)]*\)/gi;
 const SQUARE_BRACKETS_RE = /\[[^\]]*\]/g;
-const FEAT_SUFFIX_RE = /\b(?:feat|ft|featuring|with)\.?\s+[^-|/•]+/gi;
-const TRAILING_TAG_RE = /(?:\s*[-|•/]\s*(?:official(?:\s+music)?\s+video|official\s+audio|lyrics?|lirik|audio|mv|hd|hq|live\s+session|topic))+$/i;
+const FEAT_SUFFIX_RE = /\b(?:feat|ft|featuring|with|x)\.?\s+[^-|/•]+/gi;
+const TRAILING_TAG_RE =
+  /(?:\s*[-|•/]\s*(?:official(?:\s+(?:music|live|lyric))?\s*(?:video|audio)?|official\s+audio|lyrics?|lirik(?:\s+video)?|audio|mv|hd|hq|live\s+session|topic))+$/i;
 
 function normalizeTextTokens(text: string): string {
   return text
@@ -33,7 +40,11 @@ function normalizeTextTokens(text: string): string {
 }
 
 function cleanChannelArtist(channelTitle: string): string {
-  const withoutTopic = channelTitle.replace(/\s*-\s*Topic$/i, '').replace(/vevo$/i, '').trim();
+  const withoutTopic = channelTitle
+    .replace(/\s*-\s*Topic$/i, '')
+    .replace(/vevo$/i, '')
+    .replace(/\s+official$/i, '')
+    .trim();
   return normalizeTextTokens(withoutTopic);
 }
 
@@ -52,8 +63,16 @@ export function extractSongIdentity(title: string, channelTitle: string): SongId
   let rawTitle = stripped;
 
   if (dashParts.length >= 2) {
-    rawArtist = normalizeTextTokens(dashParts[0] ?? cleanedChannel);
-    rawTitle = dashParts.slice(1).join(' ');
+    const leftNorm = normalizeTextTokens(dashParts[0] ?? '');
+    const rightNorm = normalizeTextTokens(dashParts.slice(1).join(' '));
+    // Handle reversed "Title - Artist" uploads when the channel matches the right side.
+    if (cleanedChannel && rightNorm && (rightNorm === cleanedChannel || cleanedChannel.includes(rightNorm))) {
+      rawArtist = rightNorm;
+      rawTitle = leftNorm;
+    } else {
+      rawArtist = leftNorm || cleanedChannel;
+      rawTitle = dashParts.slice(1).join(' ');
+    }
   } else {
     const quotedMatch = stripped.match(/^([^"“]+?)\s+[“"]([^”"]+)[”"]/);
     if (quotedMatch) {
@@ -82,7 +101,6 @@ export function isSameUnderlyingSong(a: Track, b: Track): boolean {
   if (idA.canonicalKey === idB.canonicalKey) return true;
 
   if (idA.coreTitle && idB.coreTitle && idA.coreTitle === idB.coreTitle) {
-    // Same song title re-uploaded by lyrics channels like 7clouds/Genius/fans still refers to the same song.
     if (
       idA.primaryArtist === idB.primaryArtist ||
       a.title.toLowerCase().includes(idB.primaryArtist) ||
@@ -95,13 +113,16 @@ export function isSameUnderlyingSong(a: Track, b: Track): boolean {
   return false;
 }
 
-const SPAM_NON_MUSIC_RE = /\b(?:unboxing|tutorial|walkthrough|gameplay|reaction|review|podcast|interview|trailer|minecraft|roblox|asmr|mukbang|#shorts)\b/i;
-const ALT_VERSION_PENALTY_RE = /\b(?:lyrics?|karoke|karaoke|slowed|reverb|sped\s*up|nightcore|8d\s+audio|cover\s+by|piano\s+cover|guitar\s+cover|instrumental\s+cover)\b/i;
+const SPAM_NON_MUSIC_RE =
+  /\b(?:unboxing|tutorial|walkthrough|gameplay|reaction|review|podcast|interview|trailer|minecraft|roblox|asmr|mukbang|#shorts)\b/i;
+const ALT_VERSION_PENALTY_RE =
+  /\b(?:lyrics?|karoke|karaoke|slowed|reverb|sped\s*up|nightcore|8d\s+audio|cover\s+by|piano\s+cover|guitar\s+cover|instrumental\s+cover|remix\s+tiktok)\b/i;
 const VIDEO_INTENT_RE = /\b(?:video|mv|music\s+video|clip|live)\b/i;
 const TOPIC_OR_AUDIO_RE = /- Topic$/i;
 const OFFICIAL_AUDIO_RE = /\b(?:official\s+audio|audio\s+only)\b/i;
 const OFFICIAL_VIDEO_RE = /\bofficial\s*(?:music\s*)?video\b/i;
-const OFFICIAL_CHANNEL_RE = /(?:vevo|official|music|records|entertainment|studios|nocopyrightsounds|-\s*topic\b)/i;
+const OFFICIAL_CHANNEL_RE =
+  /(?:vevo|official|music|musik|records|entertainment|studios|nocopyrightsounds|-\s*topic\b)/i;
 const EXCLUDED_OFFICIAL_TITLE_RE = /\b(?:live|cover|tutorial|reaction|lyric\s+video|karaoke)\b/i;
 
 /** Verify that a search track comes from an official artist/label channel and excludes covers, live clips, tutorials, reactions, karaoke, or lyric videos. */
@@ -159,7 +180,8 @@ export function filterAndRankSearchTracks(
   if (queryTerms.length === 0) return [];
 
   const allowNonMusicTerm = SPAM_NON_MUSIC_RE.test(normalizedQuery);
-  const allowAltVersion = ALT_VERSION_PENALTY_RE.test(normalizedQuery) || EXCLUDED_OFFICIAL_TITLE_RE.test(normalizedQuery);
+  const allowAltVersion =
+    ALT_VERSION_PENALTY_RE.test(normalizedQuery) || EXCLUDED_OFFICIAL_TITLE_RE.test(normalizedQuery);
   const prefersVideoUpload = VIDEO_INTENT_RE.test(normalizedQuery);
   const enforceOfficial = Boolean(options.filterOfficial) && !allowAltVersion && !allowNonMusicTerm;
 
@@ -180,7 +202,6 @@ export function filterAndRankSearchTracks(
     const matchedTerms = queryTerms.filter((term) => haystack.includes(term));
 
     if (matchedTerms.length === 0) continue;
-    // Multi-word searches should match at least half the keywords so noise results drop out.
     if (queryTerms.length >= 3 && matchedTerms.length < Math.ceil(queryTerms.length * 0.5)) {
       continue;
     }
@@ -236,28 +257,88 @@ export function filterAndRankSearchTracks(
   return picked;
 }
 
+const INDONESIAN_ARTIST_LABEL_RE =
+  /\b(?:tulus|peterpan|noah|sheila on 7|dewa\s*19|pamungkas|hindia|nadin amizah|tiara andini|lyodra|mahalini|rizky febian|yura yunita|feast|juicy luicy|raisa|afgan|isyana|rossa|judika|padi|nidji|ungu|wali|st12|d\s*masiv|bernadya|sal priadi|for revenge|feby putri|nadhif basalamah|idgitaf|raim laode|denny caknan|happy asmara|guyon waton|ndx|maulana ardiansyah|gloria jessica|ade govinda|andmesh|virgoun|last child|payung teduh|fourtwnty|reality club|fiersa besari|ghea indrawari|ziva magnolya|keisya levronka|fabio asher|budi doremi|armada|geisha|vierra|vierratale|samsons|kerispatih|ada band|kotak|slank|iwan fals|chrisye|kahitna|maliq|hivi|kunto aji|salma salsabil|nyoman paul|rony parulian|batas senja|arash buana|al ghazali|enau|ari lesmana|yeni inka|ajeng febria|jeyma monica|dini kurnia|silvy kumalasari|krisdayanti|ari lasso|once mekel|anggi marito|musica studio|trinity optima|aquarius musikindo|hits records|mymusic records|nagaswara|dc\.\s*production|ta pro|aneka safari|pelangi records|sun eater|juni records|pro-m|indonesia)\b/i;
+
+const INDONESIAN_VOCAB_RE =
+  /\b(?:aku|kamu|kau|kita|kami|mereka|hatiku|hatimu|hati-hati|hati|cinta|cintaku|rindu|rinduku|kasih|sayang|kekasih|kenangan|luka|air mata|hujan|senja|langit|bintang|bulan|malam|pagi|waktu|hidup|mati-matian|pergi|pulang|tinggal|tinggalkan|hilang|kembali|menunggu|menanti|bertahan|berharap|berjalan|terluka|terbaik|terindah|terdalam|tak|tidak|bukan|jangan|belum|sudah|masih|pernah|selalu|selamanya|semua|sendiri|bersama|tentang|untuk|untukmu|darimu|padamu|denganmu|tanpamu|seperti|bagai|bagaikan|jika|bila|saat|ketika|sampai|hingga|karna|karena|mengapa|kenapa|siapa|lagi|hanya|cuma|yang|dan|atau|tapi|tetapi|namun|akan|telah|sedang|bisa|mampu|ingin|harus|rasa|rasanya|jiwa|dunia|surga|sebuah|kisah|cerita|lagu|irama|nada|suara|janji|sumpah|setia|khianat|patah|hancur|rapuh|lelah|sepi|sunyi|gelap|terang|cahaya|bayangan|mimpi|doa|restu|takdir|pilu|sendu|resah|bahagia|kecewa|menyesal|maaf|maafkan|ikhlas|sabar|sial|untungnya|evaluasi|monokrom|komang|serana|lantas|penjaga|pesona|asmara|tresno|cidro|ambyar|koplo|dangdut|galau|lirik|terjemahan|rembulan|mungkin|nanti|separuh|menghapus|jejakmu|bertaut|sorai|interaksi|kelana|teh hijau|purnama|sahabat|mantan|pacar|berdua|terbelah|sekawan|lembayung|seberang|iqro|negoro|pulung|pundhutna)\b/i;
+
+const SPANISH_OR_LATIN_RE =
+  /\b(?:video oficial|cancion|corazon|contigo|siempre|te amo|quiero|malas ideas|la noche|reggaeton|corridos|cumbia|bellakeo|amanece|alma rota)\b/i;
+
+const NON_LATIN_OTHER_RE = /[\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u0B80-\u0BFF\u0E00-\u0E7F]/;
+
+/** Infer primary song language so Indonesian, English, Korean, Japanese, and regional queues stay cohesive. */
+export function inferTrackLanguage(
+  track: Pick<Track, 'title' | 'channelTitle' | 'category' | 'language'>,
+): TrackLanguage {
+  if (track.language) return track.language;
+  const combined = `${track.title} ${track.channelTitle} ${track.category ?? ''}`;
+
+  if (
+    track.category === 'Indonesian Pop' ||
+    track.category === 'Indonesian Indie' ||
+    track.category === 'Indonesian Dangdut & Koplo' ||
+    INDONESIAN_ARTIST_LABEL_RE.test(combined) ||
+    INDONESIAN_VOCAB_RE.test(combined)
+  ) {
+    return 'id';
+  }
+  if (/[\uac00-\ud7af]/.test(combined)) return 'ko';
+  if (/[\u3040-\u30ff]/.test(combined)) return 'ja';
+  if (NON_LATIN_OTHER_RE.test(combined)) return 'other';
+  if (SPANISH_OR_LATIN_RE.test(combined)) return 'es';
+  return 'en';
+}
+
 const COMPLEMENTARY_MOODS: Record<MoodGenre, readonly MoodGenre[]> = {
-  'Indie & Chill': ['Focus & Chill', 'Global Pop', 'R&B & Soul'],
+  'Indie & Chill': ['Focus & Chill', 'R&B & Soul', 'Global Pop', 'Rock & Classics'],
   'Focus & Chill': ['Indie & Chill', 'Electronic', 'R&B & Soul'],
-  Electronic: ['Focus & Chill', 'Global Pop', 'Indie & Chill'],
-  'Global Pop': ['Indie & Chill', 'Electronic', 'R&B & Soul', 'Rock & Classics'],
-  'Rock & Classics': ['Global Pop', 'Indie & Chill', 'Electronic'],
-  'R&B & Soul': ['Indie & Chill', 'Global Pop', 'Focus & Chill'],
-  'Indonesian Pop': ['Global Pop', 'Indie & Chill', 'R&B & Soul'],
+  Electronic: ['Global Pop', 'Focus & Chill', 'Indie & Chill'],
+  'Global Pop': ['Indie & Chill', 'R&B & Soul', 'Electronic', 'Rock & Classics'],
+  'Rock & Classics': ['Indie & Chill', 'Global Pop', 'Electronic'],
+  'R&B & Soul': ['Indie & Chill', 'Global Pop', 'Hip-Hop & Rap', 'Focus & Chill'],
+  'Hip-Hop & Rap': ['R&B & Soul', 'Global Pop', 'Electronic'],
+  'Indonesian Pop': ['Indonesian Indie', 'Indonesian Dangdut & Koplo'],
+  'Indonesian Indie': ['Indonesian Pop', 'Indie & Chill'],
+  'Indonesian Dangdut & Koplo': ['Indonesian Pop'],
 };
 
 const MOOD_KEYWORDS: Array<{ mood: MoodGenre; pattern: RegExp; searchSeed: string }> = [
   {
+    mood: 'Indonesian Dangdut & Koplo',
+    pattern:
+      /\b(?:dangdut|koplo|campursari|denny caknan|happy asmara|guyon waton|ndx|maulana ardiansyah|yeni inka|ajeng febria|jeyma monica|dini kurnia|silvy kumalasari|dc\.?\s*musik|ambyar|cidro|tresno|om nirwana)\b/i,
+    searchSeed: 'lagu dangdut koplo jawa terbaru trending',
+  },
+  {
+    mood: 'Indonesian Indie',
+    pattern:
+      /\b(?:hindia|feast|nadin amizah|pamungkas|feby putri|sal priadi|payung teduh|fourtwnty|reality club|efek rumah kaca|barasuara|kunto aji|for revenge|batas senja|enau|ari lesmana|raim laode|perunggu|indie indonesia)\b/i,
+    searchSeed: 'lagu indie folk pop indonesia populer terbaru',
+  },
+  {
+    mood: 'Indonesian Pop',
+    pattern: INDONESIAN_ARTIST_LABEL_RE,
+    searchSeed: 'lagu pop indonesia terbaru hits populer',
+  },
+  {
     mood: 'Indie & Chill',
     pattern:
-      /\b(?:rex orange county|clairo|mac demarco|beabadoobee|men i trust|boy pablo|laufey|wallows|cigarettes after sex|joji|indie|bedroom pop|acoustic)\b/i,
-    searchSeed: 'indie bedroom pop chill songs playlist',
+      /\b(?:rex orange county|clairo|mac demarco|beabadoobee|men i trust|boy pablo|laufey|wallows|cigarettes after sex|joji|phoebe bridgers|conan gray|mitski|the 1975|lukas graham|gotye|billie eilish|gracie abrams|olivia dean|indie|bedroom pop|acoustic)\b/i,
+    searchSeed: 'indie bedroom pop chill songs hits',
   },
   {
     mood: 'R&B & Soul',
     pattern:
-      /\b(?:daniel caesar|frank ocean|sza|the weeknd|khalid|giveon|brent faiyaz|keshi|Bruno Mars|r&b|soul)\b/i,
+      /\b(?:daniel caesar|frank ocean|sza|the weeknd|khalid|giveon|brent faiyaz|keshi|bruno mars|teddy swims|sienna spiro|sam smith|lewis capaldi|r&b|soul)\b/i,
     searchSeed: 'chill r&b soul music hits',
+  },
+  {
+    mood: 'Hip-Hop & Rap',
+    pattern:
+      /\b(?:drake|kendrick lamar|travis scott|eminem|wiz khalifa|post malone|kanye|j\.?\s*cole|don toliver|youngboy|lil baby|21 savage|hip[\s-]?hop|rap)\b/i,
+    searchSeed: 'popular hip hop rap music hits',
   },
   {
     mood: 'Focus & Chill',
@@ -267,20 +348,14 @@ const MOOD_KEYWORDS: Array<{ mood: MoodGenre; pattern: RegExp; searchSeed: strin
   {
     mood: 'Electronic',
     pattern:
-      /\b(?:ncs|nocopyrightsounds|edm|electronic|house|techno|dubstep|trap|daft punk|porter robinson|madeon|alan walker|martin garrix|marshmel|avicii|kygo|cartoon|janji|electro)\b/i,
+      /\b(?:ncs|nocopyrightsounds|edm|electronic|house|techno|dubstep|trap|daft punk|porter robinson|madeon|alan walker|martin garrix|marshmello|avicii|kygo|cartoon|janji|clean bandit|electro|calvin harris|david guetta)\b/i,
     searchSeed: 'melodic electronic dance synth hits',
   },
   {
     mood: 'Rock & Classics',
     pattern:
-      /\b(?:rock|metal|punk|grunge|linkin park|queen|nirvana|arctic monkeys|radiohead|coldplay|oasis|foo fighters|Rock & Classics)\b/i,
+      /\b(?:rock|metal|punk|grunge|alternative|linkin park|queen|nirvana|arctic monkeys|radiohead|coldplay|oasis|foo fighters|imagine dragons|tame impala|tears for fears|audioslave|the police|green day|muse|Rock & Classics)\b/i,
     searchSeed: 'alternative rock classics hits',
-  },
-  {
-    mood: 'Indonesian Pop',
-    pattern:
-      /\b(?:indonesia|indo|tulus|peterpan|noah|sheila on 7|dewa 19|pamungkas|hindia|nadin amizah|tiara andini|lyodra|mahalini|rizky febian|yura yunita|feast|juicy luicy|raisa|afgan|isyana|rossa|judika|padi|nidji|ungu|wali|st12|d\s*masiv|dangdut|koplo|amnesia|ajeng)\b/i,
-    searchSeed: 'lagu pop indie indonesia hits populer',
   },
 ];
 
@@ -300,6 +375,10 @@ export function inferTrackProfile(track: Track): {
     }
   }
 
+  if (inferTrackLanguage(track) === 'id') {
+    return { mood: 'Indonesian Pop', searchQuery: 'lagu pop indonesia terbaru hits populer' };
+  }
+
   if (track.category === 'Electronic') {
     return { mood: 'Electronic', searchQuery: 'melodic electronic dance synth hits' };
   }
@@ -309,71 +388,159 @@ export function inferTrackProfile(track: Track): {
   if (track.category === 'Focus & Chill') {
     return { mood: 'Focus & Chill', searchQuery: 'chill synthwave lofi instrumental beats' };
   }
+  if (track.category === 'Indie & Chill') {
+    return { mood: 'Indie & Chill', searchQuery: 'indie bedroom pop chill songs hits' };
+  }
+  if (track.category === 'R&B & Soul') {
+    return { mood: 'R&B & Soul', searchQuery: 'chill r&b soul music hits' };
+  }
+  if (track.category === 'Hip-Hop & Rap') {
+    return { mood: 'Hip-Hop & Rap', searchQuery: 'popular hip hop rap music hits' };
+  }
 
   return {
     mood: 'Global Pop',
-    searchQuery: 'popular feel good indie pop hits music',
+    searchQuery: 'popular modern pop hits music',
   };
 }
 
-/** Build a diverse Up Next queue matching the target track's mood/genre while excluding all duplicates of the same song. */
+function isSameArtistMatch(a: SongIdentity, b: SongIdentity, trackA: Track, trackB: Track): boolean {
+  if (!a.primaryArtist || !b.primaryArtist) return false;
+  if (a.primaryArtist === 'unknown' || b.primaryArtist === 'unknown') return false;
+  if (a.primaryArtist === b.primaryArtist) return true;
+  if (a.primaryArtist.length >= 4 && b.primaryArtist.includes(a.primaryArtist)) return true;
+  if (b.primaryArtist.length >= 4 && a.primaryArtist.includes(b.primaryArtist)) return true;
+
+  const chanA = cleanChannelArtist(trackA.channelTitle);
+  const chanB = cleanChannelArtist(trackB.channelTitle);
+  return Boolean(chanA && chanB && chanA.length >= 4 && chanA === chanB);
+}
+
+export interface BuildQueueOptions {
+  excludeIds?: readonly string[];
+  preferredIds?: readonly string[];
+  legacySeedIds?: readonly string[];
+  strictLanguage?: boolean;
+}
+
+const QUEUE_NOISE_RE =
+  /\b(?:karaoke|karoke|slowed|reverb|sped\s*up|nightcore|8d\s+audio|cover\s+by|piano\s+cover|guitar\s+cover|instrumental\s+cover|remix\s+tiktok|tutorial|reaction)\b/i;
+const INFORMAL_FAN_CLIP_RE = /\b(?:live\s+cover|lyric\s+video|lirik|lyrics)\b/i;
+
+/**
+ * Build a fresh, non-repetitive Up Next queue tailored to the anchor track's artist,
+ * exact mood/genre, language/region, and recent YouTube popularity while filtering duplicates.
+ */
 export function buildRecommendedQueueTracks(
   targetTrack: Track,
   candidatePools: readonly Track[],
   limit = 14,
+  options: BuildQueueOptions = {},
 ): Track[] {
   const targetProfile = inferTrackProfile(targetTrack);
+  const targetLang = inferTrackLanguage(targetTrack);
   const targetIdentity = extractSongIdentity(targetTrack.title, targetTrack.channelTitle);
-  const complementary = COMPLEMENTARY_MOODS[targetProfile.mood];
+  const complementary = COMPLEMENTARY_MOODS[targetProfile.mood] ?? [];
+  const excludedSet = new Set(options.excludeIds ?? []);
+  const preferredSet = new Set(options.preferredIds ?? []);
+  const legacySet = new Set(options.legacySeedIds ?? []);
+  const strictLanguage = options.strictLanguage !== false;
 
-  const scored: Array<{ track: Track; score: number }> = [];
+  const scored: Array<{ track: Track; score: number; sameLang: boolean; sameArtist: boolean }> = [];
+
   for (const candidate of candidatePools) {
-    if (isSameUnderlyingSong(targetTrack, candidate)) {
-      continue;
-    }
-    if (SPAM_NON_MUSIC_RE.test(candidate.title)) {
+    if (excludedSet.has(candidate.id)) continue;
+    if (isSameUnderlyingSong(targetTrack, candidate)) continue;
+    if (SPAM_NON_MUSIC_RE.test(candidate.title)) continue;
+    if (QUEUE_NOISE_RE.test(candidate.title)) {
       continue;
     }
 
     const candProfile = inferTrackProfile(candidate);
+    const candLang = inferTrackLanguage(candidate);
     const candIdentity = extractSongIdentity(candidate.title, candidate.channelTitle);
+    const sameArtist = isSameArtistMatch(targetIdentity, candIdentity, targetTrack, candidate);
+    const sameLang = candLang === targetLang;
 
     let score = 10;
+
+    if (sameArtist) {
+      score += 58;
+    } else if (
+      INFORMAL_FAN_CLIP_RE.test(candidate.title) &&
+      !/\bofficial\b/i.test(candidate.title)
+    ) {
+      score -= 10;
+    }
+
+    if (sameLang) {
+      score += 75;
+    } else if (targetLang === 'id') {
+      score -= 80;
+    } else if (targetLang === 'en' && (candLang === 'id' || candLang === 'other' || candLang === 'es')) {
+      score -= 65;
+    } else {
+      score -= 25;
+    }
+
     if (candProfile.mood === targetProfile.mood) {
-      score += 50;
+      score += 52;
     } else if (complementary.includes(candProfile.mood)) {
-      score += 24;
+      score += 22;
+    } else {
+      score -= 18;
     }
 
     if (targetTrack.category && candidate.category === targetTrack.category) {
-      score += 20;
+      score += 14;
     }
 
-    if (candIdentity.primaryArtist !== targetIdentity.primaryArtist) {
-      score += 8;
+    if (preferredSet.has(candidate.id)) {
+      score += 16;
     }
 
-    scored.push({ track: candidate, score });
+    if (typeof candidate.viewCount === 'number' && candidate.viewCount > 0) {
+      score += Math.min(16, Math.log10(Math.max(1000, candidate.viewCount)) * 2);
+    }
+
+    // Demote static fallback seeds when live chart or mix candidates exist.
+    if (legacySet.has(candidate.id) && !sameArtist) {
+      score -= 22;
+    }
+
+    scored.push({ track: candidate, score, sameLang, sameArtist });
   }
 
   scored.sort((a, b) => b.score - a.score);
 
+  const sameLangPool = scored.filter((entry) => entry.sameLang || entry.sameArtist);
+  const effectivePool =
+    strictLanguage && sameLangPool.length > 0
+      ? sameLangPool
+      : scored;
+
   const selected: Track[] = [];
   const artistCounts = new Map<string, number>();
 
-  for (const entry of scored) {
+  for (const entry of effectivePool) {
     if (selected.some((existing) => isSameUnderlyingSong(existing, entry.track))) {
       continue;
     }
     const artistKey = extractSongIdentity(entry.track.title, entry.track.channelTitle).primaryArtist;
     const count = artistCounts.get(artistKey) ?? 0;
-    // Cap at 2 tracks per artist so Up Next stays varied.
-    if (count >= 2 && scored.length > limit) {
+    // Allow up to 3 different songs by the same artist, and cap other artists at 2 for variety.
+    const cap = entry.sameArtist ? 3 : 2;
+    if (count >= cap && effectivePool.length > limit) {
       continue;
     }
     artistCounts.set(artistKey, count + 1);
     const candMood = entry.track.category ?? inferTrackProfile(entry.track).mood;
-    selected.push(entry.track.category ? entry.track : { ...entry.track, category: candMood });
+    const candLang = entry.track.language ?? inferTrackLanguage(entry.track);
+    selected.push({
+      ...entry.track,
+      category: candMood,
+      language: candLang,
+    });
     if (selected.length >= limit) break;
   }
 

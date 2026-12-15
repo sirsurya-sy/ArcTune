@@ -190,6 +190,15 @@
 }
 
 @layer base {
+  html,
+  body {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   body {
     background-color: var(--arc-canvas);
     color: var(--md-sys-color-on-surface);
@@ -200,7 +209,51 @@
     overflow-x: clip;
   }
 
+  input:not([type='range']):not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='image']):not([type='color']):not([type='hidden']),
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable='false']),
+  [data-protection-allow~='select'],
+  [data-protection-allow~='editable'] {
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  img,
+  svg,
+  picture,
+  video,
+  audio,
+  canvas,
+  a[href] {
+    -webkit-user-drag: none;
+  }
+
   ::selection {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  ::-moz-selection {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  input::selection,
+  textarea::selection,
+  [contenteditable]:not([contenteditable='false'])::selection,
+  [data-protection-allow~='select']::selection {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  input::-moz-selection,
+  textarea::-moz-selection,
+  [contenteditable]:not([contenteditable='false'])::-moz-selection,
+  [data-protection-allow~='select']::-moz-selection {
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
   }
@@ -407,18 +460,39 @@
   pointer-events: none;
 }
 
-/* Crystal-clear flat Liquid Glass prism refraction capsule underneath crisp segment labels (z-15 < z-30). */
+/* Optical Liquid Glass refraction lens above segment text (z-34 > z-30) so letters visibly flow into the moving lens. */
+[data-lifted='true'] > [data-glisse-gloss='true'] {
+  display: block;
+  z-index: 34 !important;
+  background-color: rgba(255, 255, 255, 0.008);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.72),
+    inset 0 -1.5px 2px rgba(15, 23, 42, 0.08),
+    inset 2px 0 4px rgba(56, 189, 248, 0.3),
+    inset -2px 0 4px rgba(251, 146, 60, 0.24);
+}
+
+:root[data-theme-mode='dark'] [data-lifted='true'] > [data-glisse-gloss='true'] {
+  background-color: rgba(255, 255, 255, 0.012);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.44),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.34),
+    inset 2px 0 4px rgba(103, 232, 249, 0.32),
+    inset -2px 0 4px rgba(253, 186, 116, 0.24);
+}
+
+/* Crystal-clear flat Liquid Glass prism refraction capsule underneath segment labels (z-15 < z-30). */
 [data-lifted='true'] > [data-glisse-pill='true'] {
   z-index: 15 !important;
   transition: opacity 100ms ease, box-shadow 140ms ease !important;
   background-color: transparent !important;
   background-image: none !important;
-  border: 1px solid rgba(15, 23, 42, 0.14) !important;
-  -webkit-backdrop-filter: blur(0.4px) saturate(1.45);
-  backdrop-filter: blur(0.4px) saturate(1.45);
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  -webkit-backdrop-filter: blur(0.4px) saturate(1.35);
+  backdrop-filter: blur(0.4px) saturate(1.35);
   box-shadow:
-    inset 1.5px 0 3px rgba(56, 189, 248, 0.32),
-    inset -1.5px 0 3px rgba(251, 146, 60, 0.24),
     0 8px 20px -6px rgba(15, 23, 42, 0.16),
     0 2px 6px rgba(15, 23, 42, 0.08) !important;
 }
@@ -447,12 +521,10 @@
 :root[data-theme-mode='dark'] [data-lifted='true'] > [data-glisse-pill='true'] {
   background-color: transparent !important;
   background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.28) !important;
-  -webkit-backdrop-filter: blur(0.4px) saturate(1.45);
-  backdrop-filter: blur(0.4px) saturate(1.45);
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  -webkit-backdrop-filter: blur(0.4px) saturate(1.35);
+  backdrop-filter: blur(0.4px) saturate(1.35);
   box-shadow:
-    inset 1.5px 0 3px rgba(103, 232, 249, 0.34),
-    inset -1.5px 0 3px rgba(253, 186, 116, 0.26),
     0 10px 24px -6px rgba(0, 0, 0, 0.52) !important;
 }
 
@@ -874,11 +946,36 @@ html,
 
 .arc-fullscreen-ambient-stage {
   transition:
-    --arc-ambient-c1 1400ms cubic-bezier(0.22, 1, 0.36, 1),
-    --arc-ambient-c2 1550ms cubic-bezier(0.22, 1, 0.36, 1),
-    --arc-ambient-c3 1700ms cubic-bezier(0.22, 1, 0.36, 1),
+    --arc-ambient-c1 950ms cubic-bezier(0.22, 1, 0.36, 1),
+    --arc-ambient-c2 1050ms cubic-bezier(0.22, 1, 0.36, 1),
+    --arc-ambient-c3 1150ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 420ms var(--md-sys-motion-emphasized),
     color 260ms var(--md-sys-motion-emphasized);
+}
+
+.arc-lyric-line {
+  will-change: transform, opacity;
+  transition:
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 320ms ease;
+}
+
+@keyframes arc-note-pulse {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(-2px) scale(1.14);
+    opacity: 1;
+  }
+}
+
+.arc-instrumental-note-active {
+  animation: arc-note-pulse 1.5s ease-in-out infinite;
 }
 
 .arc-ambient-orb {
@@ -886,80 +983,80 @@ html,
   border-radius: 9999px;
   pointer-events: none;
   will-change: transform, opacity;
-  filter: blur(84px) saturate(1.32);
+  filter: blur(72px) saturate(1.75);
 }
 
 .arc-ambient-orb-1 {
-  top: -16%;
-  left: -12%;
-  width: 72vmax;
-  height: 58vmax;
-  opacity: 0.42;
-  background: radial-gradient(ellipse 68% 54% at 42% 44%, var(--arc-ambient-c1) 0%, transparent 72%);
-  animation: arc-ambient-float-1 23s ease-in-out infinite alternate;
+  top: -18%;
+  left: -14%;
+  width: 76vmax;
+  height: 62vmax;
+  opacity: 0.78;
+  background: radial-gradient(ellipse 68% 56% at 44% 44%, var(--arc-ambient-c1) 0%, transparent 72%);
+  animation: arc-ambient-float-1 8.5s ease-in-out infinite alternate;
 }
 
 .arc-ambient-orb-2 {
-  top: 8%;
-  right: -16%;
-  width: 68vmax;
-  height: 56vmax;
-  opacity: 0.38;
-  background: radial-gradient(ellipse 62% 58% at 54% 46%, var(--arc-ambient-c2) 0%, transparent 72%);
-  animation: arc-ambient-float-2 29s ease-in-out infinite alternate;
+  top: 4%;
+  right: -18%;
+  width: 72vmax;
+  height: 60vmax;
+  opacity: 0.72;
+  background: radial-gradient(ellipse 64% 58% at 54% 46%, var(--arc-ambient-c2) 0%, transparent 72%);
+  animation: arc-ambient-float-2 10.5s ease-in-out infinite alternate;
 }
 
 .arc-ambient-orb-3 {
-  bottom: -20%;
-  left: 10%;
-  width: 74vmax;
-  height: 54vmax;
-  opacity: 0.34;
-  background: radial-gradient(ellipse 66% 56% at 50% 56%, var(--arc-ambient-c3) 0%, transparent 72%);
-  animation: arc-ambient-float-3 37s ease-in-out infinite alternate;
+  bottom: -22%;
+  left: 6%;
+  width: 76vmax;
+  height: 58vmax;
+  opacity: 0.68;
+  background: radial-gradient(ellipse 66% 58% at 50% 56%, var(--arc-ambient-c3) 0%, transparent 72%);
+  animation: arc-ambient-float-3 12.5s ease-in-out infinite alternate;
 }
 
 .arc-ambient-orb-4 {
-  bottom: -10%;
-  right: 2%;
-  width: 54vmax;
-  height: 46vmax;
-  opacity: 0.28;
+  bottom: -12%;
+  right: -4%;
+  width: 60vmax;
+  height: 50vmax;
+  opacity: 0.58;
   background: radial-gradient(
     ellipse 64% 58% at 52% 52%,
     color-mix(in srgb, var(--arc-ambient-c1) 52%, var(--arc-ambient-c2)) 0%,
     transparent 70%
   );
-  animation: arc-ambient-float-4 31s ease-in-out infinite alternate;
+  animation: arc-ambient-float-4 9.5s ease-in-out infinite alternate;
 }
 
 .arc-ambient-scrim {
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.2) 48%,
-    rgba(255, 255, 255, 0.42) 100%
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.28) 100%
   );
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb {
-  filter: blur(84px) saturate(1.48);
+  filter: blur(78px) saturate(1.65);
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb-1 {
-  opacity: 0.82;
+  opacity: 0.88;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb-2 {
-  opacity: 0.76;
+  opacity: 0.82;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb-3 {
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb-4 {
-  opacity: 0.62;
+  opacity: 0.68;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-scrim {
@@ -977,49 +1074,49 @@ html,
 
 @keyframes arc-ambient-float-1 {
   0% {
-    transform: translate3d(-4%, -2%, 0) scale(0.96) rotate(0deg);
+    transform: translate3d(-12%, -8%, 0) scale(0.92) rotate(0deg);
   }
   50% {
-    transform: translate3d(7%, 5%, 0) scale(1.06) rotate(6deg);
+    transform: translate3d(16%, 12%, 0) scale(1.14) rotate(14deg);
   }
   100% {
-    transform: translate3d(2%, 9%, 0) scale(1.01) rotate(-4deg);
+    transform: translate3d(4%, 20%, 0) scale(1.04) rotate(-10deg);
   }
 }
 
 @keyframes arc-ambient-float-2 {
   0% {
-    transform: translate3d(3%, -4%, 0) scale(1.02) rotate(0deg);
+    transform: translate3d(10%, -10%, 0) scale(1.06) rotate(0deg);
   }
   50% {
-    transform: translate3d(-8%, 6%, 0) scale(0.95) rotate(-7deg);
+    transform: translate3d(-18%, 14%, 0) scale(0.92) rotate(-16deg);
   }
   100% {
-    transform: translate3d(-3%, 11%, 0) scale(1.05) rotate(5deg);
+    transform: translate3d(-6%, 22%, 0) scale(1.12) rotate(12deg);
   }
 }
 
 @keyframes arc-ambient-float-3 {
   0% {
-    transform: translate3d(-6%, 4%, 0) scale(0.98) rotate(0deg);
+    transform: translate3d(-14%, 12%, 0) scale(0.94) rotate(0deg);
   }
   50% {
-    transform: translate3d(8%, -6%, 0) scale(1.07) rotate(5deg);
+    transform: translate3d(18%, -14%, 0) scale(1.16) rotate(12deg);
   }
   100% {
-    transform: translate3d(1%, -2%, 0) scale(0.96) rotate(-6deg);
+    transform: translate3d(4%, -4%, 0) scale(0.98) rotate(-14deg);
   }
 }
 
 @keyframes arc-ambient-float-4 {
   0% {
-    transform: translate3d(5%, 5%, 0) scale(1.03);
+    transform: translate3d(12%, 12%, 0) scale(1.08);
   }
   50% {
-    transform: translate3d(-6%, -4%, 0) scale(0.94);
+    transform: translate3d(-14%, -12%, 0) scale(0.9);
   }
   100% {
-    transform: translate3d(2%, -7%, 0) scale(1.05);
+    transform: translate3d(6%, -18%, 0) scale(1.14);
   }
 }
 
@@ -1030,7 +1127,9 @@ html,
   }
 
   .arc-ambient-orb,
-  .arc-fullscreen-ambient-stage {
+  .arc-fullscreen-ambient-stage,
+  .arc-lyric-line,
+  .arc-instrumental-note-active {
     animation: none !important;
     transition: none !important;
   }

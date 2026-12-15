@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { RegionCode } from '@/types/music';
 import { getDiscoverTracks } from '@/lib/youtube/apiClient';
 
-/** Return trending YouTube music tracks for Global (US) or Indonesia (ID), cached for 6 hours. */
+/** Return daily-updated trending YouTube music tracks for Global (US) or Indonesia (ID). */
 export async function GET(request: NextRequest) {
   const rawRegion = request.nextUrl.searchParams.get('region')?.toUpperCase();
   const region: RegionCode = rawRegion === 'ID' ? 'ID' : 'US';
@@ -20,8 +20,8 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         'Cache-Control': result.data.apiKeyConfigured
-          ? 'public, s-maxage=21600, stale-while-revalidate=86400'
-          : 'public, s-maxage=300, stale-while-revalidate=3600',
+          ? 'public, s-maxage=3600, stale-while-revalidate=7200'
+          : 'public, s-maxage=300, stale-while-revalidate=1800',
       },
     },
   );

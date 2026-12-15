@@ -115,6 +115,7 @@ export function YouTubeFrame({
             alt=""
             width={320}
             height={180}
+            draggable={false}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-125 opacity-45"
           />
           <div className="pointer-events-none absolute inset-0 bg-black/45" aria-hidden="true" />

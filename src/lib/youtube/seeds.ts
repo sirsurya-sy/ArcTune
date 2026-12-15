@@ -76,5 +76,8 @@ export const RELATED_MOOD_POOL: readonly Track[] = [
   makeSeedTrack('papuvlVeZg8', 'Clean Bandit - Rockabye', 'Clean Bandit', 'Electronic'),
   makeSeedTrack('M-P4QBt-FWw', 'Alan Walker & K-391 - Ignite', 'Alan Walker', 'Electronic'),
   makeSeedTrack('u6wOyMUs74I', 'keshi - LIMBO', 'keshi', 'R&B & Soul'),
-  makeSeedTrack('cH4E_t3m3xM', 'Tulus - Hati-Hati di Jalan', 'Tulus', 'Indonesian Pop'),
+  makeSeedTrack('_N6vSc_mT6I', 'Tulus - Hati-Hati di Jalan', 'Tulus', 'Indonesian Pop'),
+  makeSeedTrack('zyLmavBAY7k', 'Tulus - Teh Hijau', 'Tulus', 'Indonesian Pop'),
+  makeSeedTrack('fT5PiiQ0VXg', 'Tulus - Interaksi', 'Tulus', 'Indonesian Pop'),
+  makeSeedTrack('Wc2ykyBEgIw', 'Tulus - Kelana', 'Tulus', 'Indonesian Pop'),
 ];

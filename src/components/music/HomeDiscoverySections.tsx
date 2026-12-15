@@ -92,6 +92,7 @@ function UpcomingReleaseCard({
             alt={release.title}
             width={400}
             height={400}
+            draggable={false}
             className="arc-card-img h-full w-full object-cover scale-[1.36]"
           />
         </div>
@@ -362,6 +363,7 @@ export function HomeDiscoverySections({
                   alt={selectedMix.title}
                   width={64}
                   height={64}
+                  draggable={false}
                   className="h-14 w-14 shrink-0 rounded-xl object-cover"
                 />
                 <div className="min-w-0">
@@ -438,6 +440,7 @@ export function HomeDiscoverySections({
                   alt={selectedRelease.title}
                   width={80}
                   height={80}
+                  draggable={false}
                   className="h-16 w-16 shrink-0 rounded-2xl object-cover"
                 />
                 <div className="min-w-0">

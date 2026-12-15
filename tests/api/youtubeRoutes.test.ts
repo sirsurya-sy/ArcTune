@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getDiscover } from '@/app/api/youtube/discover/route';
+import { GET as getRecommendations } from '@/app/api/youtube/recommendations/route';
 import { GET as getResolve } from '@/app/api/youtube/resolve/route';
 import { GET as getSearch } from '@/app/api/youtube/search/route';
 import { GET as getSuggest } from '@/app/api/music/suggest/route';
@@ -43,26 +44,35 @@ describe('YouTube Gateway API Routes', () => {
     expect(body.data.tracks.length).toBeGreaterThan(0);
   });
 
-  it('calls videos.list (1 unit) and caches Global chart on /discover when key is configured', async () => {
+  it('fetches daily chart playlists + mostPopular videos and caches Global chart on /discover when key is configured', async () => {
     process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          items: [
-            {
-              id: 'K4DyBUG242c',
-              snippet: {
-                title: 'On & On',
-                channelTitle: 'NoCopyrightSounds',
-                thumbnails: { high: { url: 'https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg' } },
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/videos?') && url.includes('chart=mostPopular')) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'K4DyBUG242c',
+                snippet: {
+                  title: 'On & On',
+                  channelTitle: 'NoCopyrightSounds',
+                  publishedAt: '2026-01-01T00:00:00Z',
+                  thumbnails: { high: { url: 'https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg' } },
+                },
+                contentDetails: { duration: 'PT3M28S' },
+                statistics: { viewCount: '500000000' },
               },
-              contentDetails: { duration: 'PT3M28S' },
-            },
-          ],
-        }),
-        { status: 200 },
-      ),
-    );
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/playlistItems?')) {
+        return new Response(JSON.stringify({ items: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    });
 
     const req1 = new NextRequest('http://localhost/api/youtube/discover?region=US');
     const res1 = await getDiscover(req1);
@@ -70,21 +80,24 @@ describe('YouTube Gateway API Routes', () => {
       ok: boolean;
       cached: boolean;
       source: string;
-      data: { tracks: Array<{ durationSec: number }> };
+      data: { tracks: Array<{ durationSec: number; viewCount?: number }>; updatedDate?: string };
     };
 
     expect(res1.status).toBe(200);
     expect(body1.ok).toBe(true);
     expect(body1.source).toBe('youtube-api');
     expect(body1.data.tracks[0].durationSec).toBe(208);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(body1.data.tracks[0].viewCount).toBe(500000000);
+    expect(body1.data.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const callsAfterColdFetch = fetchSpy.mock.calls.length;
+    expect(callsAfterColdFetch).toBeGreaterThanOrEqual(1);
 
     const req2 = new NextRequest('http://localhost/api/youtube/discover?region=US');
     const res2 = await getDiscover(req2);
     const body2 = (await res2.json()) as { cached: boolean; source: string };
     expect(body2.cached).toBe(true);
     expect(body2.source).toBe('cache');
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(callsAfterColdFetch);
   });
 
   it('resolves a pasted YouTube URL via oEmbed (0 quota units) when API key is missing', async () => {
@@ -438,5 +451,94 @@ describe('YouTube Gateway API Routes', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(5);
     expect(fetchSpy.mock.calls[3]?.[0]).toContain('channelId=UCnoahOfficial01');
     expect(fetchSpy.mock.calls[3]?.[0]).not.toContain('type=channel');
+  });
+
+  it('builds language-matched, non-repeating Up Next tracks from YouTube mix & regional trends on /recommendations', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('playlistId=RD_N6vSc_mT6I')) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                snippet: {
+                  title: 'Ed Sheeran - Shape of You',
+                  channelTitle: 'Ed Sheeran',
+                  resourceId: { videoId: 'JGwWNGJdvx8' },
+                },
+              },
+              {
+                snippet: {
+                  title: 'Tulus - Interaksi (Official Lyric Video)',
+                  channelTitle: 'Tulus',
+                  resourceId: { videoId: 'fT5PiiQ0VXg' },
+                },
+              },
+              {
+                snippet: {
+                  title: 'Bernadya - Untungnya, Hidup Harus Tetap Berjalan',
+                  channelTitle: 'Juni Records',
+                  resourceId: { videoId: 'bernadya001' },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/videos?') && url.includes('id=')) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'JGwWNGJdvx8',
+                snippet: { title: 'Ed Sheeran - Shape of You', channelTitle: 'Ed Sheeran' },
+                contentDetails: { duration: 'PT4M23S' },
+                status: { embeddable: true, privacyStatus: 'public' },
+                statistics: { viewCount: '6200000000' },
+              },
+              {
+                id: 'fT5PiiQ0VXg',
+                snippet: { title: 'Tulus - Interaksi (Official Lyric Video)', channelTitle: 'Tulus' },
+                contentDetails: { duration: 'PT3M22S' },
+                status: { embeddable: true, privacyStatus: 'public' },
+                statistics: { viewCount: '90000000' },
+              },
+              {
+                id: 'bernadya001',
+                snippet: {
+                  title: 'Bernadya - Untungnya, Hidup Harus Tetap Berjalan',
+                  channelTitle: 'Juni Records',
+                  publishedAt: '2026-10-01T00:00:00Z',
+                },
+                contentDetails: { duration: 'PT3M15S' },
+                status: { embeddable: true, privacyStatus: 'public' },
+                statistics: { viewCount: '120000000' },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    });
+
+    const req = new NextRequest(
+      'http://localhost/api/youtube/recommendations?videoId=_N6vSc_mT6I&title=Tulus+-+Hati-Hati+di+Jalan&channelTitle=Tulus&excludeIds=JGwWNGJdvx8',
+    );
+    const res = await getRecommendations(req);
+    const body = (await res.json()) as {
+      ok: boolean;
+      data: { tracks: Array<{ id: string; title: string }> };
+    };
+
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.data.tracks.length).toBeGreaterThanOrEqual(2);
+    expect(body.data.tracks[0].id).toBe('fT5PiiQ0VXg');
+    expect(body.data.tracks.some((t) => t.id === 'JGwWNGJdvx8')).toBe(false);
+    expect(body.data.tracks.some((t) => t.id === 'bernadya001')).toBe(true);
+    expect(fetchSpy).toHaveBeenCalled();
   });
 });

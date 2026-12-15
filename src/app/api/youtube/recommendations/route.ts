@@ -10,6 +10,12 @@ export async function GET(request: NextRequest) {
   const title = request.nextUrl.searchParams.get('title')?.trim() ?? '';
   const channelTitle = request.nextUrl.searchParams.get('channelTitle')?.trim() ?? '';
   const category = request.nextUrl.searchParams.get('category')?.trim();
+  const excludeRaw = request.nextUrl.searchParams.get('excludeIds') ?? '';
+  const excludeIds = excludeRaw
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0)
+    .slice(0, 40);
 
   if (!videoId || !title) {
     return NextResponse.json(
@@ -27,7 +33,7 @@ export async function GET(request: NextRequest) {
     category: category || undefined,
   };
 
-  const tracks = await getRecommendedTracksForTrack(anchorTrack);
+  const tracks = await getRecommendedTracksForTrack(anchorTrack, excludeIds);
 
   return NextResponse.json(
     {

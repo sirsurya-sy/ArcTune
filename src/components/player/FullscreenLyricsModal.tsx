@@ -16,7 +16,6 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import type { Track } from '@/types/music';
 import { usePlayer } from '@/context/PlayerContext';
@@ -24,9 +23,11 @@ import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useOptionalTheme } from '@/context/ThemeContext';
 import { WavyProgressSlider } from '@/components/player/WavyProgressSlider';
+import { SleepTimerControl } from '@/components/player/SleepTimerControl';
 import { formatPlayerClock } from '@/lib/youtube/parsers';
 import {
   animateScrollLyricToCenter,
+  buildDisplayLyricLines,
   buildTrackCredits,
   findActiveLyricIndex,
   findActiveWordIndex,
@@ -97,6 +98,10 @@ export function FullscreenLyricsModal({
     () => (Array.isArray(lyrics?.lines) ? lyrics.lines : []),
     [lyrics],
   );
+  const displayLines = useMemo(
+    () => (syncMode !== 'plain' ? buildDisplayLyricLines(lines, durationSec) : []),
+    [lines, syncMode, durationSec],
+  );
   const plainLines = useMemo(
     () => (Array.isArray(lyrics?.plainLines) ? lyrics.plainLines : []),
     [lyrics],
@@ -114,7 +119,7 @@ export function FullscreenLyricsModal({
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [open, isPlaying, syncMode, track.id, getLivePlaybackTimeSec]);
+  }, [open, isPlaying, syncMode, track?.id, getLivePlaybackTimeSec]);
 
   // Support Escape key cleanly to exit fullscreen lyrics.
   useEffect(() => {
@@ -139,11 +144,11 @@ export function FullscreenLyricsModal({
       : currentTimeSec;
   const userScrolledAway = scrollOverride?.trackId === track.id && scrollOverride.away;
   const activeLineIdx = useMemo(() => {
-    if (syncMode === 'plain' || lines.length === 0) return -1;
-    return findActiveLyricIndex(lines, effectiveTimeSec);
-  }, [syncMode, lines, effectiveTimeSec]);
+    if (syncMode === 'plain' || displayLines.length === 0) return -1;
+    return findActiveLyricIndex(displayLines, effectiveTimeSec);
+  }, [syncMode, displayLines, effectiveTimeSec]);
 
-  // Smoothly glide active LRC line into vertical center inside lyrics scroll viewport whenever vocal line advances.
+  // Smoothly glide active LRC line into vertical center inside lyrics scroll viewport whenever vocal or instrumental line advances.
   useEffect(() => {
     if (!open || activeLineIdx < 0 || syncMode === 'plain') return;
     if (Date.now() < manualPauseUntilRef.current) return;
@@ -152,7 +157,7 @@ export function FullscreenLyricsModal({
     const activeEl = lineRefs.current[activeLineIdx];
     if (!container || !activeEl) return;
 
-    return animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 450);
+    return animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 580);
   }, [open, activeLineIdx, syncMode, track.id]);
 
   // Resolve 3-color dynamic ambient palette for this track without triggering synchronous state cascades.
@@ -191,7 +196,7 @@ export function FullscreenLyricsModal({
   const liked = library?.isLiked(track.id) ?? false;
 
   const markManualScroll = () => {
-    if (syncMode === 'plain' || lines.length === 0) return;
+    if (syncMode === 'plain' || displayLines.length === 0) return;
     manualPauseUntilRef.current = Date.now() + 4500;
     setScrollOverride({ trackId: track.id, away: true });
   };
@@ -202,7 +207,7 @@ export function FullscreenLyricsModal({
     const container = lyricsScrollRef.current;
     const activeEl = activeLineIdx >= 0 ? lineRefs.current[activeLineIdx] : null;
     if (container && activeEl) {
-      animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 420);
+      animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 520);
     }
   };
 
@@ -237,41 +242,30 @@ export function FullscreenLyricsModal({
         <div className="arc-ambient-scrim absolute inset-0" />
       </div>
 
-      {/* Top Bar */}
-      <header className="relative z-10 shrink-0 flex items-center justify-end gap-2 px-4 sm:px-8 py-3.5 border-b border-[var(--arc-lyrics-border)]/70">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t.queue.lyricsCollapse}
-            className="m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--arc-border-subtle)] bg-[var(--arc-card)]/85 text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]"
-          >
-            <Minimize2 className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            data-testid="fullscreen-lyrics-close"
-            onClick={onClose}
-            aria-label={t.queue.closeQueueView}
-            className="m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--arc-border-subtle)] bg-[var(--arc-card)]/85 text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </header>
+      {/* Main Split Stage (headerless layout with floating top-right collapse button) */}
+      <div className="relative z-10 min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-4 lg:gap-10 max-w-6xl w-full mx-auto px-4 sm:px-8 pt-7 pb-4 sm:pt-9 sm:pb-6 lg:py-8 overflow-hidden">
+        <button
+          type="button"
+          data-testid="fullscreen-lyrics-close"
+          onClick={onClose}
+          aria-label={t.queue.lyricsCollapse}
+          title={t.queue.lyricsCollapse}
+          className="m3-spring absolute top-7 right-4 sm:top-9 sm:right-8 lg:top-8 lg:right-8 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--arc-lyrics-border)]/70 bg-[var(--arc-card)]/65 backdrop-blur-md text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]/85"
+        >
+          <Minimize2 className="h-4 w-4" aria-hidden="true" />
+        </button>
 
-      {/* Main Split Stage */}
-      <div className="relative z-10 min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-4 lg:gap-10 max-w-6xl w-full mx-auto px-4 sm:px-8 py-4 lg:py-8 overflow-hidden">
         {/* Left Player Console */}
         <section className="flex flex-col items-center lg:items-stretch justify-center gap-4 lg:gap-5 shrink-0">
-          <div className="flex flex-row lg:flex-col items-center lg:items-stretch gap-4 w-full max-w-md lg:max-w-none">
-            <div className="relative h-24 w-24 sm:h-32 sm:w-32 lg:h-auto lg:w-full lg:aspect-square shrink-0 overflow-hidden rounded-[22px] lg:rounded-[26px] border border-[var(--arc-lyrics-border)] [box-shadow:var(--arc-shadow-spotlight)] bg-[var(--arc-card)]">
+          <div className="flex flex-row lg:flex-col items-center lg:items-stretch gap-4 w-full max-w-md lg:max-w-none pr-12 lg:pr-0">
+            <div className="relative h-24 w-24 sm:h-32 sm:w-32 lg:h-auto lg:w-full lg:aspect-square shrink-0 overflow-hidden rounded-[22px] lg:rounded-[26px] border border-[var(--arc-lyrics-border)]/35 shadow-none bg-[var(--arc-card)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={track.thumbnailUrl}
                 alt={track.title}
                 width={480}
                 height={480}
+                draggable={false}
                 className="h-full w-full object-cover scale-[1.35]"
               />
             </div>
@@ -409,40 +403,44 @@ export function FullscreenLyricsModal({
             </button>
           </div>
 
-          {/* Volume Control (Desktop/Tablet) */}
-          <div className="hidden sm:flex items-center justify-center gap-2.5 w-full max-w-[260px] pt-1">
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={isMuted || volume === 0 ? t.player.unmuteLabel : t.player.muteLabel}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-lyrics-ink-muted)] hover:text-[var(--arc-lyrics-ink)]"
-            >
-              {isMuted || volume === 0 ? (
-                <VolumeX className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-            <div className="relative flex-1 flex items-center h-6">
-              <div className="h-1 w-full rounded-full bg-[var(--arc-lyrics-border)] overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-150"
-                  style={{
-                    width: `${volumePercent}%`,
-                    backgroundColor: 'var(--md-sys-color-primary)',
-                  }}
+          {/* Volume & Sleep Timer Row */}
+          <div className="flex items-center justify-center gap-3 w-full max-w-[290px] pt-1">
+            <div className="hidden sm:flex items-center gap-2.5 flex-1 min-w-0">
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={isMuted || volume === 0 ? t.player.unmuteLabel : t.player.muteLabel}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-lyrics-ink-muted)] hover:text-[var(--arc-lyrics-ink)]"
+              >
+                {isMuted || volume === 0 ? (
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+              <div className="relative flex-1 flex items-center h-6">
+                <div className="h-1 w-full rounded-full bg-[var(--arc-lyrics-border)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-150"
+                    style={{
+                      width: `${volumePercent}%`,
+                      backgroundColor: 'var(--md-sys-color-primary)',
+                    }}
+                  />
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={volumePercent}
+                  aria-label={t.player.volumeLabel}
+                  onChange={(e) => setVolume(Number(e.target.value))}
+                  className="absolute inset-0 w-full cursor-pointer opacity-0"
                 />
               </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={volumePercent}
-                aria-label={t.player.volumeLabel}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                className="absolute inset-0 w-full cursor-pointer opacity-0"
-              />
             </div>
+
+            <SleepTimerControl variant="fullscreen" />
           </div>
         </section>
 
@@ -453,7 +451,7 @@ export function FullscreenLyricsModal({
             onWheel={markManualScroll}
             onTouchMove={markManualScroll}
             data-testid="fullscreen-lyrics-scroll"
-            className="relative min-h-0 flex-1 overflow-y-auto arc-scrollbar px-2 sm:px-6 lg:px-8 py-[22vh] space-y-5 sm:space-y-6"
+            className="relative min-h-0 flex-1 overflow-y-auto arc-scrollbar pl-2 pr-4 sm:pl-6 sm:pr-12 lg:pl-8 lg:pr-14 py-[22vh] space-y-4 sm:space-y-5"
           >
             {loading ? (
               <div className="flex h-full items-center justify-center">
@@ -461,42 +459,61 @@ export function FullscreenLyricsModal({
                   {t.queue.lyricsLoading}
                 </p>
               </div>
-            ) : syncMode !== 'plain' && lines.length > 0 ? (
-              lines.map((line, idx) => {
+            ) : syncMode !== 'plain' && displayLines.length > 0 ? (
+              displayLines.map((line, idx) => {
                 const isActive = idx === activeLineIdx;
                 const isPast = idx < activeLineIdx;
+                const distance = activeLineIdx >= 0 ? Math.abs(idx - activeLineIdx) : 1;
                 const activeWordIdx =
                   isActive && syncMode === 'word' && Array.isArray(line.words)
                     ? findActiveWordIndex(line.words, effectiveTimeSec)
                     : -1;
 
+                const inactiveScale = distance <= 1 ? 'scale-[0.87]' : 'scale-[0.83]';
+                const inactiveOpacity = isPast
+                  ? distance <= 1
+                    ? 'opacity-48 hover:opacity-80'
+                    : 'opacity-34 hover:opacity-75'
+                  : distance <= 1
+                    ? 'opacity-68 hover:opacity-92'
+                    : 'opacity-50 hover:opacity-85';
+                const inactiveBlur = distance >= 2 ? 'blur-[0.45px] hover:blur-none' : 'blur-0';
+
                 return (
                   <button
-                    key={`${line.timeSec}-${idx}`}
+                    key={`${line.timeSec}-${line.isInstrumental ? 'inst' : 'voc'}-${idx}`}
                     ref={(el) => {
                       lineRefs.current[idx] = el;
                     }}
                     type="button"
                     data-active-lyric={isActive ? 'true' : 'false'}
+                    data-instrumental={line.isInstrumental ? 'true' : 'false'}
                     onClick={() => {
                       manualPauseUntilRef.current = 0;
                       setScrollOverride(null);
                       seekTo(line.timeSec);
                       setRafTime({ trackId: track.id, timeSec: line.timeSec });
                     }}
-                    className={`block w-full text-left rounded-2xl px-3 py-1.5 transition-all duration-300 ease-out origin-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] ${
+                    className={`arc-lyric-line block w-full text-left rounded-2xl px-3 py-1.5 text-[22px] sm:text-[26px] lg:text-[31px] font-bold leading-snug origin-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] ${
                       isActive
-                        ? 'text-2xl sm:text-3xl lg:text-[34px] font-extrabold leading-tight opacity-100 scale-100'
-                        : isPast
-                          ? 'text-xl sm:text-2xl font-bold leading-snug opacity-50 hover:opacity-80'
-                          : 'text-xl sm:text-2xl font-bold leading-snug opacity-65 hover:opacity-90'
+                        ? 'opacity-100 scale-100 blur-0'
+                        : `${inactiveOpacity} ${inactiveScale} ${inactiveBlur}`
                     }`}
                     style={{
                       color: 'var(--arc-lyrics-ink)',
                       backgroundColor: 'transparent',
                     }}
                   >
-                    {isActive && syncMode === 'word' && Array.isArray(line.words) ? (
+                    {line.isInstrumental ? (
+                      <span
+                        aria-label="Instrumental"
+                        className={`inline-flex items-center gap-2 tracking-wide ${
+                          isActive ? 'arc-instrumental-note-active' : 'opacity-85'
+                        }`}
+                      >
+                        <span aria-hidden="true">♪</span>
+                      </span>
+                    ) : isActive && syncMode === 'word' && Array.isArray(line.words) ? (
                       <span>
                         {line.words.map((word, wIdx) => {
                           const spokenOrActive = wIdx <= activeWordIdx;
@@ -504,7 +521,7 @@ export function FullscreenLyricsModal({
                             <Fragment key={`${word.timeSec}-${wIdx}`}>
                               <span
                                 data-word-active={wIdx === activeWordIdx ? 'true' : 'false'}
-                                className="transition-colors duration-150"
+                                className="transition-[color,opacity] duration-200 ease-out"
                                 style={{
                                   color: spokenOrActive
                                     ? 'var(--arc-lyrics-ink)'
@@ -546,7 +563,7 @@ export function FullscreenLyricsModal({
             )}
           </div>
 
-          {userScrolledAway && syncMode !== 'plain' && lines.length > 0 && (
+          {userScrolledAway && syncMode !== 'plain' && displayLines.length > 0 && (
             <button
               type="button"
               onClick={handleRecenter}

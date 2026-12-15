@@ -31,6 +31,7 @@ export function ArcTuneLetterMark({
       alt={alt}
       width={225}
       height={187}
+      draggable={false}
       aria-hidden={alt ? undefined : true}
       className={`object-contain select-none ${className}`}
     />
@@ -66,6 +67,7 @@ export function PlaylistCover({
         <img
           src={coverUrl}
           alt={decorative ? '' : name}
+          draggable={false}
           onError={() => setFailedUrl(coverUrl ?? null)}
           className="h-full w-full object-cover"
         />

@@ -84,6 +84,7 @@ export function CoverMediaCard({
             alt={imageAlt}
             width={480}
             height={270}
+            draggable={false}
             loading={priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : 'auto'}
             className="arc-card-img h-full w-full object-cover scale-[1.36]"

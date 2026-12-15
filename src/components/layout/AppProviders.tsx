@@ -7,6 +7,7 @@ import { LibraryProvider, useLibrary } from '@/context/LibraryContext';
 import { CatalogProvider } from '@/context/CatalogContext';
 import { PlayerProvider } from '@/context/PlayerContext';
 import { AppShell } from '@/components/layout/AppShell';
+import { ContentProtectionController } from '@/components/security/ContentProtectionController';
 
 function PlayerWithLibraryAndShell({ children }: { children: ReactNode }) {
   const { recordPlay } = useLibrary();
@@ -24,6 +25,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <LibraryProvider>
           <CatalogProvider>
+            <ContentProtectionController />
             <PlayerWithLibraryAndShell>{children}</PlayerWithLibraryAndShell>
           </CatalogProvider>
         </LibraryProvider>

@@ -45,8 +45,8 @@ export const UPCOMING_RELEASES: readonly UpcomingRelease[] = [
     releaseType: 'Album',
     releaseOffsetDays: 3,
     releaseOffsetHours: 14,
-    imageUrl: buildYouTubeThumbnailUrl('cH4E_t3m3xM'),
-    accentSeedTrackId: 'cH4E_t3m3xM',
+    imageUrl: buildYouTubeThumbnailUrl('_N6vSc_mT6I'),
+    accentSeedTrackId: '_N6vSc_mT6I',
     tracklist: ['Orbit Senja', 'Lampu Kota', 'Hati-Hati di Jalan (Reprise)', 'Langit Pagi'],
   },
   {
@@ -104,15 +104,23 @@ function dedupePool(tracks: readonly Track[]): Track[] {
   return out;
 }
 
-/** Build Trending / Top Charts up to 50 tracks combining live chart results and curated pool. */
+/** Build Trending / Top Charts up to 50 tracks prioritizing live daily chart tracks and matching regional pool entries. */
 export function buildTopChartsList(
   chartTracks: readonly Track[],
   poolTracks: readonly Track[],
   region: RegionCode,
 ): Track[] {
-  const prioritizedPool = [...poolTracks].sort((a, b) => {
-    const aIndo = inferTrackProfile(a).mood === 'Indonesian Pop' ? 0 : 1;
-    const bIndo = inferTrackProfile(b).mood === 'Indonesian Pop' ? 0 : 1;
+  const regionFilteredPool = poolTracks.filter((track) => {
+    const profile = inferTrackProfile(track);
+    if (region === 'ID') {
+      return profile.mood.startsWith('Indonesian');
+    }
+    return !profile.mood.startsWith('Indonesian');
+  });
+
+  const prioritizedPool = (regionFilteredPool.length > 0 ? [...regionFilteredPool] : [...poolTracks]).sort((a, b) => {
+    const aIndo = inferTrackProfile(a).mood.startsWith('Indonesian') ? 0 : 1;
+    const bIndo = inferTrackProfile(b).mood.startsWith('Indonesian') ? 0 : 1;
     return region === 'ID' ? aIndo - bIndo : bIndo - aIndo;
   });
 
@@ -274,11 +282,15 @@ export function buildPersonalRecommendations(
   if (pool.length === 0) return [];
 
   const shelves: PersonalRecommendationShelf[] = [];
+  const usedIds: string[] = [];
   const primaryAnchor = recentlyPlayed[0] ?? likedTracks[0] ?? pool[0];
 
   if (primaryAnchor) {
-    const recentRecs = buildRecommendedQueueTracks(primaryAnchor, pool, 6);
+    const recentRecs = buildRecommendedQueueTracks(primaryAnchor, pool, 6, {
+      excludeIds: usedIds,
+    });
     if (recentRecs.length > 0) {
+      usedIds.push(...recentRecs.map((item) => item.id));
       shelves.push({
         id: 'based-on-recent',
         title: t.home.basedOnRecentTitle,
@@ -294,8 +306,10 @@ export function buildPersonalRecommendations(
       primaryAnchor,
       pool.filter((item) => !isSameUnderlyingSong(item, primaryAnchor)),
       6,
+      { excludeIds: usedIds },
     );
     if (moreLike.length > 0) {
+      usedIds.push(...moreLike.map((item) => item.id));
       shelves.push({
         id: 'more-like-anchor',
         title: t.home.moreLikeTitle(artistName || primaryAnchor.channelTitle),
@@ -310,7 +324,9 @@ export function buildPersonalRecommendations(
       .replace(/\s*-\s*Topic$/i, '')
       .replace(/vevo$/i, '')
       .trim();
-    const listenersRecs = buildRecommendedQueueTracks(secondaryAnchor, pool, 6);
+    const listenersRecs = buildRecommendedQueueTracks(secondaryAnchor, pool, 6, {
+      excludeIds: usedIds,
+    });
     if (listenersRecs.length > 0) {
       shelves.push({
         id: 'popular-with-listeners',

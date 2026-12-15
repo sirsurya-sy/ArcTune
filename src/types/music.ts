@@ -9,6 +9,9 @@ export interface Track {
   durationSec: number;
   category?: string;
   fallbackIds?: string[];
+  viewCount?: number;
+  publishedAt?: string;
+  language?: 'id' | 'en' | 'ko' | 'ja' | 'es' | 'other';
 }
 
 export interface Playlist {

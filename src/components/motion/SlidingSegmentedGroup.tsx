@@ -119,6 +119,7 @@ export function SlidingSegmentedGroup({
     lift: SpringHandle;
   } | null>(null);
   const coordsRef = useRef({ x: 0, y: 0, w: 0, h: 0, lift: 0 });
+  const targetRef = useRef({ x: 0, y: 0 });
   const prevKeyRef = useRef<string | null>(null);
   const gestureActiveRef = useRef(false);
   const pulseTimerRef = useRef<number | null>(null);
@@ -155,8 +156,12 @@ export function SlidingSegmentedGroup({
       // Match Settings LiquidGlassSwitch compact proportions (~14-18px horizontal, 14-16px vertical swell).
       const growX = variantRef.current === 'tab-bar' ? (orientationRef.current === 'vertical' ? 14 : 16) : 18;
       const growY = variantRef.current === 'tab-bar' ? 14 : 16;
-      const sx = 1 + (growX / safeW) * lift;
-      const sy = 1 + (growY / safeH) * lift;
+      const lagX = clamp((targetRef.current.x - x) / safeW, -0.35, 0.35);
+      const lagY = clamp((targetRef.current.y - y) / safeH, -0.35, 0.35);
+      const flowX = lift > 0.06 ? 1 + Math.abs(lagX) * 0.16 - Math.abs(lagY) * 0.06 : 1;
+      const flowY = lift > 0.06 ? 1 + Math.abs(lagY) * 0.16 - Math.abs(lagX) * 0.06 : 1;
+      const sx = (1 + (growX / safeW) * lift) * flowX;
+      const sy = (1 + (growY / safeH) * lift) * flowY;
 
       const transformStr = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
       pill.style.width = `${w.toFixed(1)}px`;
@@ -174,13 +179,25 @@ export function SlidingSegmentedGroup({
         container.dataset.lifted = 'true';
         const cornerRadius = variantRef.current === 'tab-bar' ? 18 : h / 2;
         if (syncLensFilter(w, h, cornerRadius)) {
-          pill.style.backdropFilter = `url(#${filterId}) blur(0.6px) saturate(1.65)`;
-          pill.style.setProperty('-webkit-backdrop-filter', `url(#${filterId}) blur(0.6px) saturate(1.65)`);
+          const opticalLayer = gloss ?? pill;
+          opticalLayer.style.backdropFilter = `url(#${filterId}) blur(0.35px) saturate(1.75)`;
+          opticalLayer.style.setProperty(
+            '-webkit-backdrop-filter',
+            `url(#${filterId}) blur(0.35px) saturate(1.75)`
+          );
+        }
+        if (gloss) {
+          pill.style.removeProperty('backdrop-filter');
+          pill.style.removeProperty('-webkit-backdrop-filter');
         }
       } else {
         delete container.dataset.lifted;
         pill.style.removeProperty('backdrop-filter');
         pill.style.removeProperty('-webkit-backdrop-filter');
+        if (gloss) {
+          gloss.style.removeProperty('backdrop-filter');
+          gloss.style.removeProperty('-webkit-backdrop-filter');
+        }
       }
     };
 
@@ -248,6 +265,7 @@ export function SlidingSegmentedGroup({
       springs.lift.tune(REST_LIFT[0], REST_LIFT[1]);
 
       const alignNow = instant || (fromResize && pulseTimerRef.current === null && Math.abs(coordsRef.current.lift) < 0.05);
+      targetRef.current = { x: target.x, y: target.y };
       springs.x.set(target.x, alignNow);
       springs.y.set(target.y, alignNow);
       springs.w.set(target.w, alignNow);
@@ -326,6 +344,7 @@ export function SlidingSegmentedGroup({
       springs.lift.tune(REST_LIFT[0], REST_LIFT[1]);
       springs.lift.set(0, instant);
       if (target) {
+        targetRef.current = { x: target.x, y: target.y };
         springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
         springs.y.tune(REST_SLIDE[0], REST_SLIDE[1]);
         springs.w.tune(REST_SLIDE[0], REST_SLIDE[1]);
@@ -339,11 +358,14 @@ export function SlidingSegmentedGroup({
 
     const updateLensLight = (clientX: number) => {
       const pill = pillRef.current;
+      const gloss = glossRef.current;
       if (!pill || !gesture) return;
       const lensLeftScreen = gesture.containerLeft + coordsRef.current.x * gesture.scaleX;
       const lensW = Math.max(1, coordsRef.current.w * gesture.scaleX);
       const pct = clamp(((clientX - lensLeftScreen) / lensW) * 100, 5, 95);
-      pill.style.setProperty('--glisse-pill-x', `${pct.toFixed(1)}%`);
+      const pctVal = `${pct.toFixed(1)}%`;
+      pill.style.setProperty('--glisse-pill-x', pctVal);
+      gloss?.style.setProperty('--glisse-pill-x', pctVal);
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -410,6 +432,7 @@ export function SlidingSegmentedGroup({
       // Hold lifts smoothly into Liquid Glass; keep active position anchored until click commits or user drags.
       springs.lift.tune(DRAG_LIFT[0], DRAG_LIFT[1]);
       if (prevKeyRef.current === null) {
+        targetRef.current = { x: activeSlot.x, y: activeSlot.y };
         springs.x.set(activeSlot.x, true);
         springs.y.set(activeSlot.y, true);
         springs.w.set(activeSlot.w, true);
@@ -475,6 +498,7 @@ export function SlidingSegmentedGroup({
         springs.h.set(closest.h);
       }
 
+      targetRef.current = { x: nextX, y: nextY };
       springs.x.tune(DRAG_SLIDE[0], DRAG_SLIDE[1]);
       springs.y.tune(DRAG_SLIDE[0], DRAG_SLIDE[1]);
       springs.x.set(nextX);
@@ -516,6 +540,7 @@ export function SlidingSegmentedGroup({
         // Snap spring directly toward released selection before Next/React updates state.
         const springs = springsRef.current;
         if (springs) {
+          targetRef.current = { x: releasedOver.x, y: releasedOver.y };
           springs.x.tune(REST_SLIDE[0], REST_SLIDE[1]);
           springs.y.tune(REST_SLIDE[0], REST_SLIDE[1]);
           springs.w.tune(REST_SLIDE[0], REST_SLIDE[1]);
@@ -609,7 +634,7 @@ export function SlidingSegmentedGroup({
       data-glisse-variant={variant}
       className={`relative select-none touch-pan-y overflow-visible ${className}`}
     >
-      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={48} />
+      <GlisseLensDefs filterId={filterId} feImageRef={feImageRef} displacementScale={13} />
       <span
         ref={pillRef}
         aria-hidden="true"

@@ -168,6 +168,19 @@ export interface Messages {
     html5ErrorOnly: (title: string) => string;
     playFailedCode: (title: string, code: number) => string;
     youtubeApiFailed: string;
+    sleepTimerLabel: string;
+    sleepTimerTitle: string;
+    sleepTimerOff: string;
+    sleepTimerEndOfTrack: string;
+    sleepTimerMinutes: (minutes: number) => string;
+    sleepTimerHour: string;
+    sleepTimerCustomPlaceholder: string;
+    sleepTimerSetButton: string;
+    sleepTimerActiveLabel: (clock: string) => string;
+    sleepTimerEndOfTrackActive: string;
+    sleepTimerSetNotice: (minutes: number) => string;
+    sleepTimerEndOfTrackNotice: string;
+    sleepTimerEndedNotice: string;
   };
   queue: {
     empty: string;
@@ -531,6 +544,19 @@ const EN_MESSAGES: Messages = {
       `Playback interrupted on "${title}" (code 5). Check any ad-blocker or open source.`,
     playFailedCode: (title, code) => `Could not play "${title}" (code ${code}).`,
     youtubeApiFailed: 'Could not load the audio player.',
+    sleepTimerLabel: 'Sleep timer',
+    sleepTimerTitle: 'Sleep Timer',
+    sleepTimerOff: 'Turn off timer',
+    sleepTimerEndOfTrack: 'End of current track',
+    sleepTimerMinutes: (minutes) => `${minutes} min`,
+    sleepTimerHour: '1 hour',
+    sleepTimerCustomPlaceholder: 'Custom min',
+    sleepTimerSetButton: 'Set',
+    sleepTimerActiveLabel: (clock) => `Stops in ${clock}`,
+    sleepTimerEndOfTrackActive: 'Stops after track',
+    sleepTimerSetNotice: (minutes) => `Sleep timer set for ${minutes} min.`,
+    sleepTimerEndOfTrackNotice: 'Music will stop after the current track.',
+    sleepTimerEndedNotice: 'Sleep timer ended — playback paused.',
   },
   queue: {
     empty: 'Your queue is empty. Play a song or add tracks to build Up Next.',
@@ -914,6 +940,19 @@ const ID_MESSAGES: Messages = {
       `Pemutaran "${title}" terhenti (kode 5). Cek ekstensi ad-blocker atau buka tautan sumber.`,
     playFailedCode: (title, code) => `Gagal memutar "${title}" (kode ${code}).`,
     youtubeApiFailed: 'Gagal memuat pemutar musik.',
+    sleepTimerLabel: 'Timer tidur',
+    sleepTimerTitle: 'Timer Tidur',
+    sleepTimerOff: 'Matikan timer',
+    sleepTimerEndOfTrack: 'Akhir lagu ini',
+    sleepTimerMinutes: (minutes) => `${minutes} menit`,
+    sleepTimerHour: '1 jam',
+    sleepTimerCustomPlaceholder: 'Menit',
+    sleepTimerSetButton: 'Atur',
+    sleepTimerActiveLabel: (clock) => `Berhenti dalam ${clock}`,
+    sleepTimerEndOfTrackActive: 'Berhenti usai lagu',
+    sleepTimerSetNotice: (minutes) => `Timer tidur diatur ${minutes} menit.`,
+    sleepTimerEndOfTrackNotice: 'Musik akan berhenti setelah lagu ini selesai.',
+    sleepTimerEndedNotice: 'Timer tidur selesai — pemutaran dijeda.',
   },
   queue: {
     empty: 'Antrean masih kosong. Putar lagu atau tambahkan ke antrean untuk menyusun daftar putar.',

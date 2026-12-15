@@ -173,6 +173,7 @@ export default function ArtistsPage() {
                 alt={selectedArtist.name}
                 width={128}
                 height={128}
+                draggable={false}
                 className="h-full w-full object-cover scale-[1.35]"
               />
             </div>

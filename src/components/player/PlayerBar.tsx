@@ -21,6 +21,7 @@ import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useOptionalTheme } from '@/context/ThemeContext';
 import { formatPlayerClock } from '@/lib/youtube/parsers';
 import { WavyProgressSlider } from '@/components/player/WavyProgressSlider';
+import { SleepTimerControl } from '@/components/player/SleepTimerControl';
 
 interface PlayerBarProps {
   isSheetOpen: boolean;
@@ -122,6 +123,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   href={notice.youtubeUrl}
                   target="_blank"
                   rel="noreferrer"
+                  data-protection-allow="new-tab"
                   className="inline-flex items-center justify-center gap-1 font-semibold underline text-[var(--arc-accent-text)]"
                 >
                   <span>{t.player.openOnYoutube}</span>
@@ -155,6 +157,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   alt={currentTrack.title}
                   width={96}
                   height={96}
+                  draggable={false}
                   className="h-full w-full object-cover scale-[1.34]"
                 />
               </div>
@@ -256,6 +259,8 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                   <Repeat className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
+
+              <SleepTimerControl variant="bar" className="hidden sm:inline-flex" />
 
               <button
                 type="button"

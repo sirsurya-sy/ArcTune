@@ -26,7 +26,7 @@ describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController'
     expect(pill).not.toBeNull();
     expect(pill).toHaveAttribute('aria-hidden', 'true');
     expect(gloss).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelectorAll('feDisplacementMap')).toHaveLength(3);
+    expect(container.querySelectorAll('feDisplacementMap')).toHaveLength(1);
     expect(screen.getByRole('group', { name: 'Language switcher' })).toBeInTheDocument();
 
     rerender(

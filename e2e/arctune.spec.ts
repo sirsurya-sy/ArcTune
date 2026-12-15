@@ -1753,6 +1753,7 @@ test.describe('ArcTune real-browser verification', () => {
     // Hold Queue | Recently played in Dark Mode
     await page.mouse.move(recentBox!.x + recentBox!.width / 2, recentBox!.y + recentBox!.height / 2);
     await page.mouse.down();
+    await expect(recentTab.locator('..')).toHaveAttribute('data-lifted', 'true');
     const darkToggleVisibility = await page.evaluate(() => {
       const r = document.querySelector('[data-segment-id="recent"]')!;
       const rCs = getComputedStyle(r);
