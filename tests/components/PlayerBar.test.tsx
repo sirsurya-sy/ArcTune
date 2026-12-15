@@ -26,12 +26,15 @@ const SAMPLE_TRACKS: Track[] = [
 
 function PlayerTestHarness() {
   const { playTrack, currentTrack } = usePlayer();
-  const { effectiveSeedColor } = useTheme();
+  const { effectiveSeedColor, setColorSource } = useTheme();
 
   return (
     <div>
       <button type="button" onClick={() => playTrack(SAMPLE_TRACKS[0], SAMPLE_TRACKS)}>
         Mulai Putar
+      </button>
+      <button type="button" onClick={() => setColorSource('dynamic')}>
+        Aktifkan Follow Cover
       </button>
       <input aria-label="Kolom teks uji" type="text" />
       <span data-testid="active-track">{currentTrack?.title ?? 'none'}</span>
@@ -143,6 +146,10 @@ describe('PlayerBar & Dynamic Material You sync', () => {
       expect(screen.getByTestId('active-track')).toHaveTextContent('Cartoon - On & On');
     });
 
+    // Follow Cover Art is disabled by default -> keeps #FA243C until enabled
+    expect(screen.getByTestId('seed-color')).toHaveTextContent('#FA243C');
+    fireEvent.click(screen.getByRole('button', { name: 'Aktifkan Follow Cover' }));
+
     await waitFor(() => {
       expect(screen.getByTestId('seed-color')).toHaveTextContent('#EC407A');
     });
@@ -186,6 +193,9 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     expect(queueItems[0]).toHaveAttribute('data-active-queue-item', 'true');
     expect(queueItems[1]).toHaveAttribute('data-active-queue-item', 'false');
     expect(within(queueItems[1]).queryByText('2')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Clear$/i })).not.toBeInTheDocument();
+    const clearUpcomingBtn = screen.getByTestId('clear-upcoming-queue-button');
+    expect(clearUpcomingBtn).toHaveTextContent('Clear queue');
     const equalizer = within(queueItems[0]).getByTestId('queue-equalizer');
     expect(equalizer).toHaveAttribute('data-eq-state', 'active');
     const loudEnergy = Number.parseFloat(equalizer.style.getPropertyValue('--eq-energy'));
@@ -259,6 +269,14 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     const toastNotice = screen.getByRole('status');
     expect(toastNotice).toHaveTextContent(/cannot be embedded/i);
     expect(toastNotice.parentElement?.className).toContain('justify-center');
+
+    // Clicking "Clear queue" next to "Next up" clears upcoming tracks while keeping Now playing active
+    fireEvent.click(screen.getByTestId('open-queue-button'));
+    expect(screen.getByTestId('clear-upcoming-queue-button')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('clear-upcoming-queue-button'));
+    expect(screen.queryByTestId('clear-upcoming-queue-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('active-track')).toHaveTextContent('Cartoon - On & On');
+    expect(within(screen.getByRole('list', { name: 'Up next queue list' })).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('auto-recovers mid-playback HTML5 error code 5 at elapsed seconds and switches to alternate upload if retries fail', async () => {

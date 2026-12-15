@@ -24,12 +24,25 @@ test.describe('ArcTune real-browser verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    // Default English language, Light Mode, black ARC Tune SVG logo, and removed subtitle
+    // Default English language, Light Mode, Mini Sidebar with mark SVG, #FA243C accent, and removed subtitle
     await expect(page.getByRole('heading', { name: /Worldwave/i })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
+    await expect(page.getByTestId('left-sidebar')).toHaveAttribute('data-sidebar-mode', 'mini');
     await expect(
-      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-light.svg"]').first(),
+      page.getByTestId('left-sidebar').locator('img[alt="ARC Tune"][src*="arctune-mark-light.svg"]').first(),
     ).toBeVisible();
+    // Expand sidebar via logo click to verify full ARC Tune SVG logo & expanded nav interactions
+    await page.getByTestId('left-sidebar-logo-toggle').click();
+    await expect(page.getByTestId('left-sidebar')).toHaveAttribute('data-sidebar-mode', 'expanded');
+    await expect(
+      page.getByTestId('left-sidebar').locator('img[alt="ARC Tune"][src*="arctune-logo-light.svg"]').first(),
+    ).toBeVisible();
+    await expect
+      .poll(
+        async () => Math.round((await page.getByTestId('left-sidebar').boundingBox())?.width ?? 0),
+        { timeout: 1500 },
+      )
+      .toBe(240);
     await expect(page.locator('head link[rel="icon"]')).toHaveAttribute(
       'href',
       '/brand/arctune-mark-dark.svg',
@@ -239,11 +252,11 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(page.getByLabel(/Pick custom color/i)).toHaveCount(0);
 
     const followCoverSwitch = page.getByRole('switch', { name: /Follow Cover Art/i });
-    await expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
-    await followCoverSwitch.click();
     await expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
     await followCoverSwitch.click();
     await expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
+    await followCoverSwitch.click();
+    await expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
 
     const darkSwitch = page.getByRole('switch', { name: /Dark Mode/i });
     const darkSwitchBox = await darkSwitch.boundingBox();
@@ -264,7 +277,7 @@ test.describe('ArcTune real-browser verification', () => {
 
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
     await expect(
-      page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.svg"]').first(),
+      page.getByTestId('left-sidebar').locator('img[alt="ARC Tune"][src*="arctune-logo-dark.svg"]').first(),
     ).toBeVisible();
     await darkSwitch.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
@@ -1153,9 +1166,18 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(panel).toHaveAttribute('data-panel-state', 'expanded');
     await expect(searchSection).toHaveAttribute('data-search-align', 'start');
 
-    const expandedRowBox = await headerRow.boundingBox();
+    await expect
+      .poll(
+        async () => {
+          const row = await headerRow.boundingBox();
+          const sec = await searchSection.boundingBox();
+          if (!row || !sec) return 999;
+          return Math.abs(sec.x - row.x);
+        },
+        { timeout: 1500 },
+      )
+      .toBeLessThan(2);
     const expandedSearchBox = await searchSection.boundingBox();
-    expect(Math.abs(expandedSearchBox!.x - expandedRowBox!.x)).toBeLessThan(2);
 
     const openMidFrames = openFrames.filter(
       (f) => f.left > expandedSearchBox!.x + 8 && f.left < initialSearchBox!.x - 8,
@@ -1287,25 +1309,25 @@ test.describe('ArcTune real-browser verification', () => {
       expect(styles.shell!.boxShadow).not.toBe('none');
     }
 
-    // Sidebar nav sits below ARC Tune logo while Settings sits separated at the bottom-left footer
+    // Sidebar nav sits vertically centered between ARC Tune logo and Settings footer
     const navSpacing = await page.evaluate(() => {
       const aside = document.querySelector('aside[aria-label="Main navigation"]')!;
-      const logoLink = aside.querySelector('a[href="/"]')!;
+      const logoBtn = aside.querySelector('[data-testid="left-sidebar-logo-toggle"]')!;
       const nav = aside.querySelector('nav')!;
       const settingsLink = aside.querySelector('a[href="/settings"]')!;
       const asideRect = aside.getBoundingClientRect();
-      const logoRect = logoLink.getBoundingClientRect();
+      const logoRect = logoBtn.getBoundingClientRect();
       const navRect = nav.getBoundingClientRect();
       const settingsRect = settingsLink.getBoundingClientRect();
+      const settingsDivider = settingsLink.parentElement!;
+      const dividerRect = settingsDivider.getBoundingClientRect();
       return {
-        gapFromLogo: navRect.top - logoRect.bottom,
-        offsetInAside: navRect.top - asideRect.top,
+        gapDiff: Math.abs((navRect.top - logoRect.bottom) - (dividerRect.top - navRect.bottom)),
         hasBottomDivider: Boolean(aside.querySelector('.border-t')),
-        settingsInFooter: settingsRect.top > navRect.bottom + 80 && settingsRect.bottom > asideRect.bottom - 80,
+        settingsInFooter: settingsRect.top > navRect.bottom + 40 && settingsRect.bottom > asideRect.bottom - 80,
       };
     });
-    expect(navSpacing.gapFromLogo).toBeGreaterThanOrEqual(76);
-    expect(navSpacing.offsetInAside).toBeLessThan(210);
+    expect(navSpacing.gapDiff).toBeLessThanOrEqual(2);
     expect(navSpacing.hasBottomDivider).toBe(true);
     expect(navSpacing.settingsInFooter).toBe(true);
     await expect(mainNav.getByRole('link', { name: 'Settings' })).toHaveCount(0);

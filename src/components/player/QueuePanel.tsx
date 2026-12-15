@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronRight, ListX, Play, Trash2, X } from 'lucide-react';
+import { ChevronRight, Play, Trash2, X } from 'lucide-react';
 import { usePlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
@@ -97,7 +97,7 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
     playTrack,
     playQueueIndex,
     removeFromQueue,
-    clearQueue,
+    clearUpcomingQueue,
   } = usePlayer();
   const library = useOptionalLibrary();
   const { t } = useOptionalLanguage();
@@ -147,19 +147,8 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
           </button>
         </SlidingSegmentedGroup>
 
-        <div className="flex items-center gap-0.5 shrink-0">
-          {activeTab === 'queue' && queue.length > 0 && (
-            <button
-              type="button"
-              onClick={clearQueue}
-              className="m3-state-layer inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
-              aria-label={t.queue.clearAll}
-              title={t.queue.clearAll}
-            >
-              <ListX className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-          {onClose && (
+        {onClose && (
+          <div className="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
               onClick={onClose}
@@ -168,8 +157,8 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {activeTab === 'queue' ? (
@@ -188,7 +177,9 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
                 return null;
               }
               const active = idx === currentIndex;
-              const isFirstUpcoming = currentIndex >= 0 && idx === currentIndex + 1;
+              const isFirstUpcoming =
+                (currentIndex >= 0 && idx === currentIndex + 1) ||
+                (currentIndex < 0 && idx === 0);
               return (
                 <li
                   key={`${track.id}-${idx}`}
@@ -201,9 +192,21 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
                     </p>
                   )}
                   {isFirstUpcoming && (
-                    <p className="px-1 pt-2 text-[11px] font-semibold text-[var(--arc-text-secondary)]">
-                      {t.queue.nextUpSection}
-                    </p>
+                    <div className="flex items-center justify-between gap-2 px-1 pt-2">
+                      <p className="text-[11px] font-semibold text-[var(--arc-text-secondary)]">
+                        {t.queue.nextUpSection}
+                      </p>
+                      <button
+                        type="button"
+                        data-testid="clear-upcoming-queue-button"
+                        onClick={clearUpcomingQueue}
+                        aria-label={t.queue.clearUpcomingAria}
+                        title={t.queue.clearUpcomingAria}
+                        className="text-[11px] font-semibold text-[var(--arc-accent-text)] hover:opacity-80 transition-opacity cursor-pointer"
+                      >
+                        {t.queue.clearUpcomingLabel}
+                      </button>
+                    </div>
                   )}
                   <div
                     className={`group flex items-center gap-2 transition-colors ${

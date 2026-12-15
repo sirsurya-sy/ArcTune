@@ -61,7 +61,7 @@ export interface M3ColorTokens {
   lyricsInkMuted: string;
 }
 
-export const DEFAULT_SEED_COLOR = '#B18D19';
+export const DEFAULT_SEED_COLOR = '#FA243C';
 
 export const THEME_PRESETS: readonly ThemePreset[] = [
   { id: 'arctune-gold', name: 'ARC Tune Gold', seedHex: '#B18D19', tagline: 'Emas khas yang elegan' },
@@ -147,7 +147,7 @@ function ensureAccessibleAccentText(accentHex: string, mode: ThemeMode): string 
       return candidate;
     }
   }
-  return mode === 'dark' ? '#E2C45B' : '#7D6109';
+  return mode === 'dark' ? '#FF7A88' : '#C90925';
 }
 
 /** Generate complete semantic and Material Design 3 color tokens from a seed hex color. */
@@ -162,61 +162,61 @@ export function generateM3Tokens(
 
   if (safeHex === DEFAULT_SEED_COLOR) {
     if (isDark) {
-      const darkGoldPrimary = variant === 'vibrant' ? '#ECCF68' : '#E2C45B';
-      const darkGoldContainer = variant === 'expressive' ? '#36311E' : '#2F2C20';
+      const darkCrimsonPrimary = variant === 'vibrant' ? '#FF475C' : '#FA243C';
+      const darkCrimsonContainer = variant === 'expressive' ? '#4F1A24' : '#4A1822';
       return {
-        primary: darkGoldPrimary,
-        onPrimary: '#14191F',
-        primaryContainer: darkGoldContainer,
-        onPrimaryContainer: '#F5F6F7',
-        secondary: '#D4BA60',
-        onSecondary: '#14191F',
-        secondaryContainer: '#2A281F',
-        onSecondaryContainer: '#F2E5B5',
-        tertiary: '#C4A84E',
-        onTertiary: '#14191F',
-        tertiaryContainer: '#332F21',
-        onTertiaryContainer: '#F5F6F7',
+        primary: darkCrimsonPrimary,
+        onPrimary: '#FFFFFF',
+        primaryContainer: darkCrimsonContainer,
+        onPrimaryContainer: '#FFD9DF',
+        secondary: '#F26B79',
+        onSecondary: '#2C070E',
+        secondaryContainer: '#3E1A22',
+        onSecondaryContainer: '#FFD9DF',
+        tertiary: '#E57A87',
+        onTertiary: '#2A080F',
+        tertiaryContainer: '#421F27',
+        onTertiaryContainer: '#FFE2E6',
         error: '#F28B82',
         onError: '#2A0908',
         errorContainer: '#5C1B1A',
         onErrorContainer: '#FFDAD6',
         ...neutral,
-        inversePrimary: '#B18D19',
-        accentText: darkGoldPrimary,
-        lyricsBg: '#1F1C14',
-        lyricsFullscreenBg: '#100F0B',
-        lyricsBorder: '#3C3522',
+        inversePrimary: '#FA243C',
+        accentText: ensureAccessibleAccentText(darkCrimsonPrimary, 'dark'),
+        lyricsBg: '#261318',
+        lyricsFullscreenBg: '#160B0E',
+        lyricsBorder: '#4D232C',
         lyricsInk: '#F5F6F7',
         lyricsInkMuted: '#B5BEC8',
       };
     }
 
-    const lightGoldPrimary = '#B18D19';
-    const lightGoldContainer = variant === 'vibrant' ? '#F3E6BC' : '#F4ECCF';
+    const lightCrimsonPrimary = '#FA243C';
+    const lightCrimsonContainer = variant === 'vibrant' ? '#FFE2E6' : '#FFE8EB';
     return {
-      primary: lightGoldPrimary,
-      onPrimary: '#17212A',
-      primaryContainer: lightGoldContainer,
-      onPrimaryContainer: '#17212A',
-      secondary: '#8C6F10',
+      primary: lightCrimsonPrimary,
+      onPrimary: '#FFFFFF',
+      primaryContainer: lightCrimsonContainer,
+      onPrimaryContainer: '#4E000D',
+      secondary: '#B8283B',
       onSecondary: '#FFFFFF',
-      secondaryContainer: '#EFE6C6',
-      onSecondaryContainer: '#17212A',
-      tertiary: '#7B610D',
+      secondaryContainer: '#FFE6E9',
+      onSecondaryContainer: '#41000B',
+      tertiary: '#8E3B46',
       onTertiary: '#FFFFFF',
-      tertiaryContainer: '#EAE0BE',
-      onTertiaryContainer: '#17212A',
+      tertiaryContainer: '#FFDCE0',
+      onTertiaryContainer: '#3B0710',
       error: '#BA1A1A',
       onError: '#FFFFFF',
       errorContainer: '#FFDAD6',
       onErrorContainer: '#410002',
       ...neutral,
-      inversePrimary: '#E2C45B',
-      accentText: ensureAccessibleAccentText(lightGoldPrimary, 'light'),
-      lyricsBg: '#FAF5E4',
-      lyricsFullscreenBg: '#F9F6EC',
-      lyricsBorder: '#E5DEC2',
+      inversePrimary: '#FF475C',
+      accentText: ensureAccessibleAccentText(lightCrimsonPrimary, 'light'),
+      lyricsBg: '#FFF0F2',
+      lyricsFullscreenBg: '#FFF6F7',
+      lyricsBorder: '#F2CDD2',
       lyricsInk: '#17212A',
       lyricsInkMuted: '#52606D',
     };

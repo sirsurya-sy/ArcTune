@@ -40,7 +40,7 @@ const THEME_STORAGE_KEY = 'arctune:v1:theme';
 
 const DEFAULT_SETTINGS: ThemeSettings = {
   mode: 'light',
-  colorSource: 'dynamic',
+  colorSource: 'custom',
   presetId: THEME_PRESETS[0].id,
   seedColor: DEFAULT_SEED_COLOR,
   variant: 'vibrant',
@@ -59,9 +59,11 @@ function parseThemeSettings(raw: string | null): ThemeSettings {
     return {
       mode: parsed.mode === 'dark' ? 'dark' : 'light',
       colorSource:
-        parsed.colorSource === 'preset' || parsed.colorSource === 'custom'
-          ? parsed.colorSource
-          : 'dynamic',
+        parsed.colorSource === 'dynamic'
+          ? 'dynamic'
+          : parsed.colorSource === 'preset'
+            ? 'preset'
+            : 'custom',
       presetId:
         typeof parsed.presetId === 'string' && parsed.presetId.length > 0
           ? parsed.presetId
@@ -198,7 +200,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setColorSource = useCallback((colorSource: ColorSourceMode) => {
-    updateStoredTheme((prev) => ({ ...prev, colorSource }));
+    updateStoredTheme((prev) => ({
+      ...prev,
+      colorSource,
+      seedColor: colorSource === 'custom' ? DEFAULT_SEED_COLOR : prev.seedColor,
+    }));
   }, []);
 
   const setVariant = useCallback((variant: ThemeVariant) => {

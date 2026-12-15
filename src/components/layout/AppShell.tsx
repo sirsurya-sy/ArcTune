@@ -30,7 +30,7 @@ import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
 import {
   clampSidebarWidth,
   isMiniSidebarWidth,
-  LEFT_SIDEBAR_DEFAULT_WIDTH,
+  LEFT_SIDEBAR_EXPANDED_DEFAULT_WIDTH,
   LEFT_SIDEBAR_MAX_WIDTH,
   LEFT_SIDEBAR_MIN_EXPANDED_WIDTH,
   LEFT_SIDEBAR_MINI_WIDTH,
@@ -162,7 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const handleSidebarToggleMini = () => {
-    const nextWidth = isMiniSidebar ? LEFT_SIDEBAR_DEFAULT_WIDTH : LEFT_SIDEBAR_MINI_WIDTH;
+    const nextWidth = isMiniSidebar ? LEFT_SIDEBAR_EXPANDED_DEFAULT_WIDTH : LEFT_SIDEBAR_MINI_WIDTH;
     setDragSidebarWidth(null);
     saveSidebarWidth(nextWidth);
   };
@@ -182,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     } else if (event.key === 'Home') {
       nextWidth = LEFT_SIDEBAR_MINI_WIDTH;
     } else if (event.key === 'End') {
-      nextWidth = LEFT_SIDEBAR_DEFAULT_WIDTH;
+      nextWidth = LEFT_SIDEBAR_EXPANDED_DEFAULT_WIDTH;
     }
     if (nextWidth !== null) {
       event.preventDefault();
@@ -328,11 +328,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                 isMiniSidebar ? 'px-2.5' : 'px-4'
               }`}
             >
-              <Link
-                href="/"
-                aria-label="ARC Tune"
-                title={isMiniSidebar ? 'ARC Tune' : undefined}
-                className={`shrink-0 flex items-center rounded-2xl transition-opacity duration-150 hover:opacity-85 ${
+              <button
+                type="button"
+                data-testid="left-sidebar-logo-toggle"
+                onClick={handleSidebarToggleMini}
+                aria-label={
+                  isMiniSidebar
+                    ? `${t.nav.mainLabel}: expand sidebar`
+                    : `${t.nav.mainLabel}: collapse sidebar`
+                }
+                aria-expanded={!isMiniSidebar}
+                title="ARC Tune"
+                className={`shrink-0 flex items-center rounded-2xl transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] cursor-pointer ${
                   isMiniSidebar ? 'justify-center px-1 py-1.5' : 'justify-start px-2.5 py-1.5'
                 }`}
               >
@@ -343,7 +350,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     isMiniSidebar ? 'h-7 w-7 object-contain' : 'h-7 w-auto object-contain'
                   }
                 />
-              </Link>
+              </button>
 
               <nav aria-label={t.nav.mainLabel} className="my-auto py-4 space-y-1">
                   <SlidingSegmentedGroup

@@ -291,6 +291,21 @@ export function removeFromQueue(state: QueueState, index: number): QueueState {
   };
 }
 
+/** Clear upcoming tracks after the current active track while keeping the active track playing. */
+export function clearUpcomingQueue(state: QueueState): QueueState {
+  if (state.queue.length === 0 || state.currentIndex < 0 || state.currentIndex >= state.queue.length) {
+    return clearQueue(state);
+  }
+  const activeTrack = state.queue[state.currentIndex];
+  return {
+    ...state,
+    queue: [activeTrack],
+    originalQueue: [activeTrack],
+    currentIndex: 0,
+    failedIds: state.failedIds.filter((id) => id === activeTrack.id),
+  };
+}
+
 /** Clear the entire queue and stop selection. */
 export function clearQueue(state: QueueState): QueueState {
   return {

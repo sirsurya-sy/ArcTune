@@ -3,6 +3,7 @@ import type { Track } from '@/types/music';
 import {
   addToQueue,
   clearQueue,
+  clearUpcomingQueue,
   createInitialQueueState,
   cycleRepeat,
   getCurrentTrack,
@@ -105,6 +106,10 @@ describe('queueReducer pure state machine', () => {
 
     state = removeFromQueue(state, 1);
     expect(state.queue.map((t) => t.id)).toEqual([T1.id, T2.id, T3.id]);
+
+    state = clearUpcomingQueue(state);
+    expect(state.queue.map((t) => t.id)).toEqual([T1.id]);
+    expect(state.currentIndex).toBe(0);
 
     state = clearQueue(state);
     expect(state.queue).toEqual([]);

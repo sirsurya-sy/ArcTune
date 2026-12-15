@@ -409,20 +409,20 @@ export function GlobalSearchBar({
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
+    if (focused) return;
+
     const anims = beamEl.getAnimations({ subtree: true });
     // Smoothly adjust WAAPI playbackRate so speed varies organically without jumping CSS animation phase.
     const idleRateA = 0.88 + ((step * 7) % 11) * 0.022;
     const idleRateB = 0.84 + ((step * 5) % 13) * 0.021;
-    const activeRateA = 1.24 + ((step * 7) % 11) * 0.02;
-    const activeRateB = 1.28 + ((step * 5) % 13) * 0.018;
 
     for (const anim of anims) {
       if (typeof anim.updatePlaybackRate !== 'function') continue;
       const cssAnim = anim as CSSAnimation;
       if (cssAnim.animationName === 'arcBorderBeamOrbitAlt') {
-        anim.updatePlaybackRate(focused ? activeRateB : idleRateB);
+        anim.updatePlaybackRate(idleRateB);
       } else {
-        anim.updatePlaybackRate(focused ? activeRateA : idleRateA);
+        anim.updatePlaybackRate(idleRateA);
       }
     }
   }, []);

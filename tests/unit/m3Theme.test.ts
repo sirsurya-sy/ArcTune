@@ -61,19 +61,25 @@ describe('m3Theme engine', () => {
     }
   });
 
-  it('uses ARC Tune gold and neutral surface tokens cleanly by default', () => {
+  it('uses ARC Tune #FA243C crimson and neutral surface tokens cleanly by default', () => {
+    expect(DEFAULT_SEED_COLOR).toBe('#FA243C');
     const dark = generateM3Tokens(DEFAULT_SEED_COLOR, 'dark', 'tonal');
+    const darkVibrant = generateM3Tokens(DEFAULT_SEED_COLOR, 'dark', 'vibrant');
     const light = generateM3Tokens(DEFAULT_SEED_COLOR, 'light', 'tonal');
 
-    expect(dark.primary).toBe('#E2C45B');
+    expect(dark.primary).toBe('#FA243C');
+    expect(darkVibrant.primary).toBe('#FF475C');
+    expect(dark.onPrimary).toBe('#FFFFFF');
     expect(dark.background).toBe('#0C1013');
     expect(dark.surfaceContainerLow).toBe('#151B21');
     expect(dark.surfaceContainer).toBe('#1B222A');
     expect(dark.surfaceContainerHigh).toBe('#252E37');
     expect(dark.onSurface).toBe('#F5F6F7');
     expect(dark.onSurfaceVariant).toBe('#B5BEC8');
+    expect(computeContrastRatio(dark.accentText, dark.surfaceContainerHigh)).toBeGreaterThanOrEqual(4.5);
 
-    expect(light.primary).toBe('#B18D19');
+    expect(light.primary).toBe('#FA243C');
+    expect(light.onPrimary).toBe('#FFFFFF');
     expect(light.background).toBe('#F5F6F7');
     expect(light.surfaceContainerLow).toBe('#EBEEF0');
     expect(light.surfaceContainer).toBe('#FFFFFF');
@@ -81,6 +87,7 @@ describe('m3Theme engine', () => {
     expect(light.outlineVariant).toBe('#D9E0E5');
     expect(light.onSurface).toBe('#17212A');
     expect(light.onSurfaceVariant).toBe('#52606D');
+    expect(computeContrastRatio(light.accentText, light.surfaceContainerLow)).toBeGreaterThanOrEqual(4.5);
 
     expect(computeContrastRatio('#5B6975', light.surfaceContainerHighest)).toBeGreaterThanOrEqual(4.5);
     expect(computeContrastRatio('#8D98A3', dark.surfaceContainerHigh)).toBeGreaterThanOrEqual(4.5);

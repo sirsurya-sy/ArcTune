@@ -14,6 +14,7 @@ import type { RepeatMode, Track } from '@/types/music';
 import {
   addToQueue as addTrackToQueue,
   clearQueue as clearAllQueue,
+  clearUpcomingQueue as clearUpcomingQueueItems,
   createInitialQueueState,
   cycleRepeat as cycleQueueRepeat,
   getCurrentTrack,
@@ -112,6 +113,7 @@ interface PlayerContextValue {
   playNext: (track: Track) => void;
   replaceUpcoming: (anchorTrackId: string, tracks: readonly Track[]) => void;
   removeFromQueue: (index: number) => void;
+  clearUpcomingQueue: () => void;
   clearQueue: () => void;
   dismissNotice: () => void;
   setSleepTimerMinutes: (minutes: number) => void;
@@ -1670,6 +1672,10 @@ export function PlayerProvider({
     setQueueState((prev) => removeQueueItem(prev, index));
   }, []);
 
+  const clearUpcomingQueue = useCallback(() => {
+    setQueueState((prev) => clearUpcomingQueueItems(prev));
+  }, []);
+
   const clearQueue = useCallback(() => {
     clearPendingRetry();
     cancelAutoCue();
@@ -1880,6 +1886,7 @@ export function PlayerProvider({
       playNext,
       replaceUpcoming,
       removeFromQueue,
+      clearUpcomingQueue,
       clearQueue,
       dismissNotice,
       setSleepTimerMinutes,
@@ -1920,6 +1927,7 @@ export function PlayerProvider({
       playNext,
       replaceUpcoming,
       removeFromQueue,
+      clearUpcomingQueue,
       clearQueue,
       dismissNotice,
       setSleepTimerMinutes,

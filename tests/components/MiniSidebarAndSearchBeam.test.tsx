@@ -7,6 +7,7 @@ import {
   clampSidebarWidth,
   isMiniSidebarWidth,
   LEFT_SIDEBAR_DEFAULT_WIDTH,
+  LEFT_SIDEBAR_EXPANDED_DEFAULT_WIDTH,
   LEFT_SIDEBAR_MAX_WIDTH,
   LEFT_SIDEBAR_MINI_WIDTH,
   resolveSidebarSnapWidth,
@@ -36,11 +37,11 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
     expect(resolveSidebarSnapWidth(110)).toBe(LEFT_SIDEBAR_MINI_WIDTH);
     expect(resolveSidebarSnapWidth(155)).toBe(176);
     expect(isMiniSidebarWidth(LEFT_SIDEBAR_MINI_WIDTH)).toBe(true);
-    expect(isMiniSidebarWidth(LEFT_SIDEBAR_DEFAULT_WIDTH)).toBe(false);
+    expect(isMiniSidebarWidth(LEFT_SIDEBAR_DEFAULT_WIDTH)).toBe(true);
+    expect(isMiniSidebarWidth(LEFT_SIDEBAR_EXPANDED_DEFAULT_WIDTH)).toBe(false);
   });
 
-  it('switches left sidebar logo to arctune-mark-light.svg in mini mode while keeping all nav icons and toggling back cleanly', () => {
-    localStorage.setItem('arctune:left-sidebar-width:v1', String(LEFT_SIDEBAR_MINI_WIDTH));
+  it('starts in mini mode by default and toggles expand/collapse via ArcTune logo click and resizer double-click', () => {
     render(
       <LanguageProvider>
         <ThemeProvider>
@@ -62,6 +63,20 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
     for (const label of ['Home', 'Categories', 'Artists', 'Playlists', 'Settings']) {
       expect(aside.querySelector(`a[aria-label="${label}"]`)).not.toBeNull();
     }
+
+    // Clicking ArcTune logo expands sidebar to full mode, clicking again collapses back to mini bar
+    const logoToggle = screen.getByTestId('left-sidebar-logo-toggle');
+    expect(logoToggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(logoToggle);
+    expect(aside).toHaveAttribute('data-sidebar-mode', 'expanded');
+    expect(logoToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(aside.querySelector('img[data-logo-variant="full"]')).toHaveAttribute(
+      'src',
+      '/brand/arctune-logo-light.svg',
+    );
+    fireEvent.click(logoToggle);
+    expect(aside).toHaveAttribute('data-sidebar-mode', 'mini');
+    expect(logoToggle).toHaveAttribute('aria-expanded', 'false');
 
     // Double-click resizer toggles back to expanded mode
     fireEvent.doubleClick(screen.getByTestId('left-sidebar-resizer'));

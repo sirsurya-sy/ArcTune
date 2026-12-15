@@ -201,6 +201,8 @@ export interface Messages {
     tabRecentlyPlayed: string;
     nowPlayingSection: string;
     nextUpSection: string;
+    clearUpcomingLabel: string;
+    clearUpcomingAria: string;
     recentlyPlayedEmpty: string;
     closeQueueView: string;
     lyricsPreviewTitle: string;
@@ -590,6 +592,8 @@ const EN_MESSAGES: Messages = {
     tabRecentlyPlayed: 'Recently played',
     nowPlayingSection: 'Now playing',
     nextUpSection: 'Next up',
+    clearUpcomingLabel: 'Clear queue',
+    clearUpcomingAria: 'Clear upcoming queue',
     recentlyPlayedEmpty: 'Tracks you listen to will appear here.',
     closeQueueView: 'Close queue panel view',
     lyricsPreviewTitle: 'Lyrics preview',
@@ -999,6 +1003,8 @@ const ID_MESSAGES: Messages = {
     tabRecentlyPlayed: 'Terakhir diputar',
     nowPlayingSection: 'Sedang diputar',
     nextUpSection: 'Berikutnya',
+    clearUpcomingLabel: 'Kosongkan',
+    clearUpcomingAria: 'Kosongkan antrean berikutnya',
     recentlyPlayedEmpty: 'Lagu yang baru kamu dengarkan akan muncul di sini.',
     closeQueueView: 'Tutup tampilan antrean penuh',
     lyricsPreviewTitle: 'Pratinjau lirik',

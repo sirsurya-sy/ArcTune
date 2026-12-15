@@ -412,10 +412,26 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     const resizer = page.getByTestId('left-sidebar-resizer');
     await expect(leftAside).toBeVisible();
     await expect(leftAside.locator('[data-glisse-ready="true"]')).toBeVisible();
+    // Default new-visitor layout matches Image 6: Light mode, #FA243C accent, and Mini Sidebar
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'mini');
+    await expect(
+      leftAside.locator('img[data-logo-variant="mark"][src*="arctune-mark-light.svg"]'),
+    ).toBeVisible();
+    const defaultPrimary = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim().toUpperCase(),
+    );
+    expect(defaultPrimary).toBe('#FA243C');
+
+    // Clicking the ArcTune logo expands the sidebar to full mode; clicking again or dragging resizer collapses it
+    const logoToggle = page.getByTestId('left-sidebar-logo-toggle');
+    await logoToggle.click();
     await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'expanded');
     await expect(
       leftAside.locator('img[data-logo-variant="full"][src*="arctune-logo-light.svg"]'),
     ).toBeVisible();
+    await expect
+      .poll(async () => Math.round((await leftAside.boundingBox())?.width ?? 0), { timeout: 1500 })
+      .toBe(240);
 
     // Drag sidebar resizer past the left viewport boundary -> clamps cleanly to 76px mini icon-only mode (never vanishes)
     const resizerBox = (await resizer.boundingBox())!;
@@ -451,12 +467,16 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     }
 
     // Mini sidebar persists across reload and switches mark to arctune-mark-dark.svg in Dark Mode
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'load' });
     await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'mini');
     await leftAside.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await page.getByRole('switch', { name: /Dark Mode/i }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
+    const darkPrimary = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim().toUpperCase(),
+    );
+    expect(darkPrimary).toBe('#FF475C');
     const miniDarkLogo = leftAside.locator('img[data-logo-variant="mark"][src*="arctune-mark-dark.svg"]');
     await expect(miniDarkLogo).toBeVisible();
     await expect
@@ -492,6 +512,7 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
         const inputCs = getComputedStyle(input);
         const glowCs = getComputedStyle(glow);
         const ringCs = getComputedStyle(ring);
+        const ringBeforeCs = getComputedStyle(ring, '::before');
         const rect = input.getBoundingClientRect();
         return {
           focused: form.dataset.focused ?? null,
@@ -499,6 +520,8 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
           inputOutlineWidth: inputCs.outlineWidth,
           inputOutlineStyle: inputCs.outlineStyle,
           ringPadding: ringCs.paddingTop,
+          ringBeforeAnimName: ringBeforeCs.animationName,
+          ringBeforeOpacity: Number.parseFloat(ringBeforeCs.opacity),
           glowOpacity: Number.parseFloat(glowCs.opacity),
           x: rect.left,
           y: rect.top,
@@ -507,21 +530,30 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
         };
       });
 
-    // 1. Idle state
+    // 1. Idle state: border beam animates cleanly
     const idleSnap = await readBeamSnapshot();
     expect(idleSnap.focused).toBeNull();
     expect(idleSnap.inputBorder).toBe('0px');
     expect(idleSnap.inputOutlineStyle).toBe('none');
     expect(idleSnap.ringPadding).toBe('1.5px');
+    expect(idleSnap.ringBeforeAnimName).toContain('arcBorderBeamSpin');
     expect(idleSnap.glowOpacity).toBeLessThan(0.45);
 
-    // 2. Click search bar -> active beam expands smoothly without extra border or layout shift
+    // 2. Click search bar -> stops border beam animation cleanly into a static lit accent border without layout shift
     await searchInput.click();
     await expect(searchForm).toHaveAttribute('data-focused', 'true');
     await expect
-      .poll(async () => (await readBeamSnapshot()).glowOpacity, { timeout: 1500 })
-      .toBeGreaterThan(0.7);
+      .poll(
+        async () => {
+          const snap = await readBeamSnapshot();
+          return snap.glowOpacity > 0.7 && snap.ringBeforeOpacity === 0;
+        },
+        { timeout: 1500 },
+      )
+      .toBe(true);
     const activeSnap = await readBeamSnapshot();
+    expect(activeSnap.ringBeforeAnimName).toBe('none');
+    expect(activeSnap.ringBeforeOpacity).toBe(0);
     expect(activeSnap.inputBorder).toBe('0px');
     expect(activeSnap.inputOutlineStyle).toBe('none');
     expect(activeSnap.inputOutlineWidth).toBe('0px');
@@ -589,10 +621,16 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     await page.goto('/', { waitUntil: 'load' });
     const leftAside = page.getByTestId('left-sidebar');
     await expect(leftAside).toBeVisible();
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'mini');
+
+    // Expand via logo click to test playlist drawer centering
+    const logoToggle = page.getByTestId('left-sidebar-logo-toggle');
+    await logoToggle.click();
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'expanded');
 
     const measureSidebarNavCenter = async () =>
       leftAside.evaluate((aside) => {
-        const logo = aside.querySelector('a[aria-label="ARC Tune"]') as HTMLElement;
+        const logo = aside.querySelector('[data-testid="left-sidebar-logo-toggle"]') as HTMLElement;
         const nav = aside.querySelector('nav') as HTMLElement;
         const settingsLink = aside.querySelector('a[aria-label="Settings"]') as HTMLElement;
         const settingsDivider = settingsLink.parentElement as HTMLElement;
@@ -622,15 +660,15 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     expect(collapsedStats.navHeight).toBeLessThan(expandedStats.navHeight);
     expect(collapsedStats.diff).toBeLessThanOrEqual(2);
 
-    // 3. Mini sidebar -> nav icons remain centered vertically
-    await page.getByTestId('left-sidebar-resizer').dblclick();
+    // 3. Collapse via logo click -> mini sidebar nav icons remain centered vertically
+    await logoToggle.click();
     await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'mini');
     await page.waitForTimeout(260);
     const miniStats = await measureSidebarNavCenter();
     expect(miniStats.diff).toBeLessThanOrEqual(2);
 
-    // Restore expanded sidebar for clean state
-    await page.getByTestId('left-sidebar-resizer').dblclick();
+    // Restore expanded sidebar via logo click
+    await logoToggle.click();
     await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'expanded');
 
     // 4. Verify short vs long track title placement inside NowPlayingWorkspace (1280px desktop xl rail)
@@ -671,5 +709,31 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     const longLayout = await measureTitleLayout("NEJ' - Paro (Clip Officiel) Long Version Extended");
     expect(longLayout.titleHeight).toBeGreaterThanOrEqual(38);
     expect(longLayout.topOffset).toBeLessThanOrEqual(2);
+
+    // 5. Verify Clear queue button sits on the right side of "Next up" and clears upcoming tracks without stopping playback
+    await page.getByTestId('open-queue-button').click();
+    const clearUpcomingBtn = page.getByTestId('clear-upcoming-queue-button');
+    await expect(clearUpcomingBtn).toBeVisible();
+    const nextUpHeaderStats = await page.locator('#arctune-right-panel').evaluate((panel) => {
+      const clearBtn = panel.querySelector('[data-testid="clear-upcoming-queue-button"]') as HTMLElement;
+      const row = clearBtn.parentElement as HTMLElement;
+      const nextUpLabel = row.querySelector('p') as HTMLElement;
+      const clearRect = clearBtn.getBoundingClientRect();
+      const labelRect = nextUpLabel.getBoundingClientRect();
+      return {
+        labelText: nextUpLabel.textContent?.trim(),
+        sameRow: Math.abs(clearRect.top - labelRect.top) <= 6,
+        isRightOfLabel: clearRect.left > labelRect.right,
+      };
+    });
+    expect(nextUpHeaderStats.labelText).toBe('Next up');
+    expect(nextUpHeaderStats.sameRow).toBe(true);
+    expect(nextUpHeaderStats.isRightOfLabel).toBe(true);
+
+    await clearUpcomingBtn.click();
+    await expect(clearUpcomingBtn).toHaveCount(0);
+    await expect(
+      page.locator('#arctune-right-panel ul[aria-label="Up next queue list"] li'),
+    ).toHaveCount(1);
   });
 });

@@ -40,12 +40,16 @@ describe('SettingsPage & ThemeContext', () => {
     expect(document.querySelector('#arctune-hex-input')).toBeNull();
 
     const followCoverSwitch = screen.getByRole('switch', { name: /Follow Cover Art/i });
-    expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByTestId('seed')).toHaveTextContent('#FA243C');
+    expect(screen.getByTestId('primary')).toHaveTextContent('#FA243C');
     expect(followCoverSwitch.parentElement?.querySelector('label svg')).toBeNull();
     fireEvent.click(followCoverSwitch);
+    expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(followCoverSwitch);
     expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByTestId('seed')).toHaveTextContent('#B18D19');
-    expect(screen.getByTestId('primary').textContent).toBeTruthy();
+    expect(screen.getByTestId('seed')).toHaveTextContent('#FA243C');
+    expect(screen.getByTestId('primary')).toHaveTextContent('#FA243C');
 
     const darkSwitch = screen.getByRole('switch', { name: /Dark Mode/i });
     fireEvent.click(darkSwitch);

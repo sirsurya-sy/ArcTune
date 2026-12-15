@@ -4,8 +4,9 @@ import { useSyncExternalStore } from 'react';
 
 const LEFT_SIDEBAR_WIDTH_KEY = 'arctune:left-sidebar-width:v1';
 
-export const LEFT_SIDEBAR_DEFAULT_WIDTH = 240;
 export const LEFT_SIDEBAR_MINI_WIDTH = 76;
+export const LEFT_SIDEBAR_EXPANDED_DEFAULT_WIDTH = 240;
+export const LEFT_SIDEBAR_DEFAULT_WIDTH = LEFT_SIDEBAR_MINI_WIDTH;
 export const LEFT_SIDEBAR_MIN_EXPANDED_WIDTH = 176;
 export const LEFT_SIDEBAR_MAX_WIDTH = 300;
 export const LEFT_SIDEBAR_MINI_THRESHOLD = 140;

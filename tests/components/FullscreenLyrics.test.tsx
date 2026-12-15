@@ -24,7 +24,7 @@ const WORD_SYNCED_TRACK: Track = {
 
 function FullscreenLyricsHarness() {
   const { playTrack, seekTo, currentTrack } = usePlayer();
-  const { effectiveSeedColor, setMode, tokens } = useTheme();
+  const { effectiveSeedColor, setColorSource, setMode, tokens } = useTheme();
   return (
     <div>
       <button type="button" onClick={() => playTrack(RADIOHEAD_TRACK, [RADIOHEAD_TRACK, WORD_SYNCED_TRACK])}>
@@ -38,6 +38,9 @@ function FullscreenLyricsHarness() {
       </button>
       <button type="button" onClick={() => setMode('dark')}>
         Enable Dark
+      </button>
+      <button type="button" onClick={() => setColorSource('dynamic')}>
+        Enable Follow Cover
       </button>
       <span data-testid="active-song">{currentTrack?.id ?? 'none'}</span>
       <span data-testid="theme-seed">{effectiveSeedColor}</span>
@@ -189,6 +192,10 @@ describe('FullscreenLyricsModal, vocal timestamp sync, and unified dynamic palet
     act(() => {
       capturedEvents.onStateChange?.({ data: 1, target: mockPlayerInstance });
     });
+
+    // Follow Cover Art defaults to OFF -> accent stays #FA243C until enabled
+    expect(screen.getByTestId('theme-seed')).toHaveTextContent('#FA243C');
+    fireEvent.click(screen.getByRole('button', { name: 'Enable Follow Cover' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('theme-seed')).toHaveTextContent('#3B7EA1');
