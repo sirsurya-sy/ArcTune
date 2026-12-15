@@ -324,29 +324,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             }`}
           >
             <div
-              className={`flex flex-1 min-h-0 flex-col justify-between overflow-y-auto overflow-x-hidden arc-scrollbar py-6 ${
+              className={`flex flex-1 min-h-0 flex-col overflow-y-auto overflow-x-hidden arc-scrollbar py-6 ${
                 isMiniSidebar ? 'px-2.5' : 'px-4'
               }`}
             >
-              <div className="space-y-22">
-                <Link
-                  href="/"
-                  aria-label="ARC Tune"
-                  title={isMiniSidebar ? 'ARC Tune' : undefined}
-                  className={`flex items-center rounded-2xl transition-opacity duration-150 hover:opacity-85 ${
-                    isMiniSidebar ? 'justify-center px-1 py-1.5' : 'justify-start px-2.5 py-1.5'
-                  }`}
-                >
-                  <ArcTuneLogo
-                    mode={settings.mode}
-                    mini={isMiniSidebar}
-                    className={
-                      isMiniSidebar ? 'h-7 w-7 object-contain' : 'h-7 w-auto object-contain'
-                    }
-                  />
-                </Link>
+              <Link
+                href="/"
+                aria-label="ARC Tune"
+                title={isMiniSidebar ? 'ARC Tune' : undefined}
+                className={`shrink-0 flex items-center rounded-2xl transition-opacity duration-150 hover:opacity-85 ${
+                  isMiniSidebar ? 'justify-center px-1 py-1.5' : 'justify-start px-2.5 py-1.5'
+                }`}
+              >
+                <ArcTuneLogo
+                  mode={settings.mode}
+                  mini={isMiniSidebar}
+                  className={
+                    isMiniSidebar ? 'h-7 w-7 object-contain' : 'h-7 w-auto object-contain'
+                  }
+                />
+              </Link>
 
-                <nav aria-label={t.nav.mainLabel} className="space-y-1">
+              <nav aria-label={t.nav.mainLabel} className="my-auto py-4 space-y-1">
                   <SlidingSegmentedGroup
                     activeKey={desktopActiveSegment}
                     orientation="vertical"
@@ -494,9 +493,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                   )}
                 </nav>
-              </div>
 
-              <div className="pt-4 border-t border-[var(--arc-border-subtle)]">
+              <div className="shrink-0 pt-4 border-t border-[var(--arc-border-subtle)]">
                 <Link
                   href="/settings"
                   aria-label={t.nav.settings}

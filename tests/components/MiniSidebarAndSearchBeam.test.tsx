@@ -53,6 +53,9 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
 
     const aside = screen.getByTestId('left-sidebar');
     expect(aside).toHaveAttribute('data-sidebar-mode', 'mini');
+    const nav = aside.querySelector('nav');
+    expect(nav?.className).toContain('my-auto');
+    expect(aside.querySelector('.space-y-22')).toBeNull();
     const lightMark = aside.querySelector('img[data-logo-variant="mark"]');
     expect(lightMark).toHaveAttribute('src', '/brand/arctune-mark-light.svg');
 

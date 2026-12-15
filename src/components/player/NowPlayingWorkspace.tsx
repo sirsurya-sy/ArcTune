@@ -234,9 +234,9 @@ export function NowPlayingWorkspace({
                 <div className="min-h-0 flex-1 flex flex-col gap-2 overflow-y-auto arc-scrollbar pr-0.5">
                   {currentTrack && (
                     <div data-testid="now-playing-info" className="shrink-0 px-0.5">
-                      <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="flex min-h-[58px] items-center justify-between gap-2 min-w-0">
                         <div className="space-y-0.5 min-w-0 flex-1">
-                          <p className="line-clamp-2 h-[40px] text-sm font-semibold leading-[20px]">
+                          <p className="line-clamp-2 text-sm font-semibold leading-[20px]">
                             {currentTrack.title}
                           </p>
                           <p className="truncate text-xs text-[var(--arc-text-secondary)]">

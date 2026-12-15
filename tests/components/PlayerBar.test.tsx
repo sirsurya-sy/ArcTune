@@ -202,9 +202,15 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     );
     expect(quietEnergy).toBeLessThan(loudEnergy);
 
-    // Return to overview so now-playing-info actions (containerless) are verified
+    // Return to overview so now-playing-info actions (containerless) and centered short-title alignment are verified
     fireEvent.click(screen.getByRole('button', { name: /Close queue panel view/i }));
     const nowPlayingInfo = screen.getByTestId('now-playing-info');
+    const infoRow = nowPlayingInfo.firstElementChild as HTMLElement;
+    expect(infoRow.className).toContain('items-center');
+    expect(infoRow.className).toContain('min-h-[58px]');
+    const titleEl = nowPlayingInfo.querySelector('p');
+    expect(titleEl?.className).toContain('line-clamp-2');
+    expect(titleEl?.className).not.toContain('h-[40px]');
     expect(within(nowPlayingInfo).getByRole('button', { name: /Like Cartoon - On & On/i })).toBeInTheDocument();
     expect(within(nowPlayingInfo).getByRole('button', { name: /Add Cartoon - On & On to queue/i })).toBeInTheDocument();
     expect(within(nowPlayingInfo).getByRole('button', { name: /Save Cartoon - On & On to playlist/i })).toBeInTheDocument();

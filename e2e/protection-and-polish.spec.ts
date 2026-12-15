@@ -540,4 +540,111 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     await expect(searchForm).not.toHaveAttribute('data-focused', 'true');
     await expect(page.locator('#instant-search-preview')).toHaveCount(0);
   });
+
+  test('keeps left sidebar nav vertically centered across playlist expand/collapse and centers short track titles in Now Playing', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      // Seed two local playlists so the sidebar playlists drawer is rendered with toggleable height.
+      localStorage.setItem(
+        'arctune:v1:library',
+        JSON.stringify({
+          likedTracks: [],
+          playlists: [
+            { id: 'pl-e2e-1', name: 'Late Night Focus', tracks: [], createdAt: 1700000000000 },
+            { id: 'pl-e2e-2', name: 'Morning Run', tracks: [], createdAt: 1700000001000 },
+          ],
+          history: [],
+          followedArtists: [],
+        }),
+      );
+    });
+
+    await page.goto('/', { waitUntil: 'load' });
+    const leftAside = page.getByTestId('left-sidebar');
+    await expect(leftAside).toBeVisible();
+
+    const measureSidebarNavCenter = async () =>
+      leftAside.evaluate((aside) => {
+        const logo = aside.querySelector('a[aria-label="ARC Tune"]') as HTMLElement;
+        const nav = aside.querySelector('nav') as HTMLElement;
+        const settingsLink = aside.querySelector('a[aria-label="Settings"]') as HTMLElement;
+        const settingsDivider = settingsLink.parentElement as HTMLElement;
+        const logoRect = logo.getBoundingClientRect();
+        const navRect = nav.getBoundingClientRect();
+        const settingsRect = settingsDivider.getBoundingClientRect();
+        const topGap = navRect.top - logoRect.bottom;
+        const bottomGap = settingsRect.top - navRect.bottom;
+        return {
+          topGap,
+          bottomGap,
+          diff: Math.abs(topGap - bottomGap),
+          navHeight: navRect.height,
+        };
+      });
+
+    // 1. Expanded sidebar with playlists expanded: nav is centered between logo and settings footer
+    await expect(page.getByTestId('sidebar-playlists-drawer')).toHaveAttribute('data-expanded', 'true');
+    const expandedStats = await measureSidebarNavCenter();
+    expect(expandedStats.diff).toBeLessThanOrEqual(2);
+
+    // 2. Collapse playlists drawer -> nav height shrinks and auto-layout keeps nav centered
+    await page.getByRole('button', { name: 'Hide playlists' }).click();
+    await expect(page.getByTestId('sidebar-playlists-drawer')).toHaveAttribute('data-expanded', 'false');
+    await page.waitForTimeout(420);
+    const collapsedStats = await measureSidebarNavCenter();
+    expect(collapsedStats.navHeight).toBeLessThan(expandedStats.navHeight);
+    expect(collapsedStats.diff).toBeLessThanOrEqual(2);
+
+    // 3. Mini sidebar -> nav icons remain centered vertically
+    await page.getByTestId('left-sidebar-resizer').dblclick();
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'mini');
+    await page.waitForTimeout(260);
+    const miniStats = await measureSidebarNavCenter();
+    expect(miniStats.diff).toBeLessThanOrEqual(2);
+
+    // Restore expanded sidebar for clean state
+    await page.getByTestId('left-sidebar-resizer').dblclick();
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'expanded');
+
+    // 4. Verify short vs long track title placement inside NowPlayingWorkspace (1280px desktop xl rail)
+    const playTrackCard = page.locator('button[aria-label^="Play "]').first();
+    await expect(playTrackCard).toBeVisible({ timeout: 15000 });
+    await playTrackCard.click();
+
+    await page.getByTestId('desktop-right-panel-toggle').click();
+    const nowPlayingInfo = page.locator('#arctune-right-panel [data-testid="now-playing-info"]');
+    await expect(nowPlayingInfo).toBeVisible();
+
+    const measureTitleLayout = async (titleOverride: string) =>
+      nowPlayingInfo.evaluate((info, nextTitle) => {
+        const titleEl = info.querySelector('p') as HTMLParagraphElement;
+        const prevText = titleEl.textContent;
+        titleEl.textContent = nextTitle;
+        const infoRect = info.getBoundingClientRect();
+        const titleRect = titleEl.getBoundingClientRect();
+        const actions = info.querySelector('[data-testid="now-playing-actions"]') as HTMLElement;
+        const actionsRect = actions.getBoundingClientRect();
+        const titleArtistCol = titleEl.parentElement as HTMLElement;
+        const colRect = titleArtistCol.getBoundingClientRect();
+        titleEl.textContent = prevText;
+        return {
+          topOffset: titleRect.top - infoRect.top,
+          titleHeight: titleRect.height,
+          colCenterOffset: Math.abs(
+            (colRect.top + colRect.height / 2) - (actionsRect.top + actionsRect.height / 2),
+          ),
+        };
+      }, titleOverride);
+
+    const shortLayout = await measureTitleLayout("ADÉLA - Ain't In LA");
+    expect(shortLayout.titleHeight).toBeLessThanOrEqual(22);
+    expect(shortLayout.topOffset).toBeGreaterThanOrEqual(8);
+    expect(shortLayout.colCenterOffset).toBeLessThanOrEqual(2);
+
+    const longLayout = await measureTitleLayout("NEJ' - Paro (Clip Officiel) Long Version Extended");
+    expect(longLayout.titleHeight).toBeGreaterThanOrEqual(38);
+    expect(longLayout.topOffset).toBeLessThanOrEqual(2);
+  });
 });
