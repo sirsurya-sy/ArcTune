@@ -98,7 +98,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-9 pb-6">
-      <section className="space-y-4">
+      <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
             {t.home.headingGlobal}

@@ -101,7 +101,7 @@ export function TrackSpotlight({
 
   return (
     <div
-      className="arc-spotlight-container group/spotlight relative w-full py-3 overflow-x-clip overflow-y-visible select-none touch-pan-y"
+      className="arc-spotlight-container group/spotlight relative w-full overflow-x-clip overflow-y-visible select-none touch-pan-y"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={finishDrag}
@@ -112,7 +112,7 @@ export function TrackSpotlight({
     >
       <div
         className="arc-spotlight-stage isolate relative flex items-center justify-center w-full overflow-x-clip overflow-y-visible"
-        style={{ height: 'calc(var(--spot-active-h) + 20px)' }}
+        style={{ height: 'var(--spot-active-h)' }}
       >
         {featured.map((track, idx) => {
           const delta = circularDelta(idx, safeIndex, len);
