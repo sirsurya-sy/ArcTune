@@ -25,7 +25,8 @@ describe('ArcTune Home discover page', () => {
           cached: false,
           source: 'curated-fallback',
           data: {
-            region: 'US',
+            region: 'GLOBAL',
+            marketLabel: 'Global (US, UK, JP, KR)',
             tracks: CURATED_GLOBAL_TRACKS,
             shelves: CURATED_SHELVES,
             apiKeyConfigured: false,
@@ -48,12 +49,13 @@ describe('ArcTune Home discover page', () => {
 
     expect(screen.getByRole('heading', { name: 'Worldwave' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'My Wave' })).toBeInTheDocument();
-    expect(screen.getByTestId('active-market-origin')).toHaveTextContent('United States (US)');
+    expect(screen.getByTestId('active-market-origin')).toHaveTextContent('Global (US, UK, JP, KR)');
+    expect(screen.getByRole('button', { name: 'Global' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Indonesia' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'United States' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Japan' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'South Korea' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'United Kingdom' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'United States' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Japan' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'South Korea' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'United Kingdom' })).not.toBeInTheDocument();
     expect(screen.getByTestId('search-border-beam')).toBeInTheDocument();
     expect(screen.queryByText(/Putar langsung tangga lagu YouTube/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Global Airplay/i)).not.toBeInTheDocument();

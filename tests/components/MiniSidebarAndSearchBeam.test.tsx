@@ -1,0 +1,123 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShell } from '@/components/layout/AppShell';
+import { LanguageProvider } from '@/context/LanguageContext';
+import { ThemeProvider } from '@/context/ThemeContext';
+import {
+  clampSidebarWidth,
+  isMiniSidebarWidth,
+  LEFT_SIDEBAR_DEFAULT_WIDTH,
+  LEFT_SIDEBAR_MAX_WIDTH,
+  LEFT_SIDEBAR_MINI_WIDTH,
+  resolveSidebarSnapWidth,
+} from '@/lib/layout/leftSidebarStorage';
+
+let mockPathname = '/';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname,
+}));
+
+describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-border focus', () => {
+  beforeEach(() => {
+    mockPathname = '/';
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('clamps and snaps left sidebar width so it collapses to icon-only mini mode instead of disappearing', () => {
+    expect(clampSidebarWidth(-120)).toBe(LEFT_SIDEBAR_MINI_WIDTH);
+    expect(clampSidebarWidth(0)).toBe(LEFT_SIDEBAR_MINI_WIDTH);
+    expect(clampSidebarWidth(999)).toBe(LEFT_SIDEBAR_MAX_WIDTH);
+    expect(resolveSidebarSnapWidth(110)).toBe(LEFT_SIDEBAR_MINI_WIDTH);
+    expect(resolveSidebarSnapWidth(155)).toBe(176);
+    expect(isMiniSidebarWidth(LEFT_SIDEBAR_MINI_WIDTH)).toBe(true);
+    expect(isMiniSidebarWidth(LEFT_SIDEBAR_DEFAULT_WIDTH)).toBe(false);
+  });
+
+  it('switches left sidebar logo to arctune-mark-light.svg in mini mode while keeping all nav icons and toggling back cleanly', () => {
+    localStorage.setItem('arctune:left-sidebar-width:v1', String(LEFT_SIDEBAR_MINI_WIDTH));
+    render(
+      <LanguageProvider>
+        <ThemeProvider>
+          <AppShell>
+            <div>Content</div>
+          </AppShell>
+        </ThemeProvider>
+      </LanguageProvider>,
+    );
+
+    const aside = screen.getByTestId('left-sidebar');
+    expect(aside).toHaveAttribute('data-sidebar-mode', 'mini');
+    const lightMark = aside.querySelector('img[data-logo-variant="mark"]');
+    expect(lightMark).toHaveAttribute('src', '/brand/arctune-mark-light.svg');
+
+    for (const label of ['Home', 'Categories', 'Artists', 'Playlists', 'Settings']) {
+      expect(aside.querySelector(`a[aria-label="${label}"]`)).not.toBeNull();
+    }
+
+    // Double-click resizer toggles back to expanded mode
+    fireEvent.doubleClick(screen.getByTestId('left-sidebar-resizer'));
+    expect(aside).toHaveAttribute('data-sidebar-mode', 'expanded');
+    expect(aside.querySelector('img[data-logo-variant="full"]')).toHaveAttribute(
+      'src',
+      '/brand/arctune-logo-light.svg',
+    );
+  });
+
+  it('renders dark mini mark when theme mode is dark and toggles border beam focus cleanly without extra input border', () => {
+    localStorage.setItem('arctune:left-sidebar-width:v1', String(LEFT_SIDEBAR_MINI_WIDTH));
+    localStorage.setItem(
+      'arctune:v1:theme',
+      JSON.stringify({ mode: 'dark', colorSource: 'manual', variant: 'tonalSpot' }),
+    );
+
+    const { rerender } = render(
+      <LanguageProvider>
+        <ThemeProvider>
+          <AppShell>
+            <div>Dark Content</div>
+          </AppShell>
+        </ThemeProvider>
+      </LanguageProvider>,
+    );
+
+    const aside = screen.getByTestId('left-sidebar');
+    expect(aside.querySelector('img[data-logo-variant="mark"]')).toHaveAttribute(
+      'src',
+      '/brand/arctune-mark-dark.svg',
+    );
+
+    const form = screen.getByRole('search');
+    const input = screen.getByRole('searchbox');
+    expect(input.className).toContain('border-0');
+    expect(form).not.toHaveAttribute('data-focused');
+
+    fireEvent.focus(input);
+    expect(form).toHaveAttribute('data-focused', 'true');
+
+    fireEvent.blur(input, { relatedTarget: null });
+    expect(form).not.toHaveAttribute('data-focused');
+
+    // Clicking search icon when empty focuses the input cleanly inside the single border beam
+    const searchBtn = screen.getByRole('button', { name: 'Search songs' });
+    fireEvent.click(searchBtn);
+    expect(document.activeElement).toBe(input);
+
+    // Changing pathname closes dropdown and keeps focus state clean
+    mockPathname = '/categories';
+    rerender(
+      <LanguageProvider>
+        <ThemeProvider>
+          <AppShell>
+            <div>Categories Content</div>
+          </AppShell>
+        </ThemeProvider>
+      </LanguageProvider>,
+    );
+  });
+});

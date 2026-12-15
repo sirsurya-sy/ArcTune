@@ -1,5 +1,6 @@
 export type RepeatMode = 'off' | 'all' | 'one';
-export type RegionCode = 'ID' | 'US' | 'JP' | 'KR' | 'GB';
+export type CountryMarketCode = 'ID' | 'US' | 'JP' | 'KR' | 'GB';
+export type RegionCode = 'GLOBAL' | CountryMarketCode;
 
 export interface MarketDescriptor {
   code: RegionCode;

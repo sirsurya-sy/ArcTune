@@ -681,4 +681,66 @@ describe('YouTube Gateway API Routes', () => {
     expect(staleFallback.data.quotaLimited).toBe(true);
     expect(staleFallback.data.tracks[0]?.id).toBe('JPTrack0001');
   });
+
+  it('merges US, UK (GB), JP, and KR feeds cleanly into the default GLOBAL /discover response without duplicates', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/videoCategories?')) {
+        return new Response(
+          JSON.stringify({ items: [{ id: '10', snippet: { title: 'Music', assignable: true } }] }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/videos?') && url.includes('chart=mostPopular')) {
+        const regionMatch = url.match(/regionCode=([A-Z]{2})/);
+        const rc = regionMatch?.[1] ?? 'US';
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: `${rc}Hit000001`,
+                snippet: {
+                  title: `${rc} Artist - ${rc} Hit Single`,
+                  channelTitle: `${rc} Official`,
+                  publishedAt: '2026-12-10T00:00:00Z',
+                  thumbnails: { high: { url: `https://i.ytimg.com/vi/${rc}Hit000001/hqdefault.jpg` } },
+                },
+                contentDetails: { duration: 'PT3M10S' },
+              },
+              {
+                id: 'SharedHit01',
+                snippet: {
+                  title: 'Shared Global Anthem',
+                  channelTitle: 'Global Label Official',
+                  publishedAt: '2026-12-10T00:00:00Z',
+                  thumbnails: { high: { url: 'https://i.ytimg.com/vi/SharedHit01/hqdefault.jpg' } },
+                },
+                contentDetails: { duration: 'PT3M25S' },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    });
+
+    const res = await getDiscover(new NextRequest('http://localhost/api/youtube/discover'));
+    const body = (await res.json()) as {
+      ok: boolean;
+      data: { region: string; marketLabel: string; tracks: Array<{ id: string }> };
+    };
+
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.data.region).toBe('GLOBAL');
+    expect(body.data.marketLabel).toBe('Global (US, UK, JP, KR)');
+    const ids = body.data.tracks.map((t) => t.id);
+    expect(ids).toContain('USHit000001');
+    expect(ids).toContain('GBHit000001');
+    expect(ids).toContain('JPHit000001');
+    expect(ids).toContain('KRHit000001');
+    expect(ids.filter((id) => id === 'SharedHit01')).toHaveLength(1);
+  });
 });

@@ -1,5 +1,9 @@
 import type { ApiSource, RegionCode, Track } from '@/types/music';
-import { MARKET_BY_CODE, YOUTUBE_SUPPORTED_MARKETS } from '@/lib/youtube/markets';
+import {
+  GLOBAL_SOURCE_MARKETS,
+  MARKET_BY_CODE,
+  YOUTUBE_SUPPORTED_MARKETS,
+} from '@/lib/youtube/markets';
 import {
   buildYouTubeThumbnailUrl,
   extractYouTubePlaylistId,
@@ -387,11 +391,11 @@ export interface DiscoverPayload {
 }
 
 /**
- * Load authentic YouTube Data API v3 `mostPopular` music trends for a single market (`ID`, `US`, `JP`, `KR`, `GB`).
- * Preserves YouTube's official `mostPopular` order directly without cross-region mixing or synthetic scores.
+ * Load authentic YouTube Data API v3 `mostPopular` music trends for combined Global (`US`, `GB`, `JP`, `KR`) or a single market (`ID`, `US`, `JP`, `KR`, `GB`).
+ * Preserves YouTube's official `mostPopular` order without synthetic scores.
  */
 export async function getDiscoverTracks(
-  region: RegionCode = 'US',
+  region: RegionCode = 'GLOBAL',
   options: { forceRefresh?: boolean } = {},
 ): Promise<{
   data: DiscoverPayload;
@@ -400,7 +404,7 @@ export async function getDiscoverTracks(
 }> {
   const apiKey = getServerApiKey();
   const syncKey = getDailyWibSyncKey();
-  const market = MARKET_BY_CODE[region] ?? MARKET_BY_CODE.US;
+  const market = MARKET_BY_CODE[region] ?? MARKET_BY_CODE.GLOBAL;
   const cacheKey = `discover:${region}:${syncKey}`;
 
   if (!options.forceRefresh) {
@@ -408,6 +412,55 @@ export async function getDiscoverTracks(
     if (cached) {
       return { data: cached, cached: true, source: 'cache' };
     }
+  }
+
+  if (region === 'GLOBAL') {
+    const marketResults = await Promise.all(
+      GLOBAL_SOURCE_MARKETS.map((code) => getDiscoverTracks(code, options)),
+    );
+    const mixedTracks: Track[] = [];
+    const seenIds = new Set<string>();
+    const maxLen = Math.max(0, ...marketResults.map((res) => res.data.tracks.length));
+
+    for (let idx = 0; idx < maxLen; idx += 1) {
+      for (const res of marketResults) {
+        const item = res.data.tracks[idx];
+        if (!item || seenIds.has(item.id)) continue;
+        if (mixedTracks.some((existing) => isSameUnderlyingSong(existing, item))) continue;
+        seenIds.add(item.id);
+        mixedTracks.push(item);
+      }
+    }
+
+    const anyQuotaLimited = marketResults.some((r) => Boolean(r.data.quotaLimited));
+    const hasYouTubeData = marketResults.some(
+      (r) => r.source === 'youtube-api' || r.source === 'cache',
+    );
+    const allFromCache = marketResults.every((r) => r.cached);
+    const musicCategoryId = marketResults.find((r) => r.data.musicCategoryId)?.data.musicCategoryId;
+
+    const payload: DiscoverPayload = {
+      region: 'GLOBAL',
+      marketLabel: MARKET_BY_CODE.GLOBAL.countryName,
+      musicCategoryId,
+      tracks: mixedTracks.length > 0 ? mixedTracks : [...CURATED_GLOBAL_TRACKS],
+      shelves: CURATED_SHELVES,
+      apiKeyConfigured: Boolean(apiKey),
+      quotaLimited: anyQuotaLimited,
+      updatedDate: syncKey,
+      syncedAt: new Date().toISOString(),
+    };
+
+    if (hasYouTubeData) {
+      setCachedValue(cacheKey, payload, DISCOVER_CACHE_TTL_MS);
+      lastValidDiscoverMap.set('GLOBAL', { value: payload, fetchedAt: Date.now() });
+    }
+
+    return {
+      data: payload,
+      cached: hasYouTubeData && allFromCache && !options.forceRefresh,
+      source: hasYouTubeData ? (allFromCache && !options.forceRefresh ? 'cache' : 'youtube-api') : 'curated-fallback',
+    };
   }
 
   const getValidStaleFallback = (): DiscoverPayload | null => {
@@ -555,6 +608,10 @@ export async function syncAllYouTubeMarketTrends(
       quotaLimited: res.data.quotaLimited,
     });
   }
+
+  // Rebuild combined Global (US, GB, JP, KR) payload directly from freshly synced regional caches.
+  memoryCache.delete(`discover:GLOBAL:${syncKey}`);
+  await getDiscoverTracks('GLOBAL', { forceRefresh: false });
 
   return {
     syncKey,

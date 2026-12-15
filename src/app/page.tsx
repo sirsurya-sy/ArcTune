@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Globe, RefreshCw } from 'lucide-react';
 import type { RegionCode, Track } from '@/types/music';
-import { YOUTUBE_SUPPORTED_MARKETS } from '@/lib/youtube/markets';
+import { SELECTOR_MARKETS } from '@/lib/youtube/markets';
 import { TrackCard } from '@/components/music/TrackCard';
 import { TrackSpotlight } from '@/components/music/TrackSpotlight';
 import { HomeDiscoverySections } from '@/components/music/HomeDiscoverySections';
@@ -81,7 +81,7 @@ export default function HomePage() {
     [allPoolTracks, library?.likedTracks, library?.recentlyPlayed, t],
   );
 
-  const marketOptions = YOUTUBE_SUPPORTED_MARKETS.map((market) => ({
+  const marketOptions = SELECTOR_MARKETS.map((market) => ({
     code: market.code as RegionCode,
     label: t.home.markets?.[market.code] ?? market.label,
   }));
@@ -105,7 +105,7 @@ export default function HomePage() {
 
           <SlidingSegmentedGroup
             activeKey={region}
-            orientation="grid"
+            orientation="horizontal"
             role="group"
             ariaLabel={t.home.regionGroupLabel}
             className="inline-flex flex-wrap items-center rounded-full p-1 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"

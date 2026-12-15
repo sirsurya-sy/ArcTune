@@ -1245,6 +1245,7 @@ test.describe('ArcTune real-browser verification', () => {
 
       const styles = await page.evaluate(() => {
         const searchEl = document.querySelector('input[role="searchbox"]');
+        const beamRingEl = document.querySelector('[data-testid="search-border-beam"] .arc-search-border-beam-ring');
         const cardEl = document.querySelector('.arc-card-hover');
         const spotEl = document.querySelector('.arc-spotlight-card[data-spotlight-active="true"]');
         const shellEl = document.querySelector('aside[aria-label="Main navigation"]')?.parentElement?.parentElement ?? null;
@@ -1255,10 +1256,13 @@ test.describe('ArcTune real-browser verification', () => {
             borderColor: cs.borderTopColor,
             borderWidth: cs.borderTopWidth,
             boxShadow: cs.boxShadow,
+            outlineStyle: cs.outlineStyle,
+            paddingTop: cs.paddingTop,
           };
         };
         return {
           search: readStyles(searchEl),
+          beamRing: readStyles(beamRingEl),
           card: readStyles(cardEl),
           spotlight: readStyles(spotEl),
           shell: readStyles(shellEl),
@@ -1266,10 +1270,14 @@ test.describe('ArcTune real-browser verification', () => {
       });
 
       expect(styles.search).not.toBeNull();
+      expect(styles.beamRing).not.toBeNull();
       expect(styles.card).not.toBeNull();
       expect(styles.spotlight).not.toBeNull();
       expect(styles.shell).not.toBeNull();
-      expect(styles.search!.borderWidth).toBe('1px');
+      // Single border system: input has zero border/outline so only the Border Beam frames the search pill
+      expect(styles.search!.borderWidth).toBe('0px');
+      expect(styles.search!.outlineStyle).toBe('none');
+      expect(styles.beamRing!.paddingTop).toBe('1.5px');
       expect(styles.search!.boxShadow).not.toBe('none');
       expect(styles.card!.borderWidth).toBe('1px');
       expect(styles.card!.boxShadow).not.toBe('none');

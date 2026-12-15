@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const SCRATCH_DIR =
-  'C:/Users/surya/.gemini/antigravity/brain/7832d727-cff4-43e6-ace6-ec0d5239cc06/scratch';
+const SCRATCH_DIR = 'test-results/e2e-screenshots';
 
 test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Glass E2E', () => {
   test('enforces global content protection across routes on desktop while preserving inputs, controls, and Liquid Glass drag', async ({
@@ -31,13 +30,21 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     await expect(page.locator('h1').first()).toBeVisible();
     await expect(page.locator('main img').first()).toBeVisible({ timeout: 15000 });
 
-    // 0. Verify Worldwave/My Wave renames, 5 markets selector, containerless View All button, removed subtitles, Top Artist cards & Search Border Beam
+    // 0. Verify Worldwave/My Wave, 2 market selectors (Global & Indonesia), containerless View All button, removed subtitles, Top Artist cards & Search Border Beam
     await expect(page.getByRole('heading', { name: 'Worldwave' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'My Wave' })).toBeVisible();
-    await expect(page.getByTestId('active-market-origin')).toContainText('YouTube Trends');
-    for (const mName of ['Indonesia', 'United States', 'Japan', 'South Korea', 'United Kingdom']) {
-      await expect(page.getByRole('button', { name: mName })).toBeVisible();
+    await expect(page.getByTestId('active-market-origin')).toContainText('YouTube Trends · Global (US, UK, JP, KR)');
+    const marketGroup = page.getByRole('group', { name: /Select music market|Pilih wilayah musik/i });
+    await expect(marketGroup.getByRole('button')).toHaveCount(2);
+    await expect(marketGroup.getByRole('button', { name: 'Global' })).toBeVisible();
+    await expect(marketGroup.getByRole('button', { name: 'Indonesia' })).toBeVisible();
+    for (const removedMarket of ['United States', 'Japan', 'South Korea', 'United Kingdom']) {
+      await expect(marketGroup.getByRole('button', { name: removedMarket })).toHaveCount(0);
     }
+    await marketGroup.getByRole('button', { name: 'Indonesia' }).click();
+    await expect(page.getByTestId('active-market-origin')).toContainText('Indonesia (ID)');
+    await marketGroup.getByRole('button', { name: 'Global' }).click();
+    await expect(page.getByTestId('active-market-origin')).toContainText('Global (US, UK, JP, KR)');
     const viewAllBtn = page.getByTestId('view-all-tracks-button');
     if (await viewAllBtn.count()) {
       const viewAllStyle = await viewAllBtn.evaluate((el) => {
@@ -199,7 +206,7 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     await page.waitForTimeout(200);
 
     // Normal SPA navigation to Categories works cleanly after drag or left click
-    await page.goto('/categories', { waitUntil: 'domcontentloaded' });
+    await categoriesNav.click();
     await expect(page).toHaveURL(/\/categories/);
     await expect(page.locator('main h1').first()).toBeVisible();
 
@@ -368,5 +375,169 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     });
     expect(mobileProtection.userSelect).toBe('none');
     expect(mobileProtection.selectBlocked).toBe(true);
+  });
+
+  test('supports resizable icon-only Mini Sidebar with theme-aware mark SVGs and single-border organic Border Beam search interactions', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/', { waitUntil: 'load' });
+
+    const leftAside = page.getByTestId('left-sidebar');
+    const resizer = page.getByTestId('left-sidebar-resizer');
+    await expect(leftAside).toBeVisible();
+    await expect(leftAside.locator('[data-glisse-ready="true"]')).toBeVisible();
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'expanded');
+    await expect(
+      leftAside.locator('img[data-logo-variant="full"][src*="arctune-logo-light.svg"]'),
+    ).toBeVisible();
+
+    // Drag sidebar resizer past the left viewport boundary -> clamps cleanly to 76px mini icon-only mode (never vanishes)
+    const resizerBox = (await resizer.boundingBox())!;
+    await page.mouse.move(resizerBox.x + resizerBox.width / 2, resizerBox.y + resizerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(8, resizerBox.y + resizerBox.height / 2, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'mini');
+    await expect
+      .poll(async () => (await leftAside.boundingBox())?.width ?? 0, { timeout: 1500 })
+      .toBe(76);
+
+    // Light mode mini logo uses arctune-mark-light.svg and every navigation icon remains visible
+    const miniLightLogo = leftAside.locator('img[data-logo-variant="mark"][src*="arctune-mark-light.svg"]');
+    await expect(miniLightLogo).toBeVisible();
+    await expect
+      .poll(() =>
+        miniLightLogo.evaluate((img) => {
+          const el = img as HTMLImageElement;
+          return el.complete && el.naturalWidth > 0;
+        }),
+      )
+      .toBe(true);
+    await leftAside.screenshot({ path: `${SCRATCH_DIR}/mini-sidebar-light.png` });
+    for (const navLabel of ['Home', 'Categories', 'Artists', 'Playlists', 'Settings']) {
+      const navItem = leftAside.getByRole('link', { name: navLabel });
+      await expect(navItem).toBeVisible();
+      const box = await navItem.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(40);
+      expect(box!.height).toBeGreaterThanOrEqual(40);
+    }
+
+    // Mini sidebar persists across reload and switches mark to arctune-mark-dark.svg in Dark Mode
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'mini');
+    await leftAside.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await page.getByRole('switch', { name: /Dark Mode/i }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'dark');
+    const miniDarkLogo = leftAside.locator('img[data-logo-variant="mark"][src*="arctune-mark-dark.svg"]');
+    await expect(miniDarkLogo).toBeVisible();
+    await expect
+      .poll(() =>
+        miniDarkLogo.evaluate((img) => {
+          const el = img as HTMLImageElement;
+          return el.complete && el.naturalWidth > 0;
+        }),
+      )
+      .toBe(true);
+    await leftAside.screenshot({ path: `${SCRATCH_DIR}/mini-sidebar-dark.png` });
+
+    // Double-clicking resizer restores expanded sidebar cleanly
+    await resizer.dblclick();
+    await expect(leftAside).toHaveAttribute('data-sidebar-mode', 'expanded');
+    await expect(
+      leftAside.locator('img[data-logo-variant="full"][src*="arctune-logo-dark.svg"]'),
+    ).toBeVisible();
+
+    // Verify all 7 Border Beam search bar focus/idle states with zero extra border or layout shift
+    await leftAside.getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    const searchForm = page.locator('form[role="search"]');
+    const searchInput = page.getByRole('searchbox');
+    const searchIconBtn = page.getByRole('button', { name: 'Search songs' });
+
+    const readBeamSnapshot = async () =>
+      searchForm.evaluate((form) => {
+        const input = form.querySelector('input[role="searchbox"]') as HTMLInputElement;
+        const glow = form.querySelector('.arc-search-border-beam-glow') as HTMLElement;
+        const ring = form.querySelector('.arc-search-border-beam-ring') as HTMLElement;
+        const inputCs = getComputedStyle(input);
+        const glowCs = getComputedStyle(glow);
+        const ringCs = getComputedStyle(ring);
+        const rect = input.getBoundingClientRect();
+        return {
+          focused: form.dataset.focused ?? null,
+          inputBorder: inputCs.borderTopWidth,
+          inputOutlineWidth: inputCs.outlineWidth,
+          inputOutlineStyle: inputCs.outlineStyle,
+          ringPadding: ringCs.paddingTop,
+          glowOpacity: Number.parseFloat(glowCs.opacity),
+          x: rect.left,
+          y: rect.top,
+          w: rect.width,
+          h: rect.height,
+        };
+      });
+
+    // 1. Idle state
+    const idleSnap = await readBeamSnapshot();
+    expect(idleSnap.focused).toBeNull();
+    expect(idleSnap.inputBorder).toBe('0px');
+    expect(idleSnap.inputOutlineStyle).toBe('none');
+    expect(idleSnap.ringPadding).toBe('1.5px');
+    expect(idleSnap.glowOpacity).toBeLessThan(0.45);
+
+    // 2. Click search bar -> active beam expands smoothly without extra border or layout shift
+    await searchInput.click();
+    await expect(searchForm).toHaveAttribute('data-focused', 'true');
+    await expect
+      .poll(async () => (await readBeamSnapshot()).glowOpacity, { timeout: 1500 })
+      .toBeGreaterThan(0.7);
+    const activeSnap = await readBeamSnapshot();
+    expect(activeSnap.inputBorder).toBe('0px');
+    expect(activeSnap.inputOutlineStyle).toBe('none');
+    expect(activeSnap.inputOutlineWidth).toBe('0px');
+    expect(Math.abs(activeSnap.w - idleSnap.w)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(activeSnap.h - idleSnap.h)).toBeLessThanOrEqual(0.5);
+    await searchForm.screenshot({ path: `${SCRATCH_DIR}/search-beam-focused.png` });
+
+    // 3 & 4. Typing and clearing text preserve single-border geometry
+    await searchInput.fill('chill');
+    await expect(page.locator('#instant-search-preview')).toBeVisible();
+    const typingSnap = await readBeamSnapshot();
+    expect(typingSnap.inputBorder).toBe('0px');
+    expect(typingSnap.inputOutlineWidth).toBe('0px');
+    expect(Math.abs(typingSnap.w - idleSnap.w)).toBeLessThanOrEqual(0.5);
+
+    await searchInput.fill('');
+    await expect(page.locator('#instant-search-preview')).toHaveCount(0);
+    await expect(searchForm).toHaveAttribute('data-focused', 'true');
+
+    // 5. Clicking search icon keeps focus state inside single beam without extra outline
+    await searchIconBtn.click();
+    await expect(searchForm).toHaveAttribute('data-focused', 'true');
+    const iconClickSnap = await readBeamSnapshot();
+    expect(iconClickSnap.inputBorder).toBe('0px');
+    expect(iconClickSnap.inputOutlineStyle).toBe('none');
+    expect(iconClickSnap.inputOutlineWidth).toBe('0px');
+
+    // 6. Clicking outside returns smoothly to idle
+    await page.locator('h1').first().click();
+    await expect(searchForm).not.toHaveAttribute('data-focused', 'true');
+    await expect
+      .poll(async () => (await readBeamSnapshot()).glowOpacity, { timeout: 1500 })
+      .toBeLessThan(0.45);
+
+    // 7. Navigating via keyboard/link while search bar is active clears focus & dropdown cleanly
+    await searchInput.click();
+    await searchInput.fill('chill');
+    await expect(page.locator('#instant-search-preview')).toBeVisible();
+    await leftAside.getByRole('link', { name: 'Categories' }).click();
+    await expect(page).toHaveURL(/\/categories$/);
+    await expect(searchForm).not.toHaveAttribute('data-focused', 'true');
+    await expect(page.locator('#instant-search-preview')).toHaveCount(0);
   });
 });

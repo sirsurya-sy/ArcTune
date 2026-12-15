@@ -16,6 +16,7 @@ export interface Messages {
     noPlaylistsYet: string;
     settings: string;
     mobileNav: string;
+    resizeSidebar: string;
   };
   header: {
     searchPlaceholder: string;
@@ -391,6 +392,7 @@ const EN_MESSAGES: Messages = {
     noPlaylistsYet: 'No playlists yet',
     settings: 'Settings',
     mobileNav: 'Mobile navigation',
+    resizeSidebar: 'Drag to resize sidebar or switch to icon-only mini sidebar',
   },
   header: {
     searchPlaceholder: 'Search song..',
@@ -438,16 +440,20 @@ const EN_MESSAGES: Messages = {
   },
   home: {
     regionGroupLabel: 'Select music market',
-    regionGlobal: 'United States',
+    regionGlobal: 'Global',
     regionIndonesia: 'Indonesia',
     markets: {
+      GLOBAL: 'Global',
       ID: 'Indonesia',
       US: 'United States',
       JP: 'Japan',
       KR: 'South Korea',
       GB: 'United Kingdom',
     },
-    marketOriginLabel: (market, code) => `YouTube Trends · ${market} (${code})`,
+    marketOriginLabel: (market, code) =>
+      code === 'GLOBAL'
+        ? `YouTube Trends · ${market} (US, UK, JP, KR)`
+        : `YouTube Trends · ${market} (${code})`,
     headingGlobal: 'Worldwave',
     headingIndonesia: 'Worldwave',
     categoriesHeading: 'Categories',
@@ -795,6 +801,7 @@ const ID_MESSAGES: Messages = {
     noPlaylistsYet: 'Belum ada playlist',
     settings: 'Pengaturan',
     mobileNav: 'Navigasi bawah mobile',
+    resizeSidebar: 'Geser untuk ubah lebar sidebar atau ke mode mini ikon',
   },
   header: {
     searchPlaceholder: 'Cari lagu..',
@@ -842,16 +849,20 @@ const ID_MESSAGES: Messages = {
   },
   home: {
     regionGroupLabel: 'Pilih wilayah musik',
-    regionGlobal: 'United States',
+    regionGlobal: 'Global',
     regionIndonesia: 'Indonesia',
     markets: {
+      GLOBAL: 'Global',
       ID: 'Indonesia',
       US: 'United States',
       JP: 'Japan',
       KR: 'South Korea',
       GB: 'United Kingdom',
     },
-    marketOriginLabel: (market, code) => `Tren YouTube · ${market} (${code})`,
+    marketOriginLabel: (market, code) =>
+      code === 'GLOBAL'
+        ? `Tren YouTube · ${market} (US, UK, JP, KR)`
+        : `Tren YouTube · ${market} (${code})`,
     headingGlobal: 'Worldwave',
     headingIndonesia: 'Worldwave',
     categoriesHeading: 'Kategori',

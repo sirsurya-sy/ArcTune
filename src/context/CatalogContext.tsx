@@ -44,9 +44,9 @@ const CatalogContext = createContext<CatalogContextValue | null>(null);
 
 /** Shares trending chart tracks, curated shelves, and categories across Home, Categories, Artists, and Instant Search. */
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const [region, setRegion] = useState<RegionCode>('US');
+  const [region, setRegion] = useState<RegionCode>('GLOBAL');
   const [loadedRegion, setLoadedRegion] = useState<RegionCode | null>(null);
-  const [marketLabel, setMarketLabel] = useState<string>('United States');
+  const [marketLabel, setMarketLabel] = useState<string>('Global (US, UK, JP, KR)');
   const [updatedDate, setUpdatedDate] = useState<string | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [shelves, setShelves] = useState<CuratedShelf[]>([]);
@@ -150,9 +150,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 }
 
 const FALLBACK_CATALOG: CatalogContextValue = {
-  region: 'US',
+  region: 'GLOBAL',
   setRegion: () => {},
-  marketLabel: 'United States',
+  marketLabel: 'Global (US, UK, JP, KR)',
   updatedDate: null,
   tracks: [...CURATED_GLOBAL_TRACKS],
   shelves: [],

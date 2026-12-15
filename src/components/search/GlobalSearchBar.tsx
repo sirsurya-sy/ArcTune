@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type FormEvent } from 'react';
 import { ExternalLink, Link2, Loader2, Play, Search, Sparkles, X } from 'lucide-react';
 import type { Track } from '@/types/music';
 import type { TrackSuggestion } from '@/lib/music/itunesSuggest';
@@ -39,7 +39,13 @@ interface SearchResponse {
 }
 
 /** Header search bar using local pool + browser cache + free iTunes suggestions while typing, calling YouTube Search only on explicit submit or URL paste. */
-export function GlobalSearchBar({ className }: { className?: string }) {
+export function GlobalSearchBar({
+  className,
+  routeKey,
+}: {
+  className?: string;
+  routeKey?: string;
+}) {
   const { t } = useOptionalLanguage();
   const theme = useOptionalTheme();
   const { allPoolTracks } = useCatalog();
@@ -47,14 +53,28 @@ export function GlobalSearchBar({ className }: { className?: string }) {
   const library = useOptionalLibrary();
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const beamRef = useRef<HTMLSpanElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const wasFocusedRef = useRef(false);
+  const focusCycleRef = useRef(0);
   const youtubeAbortRef = useRef<AbortController | null>(null);
   const suggestAbortRef = useRef<AbortController | null>(null);
   const youtubeReqIdRef = useRef(0);
   const suggestReqIdRef = useRef(0);
 
   const [query, setQuery] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
+  const [openState, setOpenState] = useState<{ open: boolean; routeKey?: string }>({
+    open: false,
+    routeKey,
+  });
+  const isOpen = openState.open && openState.routeKey === routeKey;
+  const setIsOpen = useCallback(
+    (next: boolean) => {
+      setOpenState({ open: next, routeKey });
+    },
+    [routeKey],
+  );
   const [loading, setLoading] = useState(false);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [resolvingKey, setResolvingKey] = useState<string | null>(null);
@@ -283,7 +303,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [setIsOpen]);
 
   const handlePlayFromSearch = async (track: Track, freshSearchCohort?: readonly Track[]) => {
     if (!player) return;
@@ -380,10 +400,96 @@ export function GlobalSearchBar({ className }: { className?: string }) {
     }
   };
 
+  const applyBeamPacing = useCallback((focused: boolean, step: number) => {
+    const beamEl = beamRef.current;
+    if (!beamEl || typeof beamEl.getAnimations !== 'function') return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    const anims = beamEl.getAnimations({ subtree: true });
+    // Smoothly adjust WAAPI playbackRate so speed varies organically without jumping CSS animation phase.
+    const idleRateA = 0.88 + ((step * 7) % 11) * 0.022;
+    const idleRateB = 0.84 + ((step * 5) % 13) * 0.021;
+    const activeRateA = 1.24 + ((step * 7) % 11) * 0.02;
+    const activeRateB = 1.28 + ((step * 5) % 13) * 0.018;
+
+    for (const anim of anims) {
+      if (typeof anim.updatePlaybackRate !== 'function') continue;
+      const cssAnim = anim as CSSAnimation;
+      if (cssAnim.animationName === 'arcBorderBeamOrbitAlt') {
+        anim.updatePlaybackRate(focused ? activeRateB : idleRateB);
+      } else {
+        anim.updatePlaybackRate(focused ? activeRateA : idleRateA);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const formEl = formRef.current;
+    if (!formEl) return;
+    const now = Math.round(performance.now());
+    formEl.style.setProperty('--arc-beam-delay-a', `-${now % 7900}ms`);
+    formEl.style.setProperty('--arc-beam-delay-b', `-${(now * 3 + 1700) % 12900}ms`);
+    formEl.style.setProperty('--arc-beam-dur-a', '8.3s');
+    formEl.style.setProperty('--arc-beam-dur-b', '13.7s');
+
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    // Gentle non-frame timer drifts playback rates across cycles so orbit never repeats mechanically.
+    const intervalId = window.setInterval(() => {
+      focusCycleRef.current += 1;
+      applyBeamPacing(wasFocusedRef.current, focusCycleRef.current);
+    }, 4100);
+
+    return () => window.clearInterval(intervalId);
+  }, [applyBeamPacing]);
+
+  useEffect(() => {
+    if (routeKey === undefined) return;
+    const formEl = formRef.current;
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    if (formEl && (!activeEl || !formEl.contains(activeEl))) {
+      wasFocusedRef.current = false;
+      delete formEl.dataset.focused;
+    }
+  }, [routeKey]);
+
+  const handleFormFocus = () => {
+    const formEl = formRef.current;
+    if (!formEl || wasFocusedRef.current) return;
+    wasFocusedRef.current = true;
+    formEl.dataset.focused = 'true';
+    focusCycleRef.current += 1;
+    applyBeamPacing(true, focusCycleRef.current);
+  };
+
+  const handleFormBlur = (event: FocusEvent<HTMLFormElement>) => {
+    const formEl = formRef.current;
+    const nextTarget = event.relatedTarget as Node | null;
+    if (!formEl || (nextTarget && formEl.contains(nextTarget))) return;
+    wasFocusedRef.current = false;
+    delete formEl.dataset.focused;
+    focusCycleRef.current += 1;
+    applyBeamPacing(false, focusCycleRef.current);
+    if (nextTarget && containerRef.current && !containerRef.current.contains(nextTarget)) {
+      setIsOpen(false);
+    }
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (trimmed.length < 2) {
+      inputRef.current?.focus();
+      setIsOpen(false);
+      return;
+    }
     setIsOpen(true);
-    if (trimmed.length < 2) return;
 
     if (!urlKind && cachedQueryTracks && cachedQueryTracks.length > 0) {
       setRemoteTracks(cachedQueryTracks);
@@ -407,11 +513,19 @@ export function GlobalSearchBar({ className }: { className?: string }) {
   return (
     <div ref={containerRef} className={className ?? 'relative flex-1 min-w-0 max-w-xl'}>
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
+        onFocus={handleFormFocus}
+        onBlur={handleFormBlur}
         role="search"
-        className="relative flex items-center"
+        className="arc-search-form relative flex items-center rounded-full"
       >
-        <span aria-hidden="true" className="arc-search-border-beam" data-testid="search-border-beam">
+        <span
+          ref={beamRef}
+          aria-hidden="true"
+          className="arc-search-border-beam"
+          data-testid="search-border-beam"
+        >
           <span className="arc-search-border-beam-glow" />
           <span className="arc-search-border-beam-ring" />
         </span>
@@ -447,12 +561,12 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           }}
           placeholder={t.header.searchPlaceholder}
           aria-label={t.header.searchLabel}
-          className={`min-h-11 w-full rounded-full pl-5 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] focus:border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)] transition-colors duration-150 ${
+          className={`arc-search-input min-h-11 w-full rounded-full pl-5 text-sm bg-[var(--arc-input-bg)] border-0 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)] transition-colors duration-200 ${
             query ? 'pr-20' : 'pr-12'
           }`}
         />
 
-        <div className="absolute right-2 flex items-center gap-0.5">
+        <div className="absolute right-2 z-10 flex items-center gap-0.5">
           {query && (
             <button
               type="button"
@@ -471,7 +585,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
                 inputRef.current?.focus();
               }}
               aria-label={t.header.clearSearch}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
+              className="arc-search-icon-btn flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] focus:outline-none focus-visible:outline-none focus-visible:bg-[var(--arc-hover-surface)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -479,7 +593,7 @@ export function GlobalSearchBar({ className }: { className?: string }) {
           <button
             type="submit"
             aria-label={t.search.searchActionAria}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
+            className="arc-search-icon-btn flex h-8 w-8 items-center justify-center rounded-full text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)] focus:outline-none focus-visible:outline-none focus-visible:bg-[var(--arc-hover-surface)]"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
