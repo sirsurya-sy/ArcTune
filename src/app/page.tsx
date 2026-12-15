@@ -3,11 +3,12 @@
 import { useMemo, useState } from 'react';
 import { Globe, RefreshCw } from 'lucide-react';
 import type { RegionCode, Track } from '@/types/music';
+import { YOUTUBE_SUPPORTED_MARKETS } from '@/lib/youtube/markets';
 import { TrackCard } from '@/components/music/TrackCard';
 import { TrackSpotlight } from '@/components/music/TrackSpotlight';
 import { HomeDiscoverySections } from '@/components/music/HomeDiscoverySections';
 import { SlidingSegmentedGroup } from '@/components/motion/SlidingSegmentedGroup';
-import { useCatalog } from '@/context/CatalogContext';
+import { groupChannelsInOrder, useCatalog } from '@/context/CatalogContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
@@ -42,6 +43,11 @@ export default function HomePage() {
   );
   const visibleCharts = showAllCharts ? topCharts : topCharts.slice(0, 10);
 
+  const topMarketArtists = useMemo(
+    () => groupChannelsInOrder(topCharts.length > 0 ? topCharts : allPoolTracks).slice(0, 6),
+    [topCharts, allPoolTracks],
+  );
+
   const newMusicFriday = useMemo(
     () => buildNewMusicFridayTracks(tracks, allPoolTracks),
     [tracks, allPoolTracks],
@@ -75,27 +81,37 @@ export default function HomePage() {
     [allPoolTracks, library?.likedTracks, library?.recentlyPlayed, t],
   );
 
-  const regionOptions: Array<{ code: RegionCode; label: string }> = [
-    { code: 'US', label: t.home.regionGlobal },
-    { code: 'ID', label: t.home.regionIndonesia },
-  ];
+  const marketOptions = YOUTUBE_SUPPORTED_MARKETS.map((market) => ({
+    code: market.code as RegionCode,
+    label: t.home.markets?.[market.code] ?? market.label,
+  }));
+  const activeMarketName = t.home.markets?.[region] ?? region;
 
   return (
     <div className="space-y-9 pb-6">
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            {region === 'ID' ? t.home.headingIndonesia : t.home.headingGlobal}
-          </h1>
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              {t.home.headingGlobal}
+            </h1>
+            <span
+              data-testid="active-market-origin"
+              className="text-xs font-semibold text-[var(--arc-text-secondary)]"
+            >
+              {t.home.marketOriginLabel(activeMarketName, region)}
+            </span>
+          </div>
 
           <SlidingSegmentedGroup
             activeKey={region}
+            orientation="grid"
             role="group"
             ariaLabel={t.home.regionGroupLabel}
-            className="inline-flex items-center rounded-full p-1 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
+            className="inline-flex flex-wrap items-center rounded-full p-1 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
             pillClassName="rounded-full bg-[var(--md-sys-color-primary)] [box-shadow:var(--arc-shadow-control)]"
           >
-            {regionOptions.map((item) => {
+            {marketOptions.map((item) => {
               const active = region === item.code;
               return (
                 <button
@@ -104,7 +120,7 @@ export default function HomePage() {
                   data-segment-id={item.code}
                   aria-pressed={active}
                   onClick={() => setRegion(item.code)}
-                  className={`relative z-10 inline-flex min-h-9 items-center justify-center leading-none gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                  className={`relative z-10 inline-flex min-h-9 items-center justify-center leading-none gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
                     active
                       ? 'text-[var(--md-sys-color-on-primary)]'
                       : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -128,17 +144,18 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* 1. Trending / Top Charts */}
+      {/* 1. My Wave (YouTube mostPopular music trends for active market) */}
       <section aria-labelledby="discover-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="discover-heading" className="text-lg sm:text-xl font-bold tracking-tight">
-            {region === 'ID' ? t.home.chartHeadingIndonesia : t.home.chartHeadingGlobal}
+            {t.home.chartHeadingGlobal}
           </h2>
           {!loading && !error && topCharts.length > 10 && (
             <button
               type="button"
+              data-testid="view-all-tracks-button"
               onClick={() => setShowAllCharts((prev) => !prev)}
-              className="m3-spring inline-flex items-center rounded-full border border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]"
+              className="m3-spring inline-flex items-center px-1 py-1 text-xs font-semibold text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] transition-colors"
             >
               {showAllCharts ? t.queue.showLess : `${t.home.viewAllTracks} (${topCharts.length})`}
             </button>
@@ -206,6 +223,7 @@ export default function HomePage() {
           newMusicFriday={newMusicFriday}
           madeForYou={madeForYou}
           followingFeedTracks={followingFeedTracks}
+          topMarketArtists={topMarketArtists}
           personalRecs={personalRecs}
           activeTrackId={player?.currentTrack?.id}
           isPlaying={Boolean(player?.isPlaying)}

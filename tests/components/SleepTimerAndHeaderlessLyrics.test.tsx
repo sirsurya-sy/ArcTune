@@ -110,10 +110,25 @@ describe('Headerless Fullscreen Lyrics, Instrumental ♪ Cue, and Sleep Timer', 
     const dialog = document.querySelector('[role="dialog"][aria-modal="true"]') as HTMLElement;
     expect(dialog).toBeTruthy();
 
-    // Requirement #1: Header removed and only single Minimize button exists
+    // Requirement #1 & #4: Header removed, single Minimize button positioned at top-0 right-0 aligned with cover stage
     expect(dialog.querySelector('header')).toBeNull();
     const closeBtns = dialog.querySelectorAll('[data-testid="fullscreen-lyrics-close"]');
     expect(closeBtns).toHaveLength(1);
+    expect(closeBtns[0].className).toContain('top-0');
+    expect(closeBtns[0].className).toContain('right-0');
+
+    // Requirement #5: Transport row and Volume+Timer row share centered mx-auto max-w-[288px] alignment
+    const transportRow = dialog.querySelector('[data-testid="fullscreen-transport-row"]');
+    const volumeTimerRow = dialog.querySelector('[data-testid="fullscreen-volume-timer-row"]');
+    expect(transportRow?.className).toContain('mx-auto');
+    expect(volumeTimerRow?.className).toContain('mx-auto');
+    expect(volumeTimerRow?.className).toContain('max-w-[288px]');
+
+    // Requirement #6: Manual scroll reveals short "Sync" button text
+    const lyricsScroll = dialog.querySelector('[data-testid="fullscreen-lyrics-scroll"]') as HTMLElement;
+    fireEvent.wheel(lyricsScroll);
+    expect(dialog.textContent).toContain('Sync');
+    expect(dialog.textContent).not.toContain('Sync to current line');
 
     // Requirement #4: Cover art has draggable=false and shadow-none (no spotlight drop shadow)
     const coverImg = dialog.querySelector(`img[alt="${TEST_TRACK.title}"]`) as HTMLImageElement;

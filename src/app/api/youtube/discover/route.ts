@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import type { RegionCode } from '@/types/music';
 import { getDiscoverTracks } from '@/lib/youtube/apiClient';
+import { normalizeRegionCode } from '@/lib/youtube/markets';
 
-/** Return daily-updated trending YouTube music tracks for Global (US) or Indonesia (ID). */
+/** Return cached YouTube Data API v3 `mostPopular` music trends for a single regional market. */
 export async function GET(request: NextRequest) {
-  const rawRegion = request.nextUrl.searchParams.get('region')?.toUpperCase();
-  const region: RegionCode = rawRegion === 'ID' ? 'ID' : 'US';
-
+  const region = normalizeRegionCode(request.nextUrl.searchParams.get('region'), 'US');
   const result = await getDiscoverTracks(region);
 
   return NextResponse.json(
@@ -20,7 +18,7 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         'Cache-Control': result.data.apiKeyConfigured
-          ? 'public, s-maxage=3600, stale-while-revalidate=7200'
+          ? 'public, s-maxage=43200, stale-while-revalidate=86400'
           : 'public, s-maxage=300, stale-while-revalidate=1800',
       },
     },

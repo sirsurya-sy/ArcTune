@@ -31,6 +31,60 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     await expect(page.locator('h1').first()).toBeVisible();
     await expect(page.locator('main img').first()).toBeVisible({ timeout: 15000 });
 
+    // 0. Verify Worldwave/My Wave renames, 5 markets selector, containerless View All button, removed subtitles, Top Artist cards & Search Border Beam
+    await expect(page.getByRole('heading', { name: 'Worldwave' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My Wave' })).toBeVisible();
+    await expect(page.getByTestId('active-market-origin')).toContainText('YouTube Trends');
+    for (const mName of ['Indonesia', 'United States', 'Japan', 'South Korea', 'United Kingdom']) {
+      await expect(page.getByRole('button', { name: mName })).toBeVisible();
+    }
+    const viewAllBtn = page.getByTestId('view-all-tracks-button');
+    if (await viewAllBtn.count()) {
+      const viewAllStyle = await viewAllBtn.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { bg: cs.backgroundColor, border: cs.borderTopWidth };
+      });
+      expect(viewAllStyle.bg).toBe('rgba(0, 0, 0, 0)');
+      expect(viewAllStyle.border).toBe('0px');
+    }
+    await expect(page.getByText(/Countdown pages/i)).toHaveCount(0);
+    await expect(page.getByText(/Personalized mixes shaped by your listening taste/i)).toHaveCount(0);
+    await expect(page.getByText(/Fresh editorial releases curated every Friday/i)).toHaveCount(0);
+    await expect(page.getByText(/Follow artists from Artists or Now Playing/i)).toHaveCount(0);
+    await expect(page.getByText(/Global Airplay/i)).toHaveCount(0);
+    await expect(page.getByTestId('following-top-artists-grid')).toBeVisible();
+
+    const beamState = await page.getByTestId('search-border-beam').evaluate((el) => {
+      const ring = el.querySelector('.arc-search-border-beam-ring') as HTMLElement | null;
+      const beforeCs = ring ? getComputedStyle(ring, '::before') : null;
+      return {
+        ringPos: ring ? getComputedStyle(ring).position : null,
+        animName: beforeCs?.animationName ?? null,
+      };
+    });
+    expect(beamState.ringPos).toBe('absolute');
+    expect(beamState.animName).toContain('arcBorderBeamSpin');
+    await page.screenshot({ path: `${SCRATCH_DIR}/home-worldwave-beam.png` });
+    const followingGrid = page.getByTestId('following-top-artists-grid');
+    await followingGrid.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    await followingGrid.evaluate(async (el) => {
+      const imgs = Array.from(el.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise<void>((res) => {
+                img.addEventListener('load', () => res(), { once: true });
+                img.addEventListener('error', () => res(), { once: true });
+                setTimeout(res, 1500);
+              }),
+        ),
+      );
+    });
+    await page.screenshot({ path: `${SCRATCH_DIR}/home-following-artists.png` });
+    await page.evaluate(() => window.scrollTo(0, 0));
+
     // 1. CSS user-select & image draggable=false verification
     const protectionStyles = await page.evaluate(() => {
       const bodyStyle = getComputedStyle(document.body);
@@ -236,9 +290,26 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
 
-    // Headerless layout + single minimize button + zero spotlight shadow
+    // Headerless layout + single minimize button aligned with cover top + zero spotlight shadow + centered volume/timer + "Sync"
     expect(await dialog.locator('header').count()).toBe(0);
-    await expect(dialog.getByTestId('fullscreen-lyrics-close')).toHaveCount(1);
+    const closeBtn = dialog.getByTestId('fullscreen-lyrics-close');
+    await expect(closeBtn).toHaveCount(1);
+
+    const coverBox = await dialog.locator('section img').first().evaluate((img) => {
+      const rect = img.parentElement!.getBoundingClientRect();
+      return { y: rect.top, height: rect.height };
+    });
+    const closeBox = await closeBtn.boundingBox();
+    expect(closeBox).not.toBeNull();
+    expect(Math.abs(closeBox!.y - coverBox.y)).toBeLessThanOrEqual(2);
+
+    const transportBox = await dialog.getByTestId('fullscreen-transport-row').boundingBox();
+    const volumeTimerBox = await dialog.getByTestId('fullscreen-volume-timer-row').boundingBox();
+    expect(transportBox).not.toBeNull();
+    expect(volumeTimerBox).not.toBeNull();
+    const transportCenter = transportBox!.x + transportBox!.width / 2;
+    const volumeCenter = volumeTimerBox!.x + volumeTimerBox!.width / 2;
+    expect(Math.abs(volumeCenter - transportCenter)).toBeLessThanOrEqual(2);
 
     const coverBoxShadow = await dialog
       .locator('section img')
@@ -247,6 +318,12 @@ test.describe('ArcTune Global Protection, Lyrics Polish, Sleep Timer & Liquid Gl
     expect(
       coverBoxShadow === 'none' || !/[1-9]\d*px/.test(coverBoxShadow),
     ).toBe(true);
+
+    // Check short "Sync" button text after scrolling away
+    const lyricsScrollEl = dialog.getByTestId('fullscreen-lyrics-scroll');
+    await lyricsScrollEl.dispatchEvent('wheel', { deltaY: 120 });
+    await expect(dialog.getByRole('button', { name: 'Sync', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Sync', exact: true }).click();
 
     // Instrumental ♪ cue visible during intro
     const noteCues = dialog.locator('.arc-lyric-line', { hasText: '♪' });

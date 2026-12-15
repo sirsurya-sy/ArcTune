@@ -411,6 +411,11 @@ export function GlobalSearchBar({ className }: { className?: string }) {
         role="search"
         className="relative flex items-center"
       >
+        <span aria-hidden="true" className="arc-search-border-beam" data-testid="search-border-beam">
+          <span className="arc-search-border-beam-glow" />
+          <span className="arc-search-border-beam-ring" />
+        </span>
+
         <input
           ref={inputRef}
           type="text"

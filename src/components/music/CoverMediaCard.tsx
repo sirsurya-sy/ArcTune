@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   deriveCardColorsFromSeed,
   fetchTrackSeed,
@@ -18,6 +18,7 @@ interface CoverMediaCardProps {
   isActive?: boolean;
   priority?: boolean;
   onClick?: () => void;
+  footer?: ReactNode;
 }
 
 /** Shared minimalist cover-tinted vertical square card used by Categories, Home shelves, and Artists. */
@@ -32,6 +33,7 @@ export function CoverMediaCard({
   isActive = false,
   priority = false,
   onClick,
+  footer,
 }: CoverMediaCardProps) {
   const [resolvedSeed, setResolvedSeed] = useState<{ trackId: string; hex: string | null }>(() => ({
     trackId: seedTrackId ?? '',
@@ -59,7 +61,7 @@ export function CoverMediaCard({
 
   return (
     <article
-      className={`arc-card-hover glisse-sheen group rounded-[20px] p-2.5 border transition-[background-color,border-color,box-shadow,transform] duration-300 ${
+      className={`arc-card-hover glisse-sheen group flex flex-col justify-between rounded-[20px] p-2.5 border transition-[background-color,border-color,box-shadow,transform] duration-300 ${
         isActive
           ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-2 ring-offset-[var(--arc-shell)]'
           : ''
@@ -75,7 +77,7 @@ export function CoverMediaCard({
         onClick={onClick}
         aria-label={ariaLabel}
         aria-pressed={ariaPressed}
-        className="flex h-full w-full flex-col items-center text-center focus-visible:outline-none"
+        className="flex w-full flex-col items-center text-center focus-visible:outline-none"
       >
         <div className="relative aspect-square w-full overflow-hidden rounded-[14px] bg-black/25">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -96,6 +98,7 @@ export function CoverMediaCard({
           <p className="mt-0.5 truncate text-[11px] font-medium text-white/75">{subtitle}</p>
         </div>
       </button>
+      {footer ? <div className="mt-2 pt-2 border-t border-white/15">{footer}</div> : null}
     </article>
   );
 }

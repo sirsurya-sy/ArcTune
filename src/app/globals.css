@@ -1120,6 +1120,73 @@ html,
   }
 }
 
+@keyframes arcBorderBeamSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.arc-search-border-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.arc-search-border-beam-ring,
+.arc-search-border-beam-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.arc-search-border-beam-ring {
+  padding: 1.5px;
+}
+
+.arc-search-border-beam-glow {
+  inset: -1px;
+  padding: 3px;
+  filter: blur(5px);
+  opacity: 0.72;
+}
+
+.arc-search-border-beam-ring::before,
+.arc-search-border-beam-glow::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(135%, 760px);
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 312deg,
+    color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent) 330deg,
+    color-mix(in srgb, var(--md-sys-color-primary) 88%, var(--arc-accent-text)) 347deg,
+    color-mix(in srgb, var(--md-sys-color-primary) 72%, #ffffff) 354deg,
+    color-mix(in srgb, var(--md-sys-color-primary) 25%, transparent) 358deg,
+    transparent 360deg
+  );
+  animation: arcBorderBeamSpin 5.5s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html,
   .arc-scrollbar {
@@ -1129,9 +1196,15 @@ html,
   .arc-ambient-orb,
   .arc-fullscreen-ambient-stage,
   .arc-lyric-line,
-  .arc-instrumental-note-active {
+  .arc-instrumental-note-active,
+  .arc-search-border-beam-ring::before,
+  .arc-search-border-beam-glow::before {
     animation: none !important;
     transition: none !important;
+  }
+
+  .arc-search-border-beam {
+    display: none;
   }
 
   .arc-reveal {

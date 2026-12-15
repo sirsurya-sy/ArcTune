@@ -4,6 +4,7 @@ import HomePage from '@/app/page';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { CatalogProvider } from '@/context/CatalogContext';
+import { GlobalSearchBar } from '@/components/search/GlobalSearchBar';
 import { CURATED_GLOBAL_TRACKS, CURATED_SHELVES } from '@/lib/youtube/seeds';
 
 vi.mock('next/navigation', () => ({
@@ -38,24 +39,43 @@ describe('ArcTune Home discover page', () => {
       <LanguageProvider>
         <ThemeProvider>
           <CatalogProvider>
+            <GlobalSearchBar />
             <HomePage />
           </CatalogProvider>
         </ThemeProvider>
       </LanguageProvider>,
     );
 
-    expect(screen.getByRole('heading', { name: /Global Popular Music/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Worldwave' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'My Wave' })).toBeInTheDocument();
+    expect(screen.getByTestId('active-market-origin')).toHaveTextContent('United States (US)');
+    expect(screen.getByRole('button', { name: 'Indonesia' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'United States' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Japan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'South Korea' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'United Kingdom' })).toBeInTheDocument();
+    expect(screen.getByTestId('search-border-beam')).toBeInTheDocument();
     expect(screen.queryByText(/Putar langsung tangga lagu YouTube/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Global Airplay/i)).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getAllByText(CURATED_GLOBAL_TRACKS[0].title).length).toBeGreaterThanOrEqual(1);
     });
 
-    // Home page omits the Categories filter section (Categories lives on its dedicated /categories route)
+    // Containerless View All button & Top Artist cards in Following Feed
+    const viewAllBtn = screen.getByTestId('view-all-tracks-button');
+    expect(viewAllBtn.className).not.toContain('border-[var(--arc-border-subtle)]');
+    expect(screen.getByTestId('following-top-artists-grid')).toBeInTheDocument();
+
+    // Removed 4 subtitle/hint texts & Categories section
     expect(screen.queryByRole('heading', { name: 'Categories' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Focus & Chill' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Countdown pages/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Personalized mixes shaped by your listening taste/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Fresh editorial releases curated every Friday/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Follow artists from Artists or Now Playing/i)).not.toBeInTheDocument();
 
-    // Home shelves and Recently Played omit decorative subtitle descriptions
+    // Home shelves omit legacy hardcoded subtitle descriptions
     expect(
       screen.queryByText(/High-energy electronic tracks to keep you moving/i),
     ).not.toBeInTheDocument();

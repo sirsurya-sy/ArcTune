@@ -18,6 +18,8 @@ interface DiscoverResponse {
   ok: true;
   data: {
     region: RegionCode;
+    marketLabel?: string;
+    updatedDate?: string;
     tracks: Track[];
     shelves: CuratedShelf[];
     apiKeyConfigured: boolean;
@@ -27,6 +29,8 @@ interface DiscoverResponse {
 interface CatalogContextValue {
   region: RegionCode;
   setRegion: (region: RegionCode) => void;
+  marketLabel: string;
+  updatedDate: string | null;
   tracks: Track[];
   shelves: CuratedShelf[];
   allPoolTracks: Track[];
@@ -42,8 +46,11 @@ const CatalogContext = createContext<CatalogContextValue | null>(null);
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [region, setRegion] = useState<RegionCode>('US');
   const [loadedRegion, setLoadedRegion] = useState<RegionCode | null>(null);
+  const [marketLabel, setMarketLabel] = useState<string>('United States');
+  const [updatedDate, setUpdatedDate] = useState<string | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [shelves, setShelves] = useState<CuratedShelf[]>([]);
+  const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -69,6 +76,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setTracks(json.data.tracks);
         setShelves(json.data.shelves);
+        setMarketLabel(json.data.marketLabel || region);
+        setUpdatedDate(json.data.updatedDate ?? null);
+        setApiKeyConfigured(Boolean(json.data.apiKeyConfigured));
         setError(null);
         setLoadedRegion(region);
       } catch (err) {
@@ -97,13 +107,14 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   const allPoolTracks = useMemo(() => {
     const byId = new Map<string, Track>();
-    for (const item of [...tracks, ...shelves.flatMap((s) => s.tracks), ...RELATED_MOOD_POOL]) {
+    const sourceTracks = apiKeyConfigured && tracks.length > 0 ? tracks : [...tracks, ...shelves.flatMap((s) => s.tracks), ...RELATED_MOOD_POOL];
+    for (const item of sourceTracks) {
       if (!byId.has(item.id)) {
         byId.set(item.id, item);
       }
     }
     return Array.from(byId.values());
-  }, [tracks, shelves]);
+  }, [apiKeyConfigured, tracks, shelves]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -122,6 +133,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     () => ({
       region,
       setRegion: handleSetRegion,
+      marketLabel,
+      updatedDate,
       tracks,
       shelves,
       allPoolTracks,
@@ -130,7 +143,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       error,
       retry,
     }),
-    [region, handleSetRegion, tracks, shelves, allPoolTracks, categories, loading, error, retry],
+    [region, handleSetRegion, marketLabel, updatedDate, tracks, shelves, allPoolTracks, categories, loading, error, retry],
   );
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
@@ -139,6 +152,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 const FALLBACK_CATALOG: CatalogContextValue = {
   region: 'US',
   setRegion: () => {},
+  marketLabel: 'United States',
+  updatedDate: null,
   tracks: [...CURATED_GLOBAL_TRACKS],
   shelves: [],
   allPoolTracks: [...RELATED_MOOD_POOL],
@@ -160,8 +175,8 @@ export interface ArtistSummary {
   coverUrl: string;
 }
 
-/** Group tracks cleanly into deduplicated artist collections using channel owner first. */
-export function groupTracksByArtist(tracks: readonly Track[]): ArtistSummary[] {
+/** Collect verified YouTube music channels in their authentic track list order (without fake score ranking). */
+export function groupChannelsInOrder(tracks: readonly Track[]): ArtistSummary[] {
   const groups = new Map<string, ArtistSummary>();
   for (const track of tracks) {
     const cleanChannel = track.channelTitle.replace(/\s*-\s*Topic$/i, '').replace(/vevo$/i, '').trim();
@@ -182,5 +197,10 @@ export function groupTracksByArtist(tracks: readonly Track[]): ArtistSummary[] {
       });
     }
   }
-  return Array.from(groups.values()).sort((a, b) => b.tracks.length - a.tracks.length || a.name.localeCompare(b.name));
+  return Array.from(groups.values());
+}
+
+/** Group tracks cleanly into deduplicated artist collections using channel owner first. */
+export function groupTracksByArtist(tracks: readonly Track[]): ArtistSummary[] {
+  return groupChannelsInOrder(tracks).sort((a, b) => b.tracks.length - a.tracks.length || a.name.localeCompare(b.name));
 }

@@ -1,4 +1,5 @@
 import type { ApiSource, RegionCode, Track } from '@/types/music';
+import { MARKET_BY_CODE, YOUTUBE_SUPPORTED_MARKETS } from '@/lib/youtube/markets';
 import {
   buildYouTubeThumbnailUrl,
   extractYouTubePlaylistId,
@@ -18,33 +19,21 @@ import {
 } from '@/lib/music/recommendations';
 
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
-const DISCOVER_CACHE_TTL_MS = 4 * 60 * 60 * 1000;
+const DISCOVER_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_YOUTUBE_RETENTION_MS = 29 * 24 * 60 * 60 * 1000; // Enforce < 30 days non-authorized YouTube API data retention.
 const REC_CACHE_TTL_MS = 4 * 60 * 60 * 1000;
 const SEARCH_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const RESOLVE_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_SEARCHES = 25;
 
-// Official YouTube Music Global Charts playlists updated daily/weekly by YouTube view & listener activity.
-const DAILY_CHART_PLAYLISTS: Record<RegionCode, readonly string[]> = {
-  US: [
-    'PL4fGSI1pDJn6t3TXLGiiJdD-sZbrG3tG0', // Daily Top Music Videos - Global
-    'PL4fGSI1pDJn6O1LS0XSdF3RyO0Rq_LDeI', // Top 100 Songs United States
-    'PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i', // Top 100 Songs Global
-  ],
-  ID: [
-    'PL4fGSI1pDJn4lW6MJA2q37CfnraqAizqE', // Daily Top Music Videos - Indonesia
-    'PL4fGSI1pDJn5ObxTlEPlkkornHXUiKX1z', // Top 100 Songs Indonesia
-  ],
-};
-
 const LEGACY_SEED_IDS: readonly string[] = Array.from(
   new Set([...CURATED_GLOBAL_TRACKS, ...RELATED_MOOD_POOL].map((item) => item.id)),
 );
 
-function getDailyDateKey(): string {
-  // Align daily refresh with UTC+7 calendar day so homepage charts & recs roll over cleanly every day.
-  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+/** Compute the active daily sync key anchored cleanly to 12:00 WIB (UTC+7 -> +07:00 - 12h = -05:00 UTC). */
+export function getDailyWibSyncKey(nowMs = Date.now()): string {
+  return new Date(nowMs - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 interface CacheEntry<T> {
@@ -53,12 +42,14 @@ interface CacheEntry<T> {
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
+const lastValidDiscoverMap = new Map<RegionCode, { value: DiscoverPayload; fetchedAt: number }>();
 const ipRateBuckets = new Map<string, number[]>();
 export const artistCache = new Map<string, string>();
 
 /** Clear in-memory server caches, artist channel cache, and rate-limit buckets (used in tests). */
 export function clearYouTubeServerCache(): void {
   memoryCache.clear();
+  lastValidDiscoverMap.clear();
   artistCache.clear();
   ipRateBuckets.clear();
 }
@@ -227,8 +218,22 @@ function mapRawVideoToTrack(item: RawYouTubeVideoItem): Track | null {
   };
 }
 
-async function fetchJsonSafe<T>(url: string): Promise<{ status: number; data: T | null }> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
+async function fetchJsonSafe<T>(
+  url: string,
+  nextOptions?: { revalidate?: number; tags?: string[] },
+): Promise<{ status: number; data: T | null }> {
+  const init: RequestInit & { next?: { revalidate?: number; tags?: string[] } } = {
+    signal: AbortSignal.timeout(8000),
+  };
+  if (nextOptions && !process.env.VITEST) {
+    init.next = nextOptions;
+  }
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch {
+    return { status: 0, data: null };
+  }
   if (!response.ok) {
     return { status: response.status, data: null };
   }
@@ -293,32 +298,60 @@ function isQualityMusicChartTrack(track: Track): boolean {
   return true;
 }
 
-function scoreDailyChartTrack(
-  track: Track,
-  rankSignals: { dailyPos?: number; topPos?: number; trendingPos?: number },
-): number {
-  let score = 0;
-  if (rankSignals.dailyPos !== undefined) {
-    score += Math.max(8, 65 - rankSignals.dailyPos * 1.4);
-  }
-  if (rankSignals.topPos !== undefined) {
-    score += Math.max(6, 54 - rankSignals.topPos * 1.1);
-  }
-  if (rankSignals.trendingPos !== undefined) {
-    score += Math.max(4, 34 - rankSignals.trendingPos * 0.7);
-  }
+interface RawYouTubeCategoryItem {
+  id?: string;
+  snippet?: {
+    title?: string;
+    assignable?: boolean;
+  };
+}
 
-  // Reward high real YouTube view counts & recent streaming momentum.
-  if (typeof track.viewCount === 'number' && track.viewCount > 0) {
-    score += Math.min(34, Math.log10(Math.max(1000, track.viewCount)) * 4.2);
-  }
-  if (track.publishedAt) {
-    const ageDays = Math.max(1, (Date.now() - Date.parse(track.publishedAt)) / (24 * 60 * 60 * 1000));
-    if (Number.isFinite(ageDays) && ageDays <= 90) {
-      score += Math.max(2, 14 - ageDays * 0.13);
+/** Resolve the official YouTube "Music" video category ID via videoCategories.list per region (cached daily). */
+export async function resolveMusicCategoryId(
+  region: RegionCode,
+  apiKey: string,
+  forceRefresh = false,
+): Promise<{ categoryId: string; status: number }> {
+  const syncKey = getDailyWibSyncKey();
+  const cacheKey = `category:${region}:${syncKey}`;
+  if (!forceRefresh) {
+    const cached = getCachedValue<string>(cacheKey);
+    if (cached) {
+      return { categoryId: cached, status: 200 };
     }
   }
-  return score;
+
+  const params = new URLSearchParams({
+    part: 'snippet',
+    regionCode: region,
+    key: apiKey,
+  });
+  const res = await fetchJsonSafe<{ items?: RawYouTubeCategoryItem[] }>(
+    `${YOUTUBE_API_BASE}/videoCategories?${params.toString()}`,
+    { revalidate: 86400, tags: ['youtube-trends', `youtube-category-${region}`] },
+  );
+
+  const items = res.data?.items ?? [];
+  const exactMusic = items.find(
+    (item) =>
+      item.id &&
+      item.snippet?.assignable !== false &&
+      item.snippet?.title?.trim().toLowerCase() === 'music',
+  );
+  const partialMusic =
+    exactMusic ??
+    items.find(
+      (item) =>
+        item.id &&
+        item.snippet?.assignable !== false &&
+        Boolean(item.snippet?.title && /\bmusic\b/i.test(item.snippet.title)),
+    );
+
+  const categoryId = partialMusic?.id?.trim() || '10';
+  if (items.length > 0) {
+    setCachedValue(cacheKey, categoryId, DISCOVER_CACHE_TTL_MS);
+  }
+  return { categoryId, status: res.status };
 }
 
 async function resolveVideoViaOEmbed(videoId: string): Promise<Track | null> {
@@ -343,169 +376,191 @@ async function resolveVideoViaOEmbed(videoId: string): Promise<Track | null> {
 
 export interface DiscoverPayload {
   region: RegionCode;
+  marketLabel: string;
+  musicCategoryId?: string;
   tracks: Track[];
   shelves: readonly CuratedShelf[];
   apiKeyConfigured: boolean;
   quotaLimited?: boolean;
   updatedDate?: string;
+  syncedAt?: string;
 }
 
 /**
- * Load daily-updated YouTube music tracks for Global (US) or ID region combining official
- * Daily Top Music Videos, Top 100 Songs, and trending mostPopular charts ranked by views & rank.
+ * Load authentic YouTube Data API v3 `mostPopular` music trends for a single market (`ID`, `US`, `JP`, `KR`, `GB`).
+ * Preserves YouTube's official `mostPopular` order directly without cross-region mixing or synthetic scores.
  */
-export async function getDiscoverTracks(region: RegionCode = 'US'): Promise<{
+export async function getDiscoverTracks(
+  region: RegionCode = 'US',
+  options: { forceRefresh?: boolean } = {},
+): Promise<{
   data: DiscoverPayload;
   cached: boolean;
   source: ApiSource;
 }> {
   const apiKey = getServerApiKey();
-  const dateKey = getDailyDateKey();
-  const cacheKey = `discover:${region}:${dateKey}`;
-  const cached = getCachedValue<DiscoverPayload>(cacheKey);
-  if (cached) {
-    return { data: cached, cached: true, source: 'cache' };
+  const syncKey = getDailyWibSyncKey();
+  const market = MARKET_BY_CODE[region] ?? MARKET_BY_CODE.US;
+  const cacheKey = `discover:${region}:${syncKey}`;
+
+  if (!options.forceRefresh) {
+    const cached = getCachedValue<DiscoverPayload>(cacheKey);
+    if (cached) {
+      return { data: cached, cached: true, source: 'cache' };
+    }
   }
 
+  const getValidStaleFallback = (): DiscoverPayload | null => {
+    const entry = lastValidDiscoverMap.get(region);
+    if (!entry) return null;
+    if (Date.now() - entry.fetchedAt >= MAX_YOUTUBE_RETENTION_MS) {
+      lastValidDiscoverMap.delete(region);
+      return null;
+    }
+    return entry.value;
+  };
+
   if (!apiKey) {
+    const lastValid = getValidStaleFallback();
+    if (lastValid) {
+      return {
+        data: lastValid,
+        cached: true,
+        source: 'cache',
+      };
+    }
     return {
       data: {
         region,
+        marketLabel: market.countryName,
         tracks: [...CURATED_GLOBAL_TRACKS],
         shelves: CURATED_SHELVES,
         apiKeyConfigured: false,
-        updatedDate: dateKey,
+        updatedDate: syncKey,
       },
       cached: false,
       source: 'curated-fallback',
     };
   }
 
+  const catResult = await resolveMusicCategoryId(region, apiKey, Boolean(options.forceRefresh));
   const mostPopularParams = new URLSearchParams({
     part: 'snippet,contentDetails,status,statistics',
     chart: 'mostPopular',
-    videoCategoryId: '10',
+    videoCategoryId: catResult.categoryId,
     regionCode: region,
     maxResults: '50',
     key: apiKey,
   });
 
-  const chartPlaylists = DAILY_CHART_PLAYLISTS[region];
-  const [popularRes, ...playlistResults] = await Promise.all([
-    fetchJsonSafe<{ items?: RawYouTubeVideoItem[] }>(
-      `${YOUTUBE_API_BASE}/videos?${mostPopularParams.toString()}`,
-    ),
-    ...chartPlaylists.map((plId) => fetchPlaylistVideoIds(plId, apiKey, 35)),
-  ]);
+  const popularRes = await fetchJsonSafe<{ items?: RawYouTubeVideoItem[] }>(
+    `${YOUTUBE_API_BASE}/videos?${mostPopularParams.toString()}`,
+    {
+      revalidate: 86400,
+      tags: ['youtube-trends', `youtube-trends-${region}`],
+    },
+  );
 
   const hitQuotaLimit =
+    catResult.status === 403 ||
+    catResult.status === 429 ||
     popularRes.status === 403 ||
-    popularRes.status === 429 ||
-    playlistResults.some((pl) => pl.status === 403 || pl.status === 429);
+    popularRes.status === 429;
 
-  const popularTracks = (popularRes.data?.items ?? [])
+  const authenticTracks = (popularRes.data?.items ?? [])
     .filter(isPlayableEmbeddableItem)
     .map(mapRawVideoToTrack)
-    .filter((t): t is Track => t !== null);
-
-  const trackById = new Map<string, Track>();
-  for (const t of popularTracks) {
-    trackById.set(t.id, t);
-  }
-
-  const chartIdsToEnrich: string[] = [];
-  for (const pl of playlistResults) {
-    for (const id of pl.ids) {
-      if (!trackById.has(id) && !chartIdsToEnrich.includes(id)) {
-        chartIdsToEnrich.push(id);
-      }
-    }
-  }
-
-  if (chartIdsToEnrich.length > 0) {
-    const batches: string[][] = [];
-    for (let i = 0; i < chartIdsToEnrich.length && i < 100; i += 50) {
-      batches.push(chartIdsToEnrich.slice(i, i + 50));
-    }
-    const enrichedBatches = await Promise.all(
-      batches.map((ids) => enrichVideoDurations(ids, apiKey)),
-    );
-    for (const batch of enrichedBatches) {
-      for (const t of batch.tracks) {
-        if (!trackById.has(t.id)) {
-          trackById.set(t.id, t);
-        }
-      }
-    }
-  }
-
-  if (trackById.size === 0) {
-    return {
-      data: {
-        region,
-        tracks: [...CURATED_GLOBAL_TRACKS],
-        shelves: CURATED_SHELVES,
-        apiKeyConfigured: true,
-        quotaLimited: hitQuotaLimit,
-        updatedDate: dateKey,
-      },
-      cached: false,
-      source: 'curated-fallback',
-    };
-  }
-
-  const rankMap = new Map<string, { dailyPos?: number; topPos?: number; trendingPos?: number }>();
-  const ensureRank = (id: string) => {
-    let entry = rankMap.get(id);
-    if (!entry) {
-      entry = {};
-      rankMap.set(id, entry);
-    }
-    return entry;
-  };
-
-  playlistResults[0]?.ids.forEach((id, idx) => {
-    const r = ensureRank(id);
-    if (r.dailyPos === undefined) r.dailyPos = idx;
-  });
-  for (const pl of playlistResults.slice(1)) {
-    pl.ids.forEach((id, idx) => {
-      const r = ensureRank(id);
-      if (r.topPos === undefined) r.topPos = idx;
-    });
-  }
-  popularTracks.forEach((t, idx) => {
-    const r = ensureRank(t.id);
-    if (r.trendingPos === undefined) r.trendingPos = idx;
-  });
-
-  const ranked = Array.from(trackById.values())
-    .filter(isQualityMusicChartTrack)
-    .map((track) => ({
-      track,
-      score: scoreDailyChartTrack(track, rankMap.get(track.id) ?? {}),
-    }))
-    .sort((a, b) => b.score - a.score)
-    .map((entry) => entry.track);
+    .filter((t): t is Track => t !== null)
+    .filter(isQualityMusicChartTrack);
 
   const deduped: Track[] = [];
-  for (const item of ranked) {
+  for (const item of authenticTracks) {
     if (!deduped.some((existing) => isSameUnderlyingSong(existing, item))) {
       deduped.push(item);
     }
     if (deduped.length >= 50) break;
   }
 
+  if (deduped.length === 0) {
+    const lastValid = getValidStaleFallback();
+    if (lastValid) {
+      return {
+        data: {
+          ...lastValid,
+          quotaLimited: hitQuotaLimit || lastValid.quotaLimited,
+        },
+        cached: true,
+        source: 'cache',
+      };
+    }
+    return {
+      data: {
+        region,
+        marketLabel: market.countryName,
+        musicCategoryId: catResult.categoryId,
+        tracks: [...CURATED_GLOBAL_TRACKS],
+        shelves: CURATED_SHELVES,
+        apiKeyConfigured: true,
+        quotaLimited: hitQuotaLimit,
+        updatedDate: syncKey,
+      },
+      cached: false,
+      source: 'curated-fallback',
+    };
+  }
+
   const payload: DiscoverPayload = {
     region,
-    tracks: deduped.length > 0 ? deduped : [...CURATED_GLOBAL_TRACKS],
+    marketLabel: market.countryName,
+    musicCategoryId: catResult.categoryId,
+    tracks: deduped,
     shelves: CURATED_SHELVES,
     apiKeyConfigured: true,
-    updatedDate: dateKey,
+    updatedDate: syncKey,
+    syncedAt: new Date().toISOString(),
   };
+
   setCachedValue(cacheKey, payload, DISCOVER_CACHE_TTL_MS);
+  lastValidDiscoverMap.set(region, { value: payload, fetchedAt: Date.now() });
 
   return { data: payload, cached: false, source: 'youtube-api' };
+}
+
+export interface MarketSyncSummary {
+  region: RegionCode;
+  marketLabel: string;
+  musicCategoryId?: string;
+  trackCount: number;
+  source: ApiSource;
+  quotaLimited?: boolean;
+}
+
+/** Pre-sync all separate YouTube regional markets (`ID`, `US`, `JP`, `KR`, `GB`) for the scheduled 12:00 WIB daily refresh. */
+export async function syncAllYouTubeMarketTrends(
+  options: { forceRefresh?: boolean } = { forceRefresh: true },
+): Promise<{ syncKey: string; syncedAt: string; markets: MarketSyncSummary[] }> {
+  const syncKey = getDailyWibSyncKey();
+  const markets: MarketSyncSummary[] = [];
+
+  for (const market of YOUTUBE_SUPPORTED_MARKETS) {
+    const res = await getDiscoverTracks(market.code, {
+      forceRefresh: options.forceRefresh ?? true,
+    });
+    markets.push({
+      region: market.code,
+      marketLabel: res.data.marketLabel,
+      musicCategoryId: res.data.musicCategoryId,
+      trackCount: res.data.tracks.length,
+      source: res.source,
+      quotaLimited: res.data.quotaLimited,
+    });
+  }
+
+  return {
+    syncKey,
+    syncedAt: new Date().toISOString(),
+    markets,
+  };
 }
 
 export interface SearchPayload {
@@ -625,7 +680,8 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
     }
 
     const oembedTrack = await resolveVideoViaOEmbed(videoId);
-    if (!oembedTrack) {
+    const knownFallback = oembedTrack ?? collectKnownLocalPool(true).find((t) => t.id === videoId) ?? null;
+    if (!knownFallback) {
       return {
         ok: false,
         status: 404,
@@ -636,12 +692,12 @@ export async function resolveYouTubeTarget(rawUrl: string): Promise<
 
     const payload: SearchPayload = {
       query: rawUrl,
-      tracks: [oembedTrack],
+      tracks: [knownFallback],
       apiKeyConfigured: Boolean(apiKey),
       mode: 'url-video',
     };
     setCachedValue(cacheKey, payload, RESOLVE_CACHE_TTL_MS);
-    return { ok: true, data: payload, cached: false, source: 'oembed' };
+    return { ok: true, data: payload, cached: false, source: oembedTrack ? 'oembed' : 'cache' };
   }
 
   return {
@@ -1092,7 +1148,7 @@ export async function getRecommendedTracksForTrack(
   const targetLang = inferTrackLanguage(anchorTrack);
   const targetProfile = inferTrackProfile(anchorTrack);
   const targetIdentity = extractSongIdentity(anchorTrack.title, anchorTrack.channelTitle);
-  const dateKey = getDailyDateKey();
+  const dateKey = getDailyWibSyncKey();
   const cacheKey = `rec:${anchorTrack.id}:${dateKey}`;
 
   const cached = getCachedValue<Track[]>(cacheKey);
@@ -1110,7 +1166,14 @@ export async function getRecommendedTracksForTrack(
     });
   }
 
-  const regionForAnchor: RegionCode = targetLang === 'id' ? 'ID' : 'US';
+  const regionForAnchor: RegionCode =
+    targetLang === 'id'
+      ? 'ID'
+      : targetLang === 'ja'
+        ? 'JP'
+        : targetLang === 'ko'
+          ? 'KR'
+          : 'US';
   const [rdRes, discoverRes] = await Promise.all([
     fetchPlaylistVideoIds(`RD${anchorTrack.id}`, apiKey, 25),
     getDiscoverTracks(regionForAnchor),

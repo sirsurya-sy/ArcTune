@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "daily-youtube-trends": {
+      "schedule": "0 12 * * *",
+      "timezone": "Asia/Jakarta",
+      "path": "/api/cron/youtube-trends",
+      "requestMethod": "GET"
+    }
+  }
+}

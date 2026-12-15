@@ -25,7 +25,7 @@ test.describe('ArcTune real-browser verification', () => {
     await page.goto('/');
 
     // Default English language, Light Mode, black ARC Tune SVG logo, and removed subtitle
-    await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Worldwave/i })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light');
     await expect(
       page.getByLabel('Main navigation').locator('img[alt="ARC Tune"][src*="arctune-logo-light.svg"]').first(),
@@ -201,7 +201,8 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(langGroup.getByRole('button', { name: 'ID' })).toHaveAttribute('data-glisse-over', 'true');
     await page.mouse.up();
 
-    await expect(page.getByRole('heading', { name: /Musik Populer Dunia/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Worldwave/i })).toBeVisible();
+    await expect(page.getByTestId('active-market-origin')).toContainText(/Tren YouTube/i);
     await expect(async () => {
       const pillAfter = await page
         .getByRole('group', { name: /Bahasa tampilan/i })
@@ -212,7 +213,7 @@ test.describe('ArcTune real-browser verification', () => {
     }).toPass({ timeout: 2000 });
     await page.getByRole('group', { name: /Bahasa tampilan/i }).getByRole('button', { name: 'EN' }).click();
     await expect(langGroup).toHaveAttribute('data-lifted', 'true');
-    await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Worldwave/i })).toBeVisible();
 
     // Open Settings page: open switch list without card boxes, right-aligned switches, custom pipette color, and Dark Mode drag
     const sidebarAside = page.locator('aside[aria-label="Main navigation"]');
@@ -559,7 +560,8 @@ test.describe('ArcTune real-browser verification', () => {
     await expect(searchBox).toHaveAttribute('placeholder', 'Search song..');
     await expect(page.getByRole('button', { name: 'Search songs' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Search$/i })).toHaveCount(0);
-    await expect(page.locator('body')).not.toContainText(/youtube/i);
+    await expect(page.locator('form[role="search"]')).not.toContainText(/youtube/i);
+    await expect(page.getByTestId('active-market-origin')).toBeVisible();
 
     await searchBox.click();
     await searchBox.fill('chill');
@@ -618,7 +620,7 @@ test.describe('ArcTune real-browser verification', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: /Global Popular Music/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Worldwave/i })).toBeVisible();
     const mobileOverflowBefore = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
@@ -1510,7 +1512,7 @@ test.describe('ArcTune real-browser verification', () => {
     await page.goto('/');
 
     // All 6 discovery sections visible on Home
-    await expect(page.getByRole('heading', { name: /Global Charts/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /My Wave/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'New Music Friday' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Made for You' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Following Feed' })).toBeVisible();

@@ -104,12 +104,16 @@ function dedupePool(tracks: readonly Track[]): Track[] {
   return out;
 }
 
-/** Build Trending / Top Charts up to 50 tracks prioritizing live daily chart tracks and matching regional pool entries. */
+/** Build authentic market trending tracks preserving YouTube Data API order when available (no cross-market mixing). */
 export function buildTopChartsList(
   chartTracks: readonly Track[],
   poolTracks: readonly Track[],
   region: RegionCode,
 ): Track[] {
+  if (chartTracks.length > 0) {
+    return dedupePool(chartTracks).slice(0, 50);
+  }
+
   const regionFilteredPool = poolTracks.filter((track) => {
     const profile = inferTrackProfile(track);
     if (region === 'ID') {
@@ -124,8 +128,7 @@ export function buildTopChartsList(
     return region === 'ID' ? aIndo - bIndo : bIndo - aIndo;
   });
 
-  const combined = dedupePool([...chartTracks, ...prioritizedPool]);
-  return combined.slice(0, 50);
+  return dedupePool(prioritizedPool).slice(0, 50);
 }
 
 /** Select editorial Friday releases slice matching New Music Friday freshness. */

@@ -1,3 +1,5 @@
+import type { RegionCode } from '@/types/music';
+
 export type LanguageCode = 'en' | 'id';
 
 export interface Messages {
@@ -62,6 +64,8 @@ export interface Messages {
     regionGroupLabel: string;
     regionGlobal: string;
     regionIndonesia: string;
+    markets: Record<RegionCode, string>;
+    marketOriginLabel: (market: string, code: string) => string;
     headingGlobal: string;
     headingIndonesia: string;
     categoriesHeading: string;
@@ -433,16 +437,24 @@ const EN_MESSAGES: Messages = {
     previewLabel: 'Instant search results',
   },
   home: {
-    regionGroupLabel: 'Select chart region',
-    regionGlobal: 'Global',
+    regionGroupLabel: 'Select music market',
+    regionGlobal: 'United States',
     regionIndonesia: 'Indonesia',
-    headingGlobal: 'Global Popular Music',
-    headingIndonesia: 'Indonesia Popular Music',
+    markets: {
+      ID: 'Indonesia',
+      US: 'United States',
+      JP: 'Japan',
+      KR: 'South Korea',
+      GB: 'United Kingdom',
+    },
+    marketOriginLabel: (market, code) => `YouTube Trends · ${market} (${code})`,
+    headingGlobal: 'Worldwave',
+    headingIndonesia: 'Worldwave',
     categoriesHeading: 'Categories',
     categoryAll: 'All',
     filterGroupLabel: 'Filter music by category',
-    chartHeadingGlobal: 'Global Charts',
-    chartHeadingIndonesia: 'Indonesia Charts',
+    chartHeadingGlobal: 'My Wave',
+    chartHeadingIndonesia: 'My Wave',
     loadingTracks: 'Loading tracks',
     loadErrorTitle: 'Could not load music',
     reloadButton: 'Reload',
@@ -582,7 +594,7 @@ const EN_MESSAGES: Messages = {
     lyricsWordSynced: 'Word-level synced lyrics',
     lyricsLineSynced: 'Synced lyrics',
     lyricsPlainLabel: 'Unsynced lyrics',
-    lyricsSyncToCurrent: 'Sync to current line',
+    lyricsSyncToCurrent: 'Sync',
     lyricsFullscreenAria: 'Fullscreen lyrics player',
     creditsTitle: 'Credits',
     showAll: 'Show all',
@@ -829,16 +841,24 @@ const ID_MESSAGES: Messages = {
     previewLabel: 'Pratinjau hasil pencarian langsung',
   },
   home: {
-    regionGroupLabel: 'Pilih wilayah chart',
-    regionGlobal: 'Global',
+    regionGroupLabel: 'Pilih wilayah musik',
+    regionGlobal: 'United States',
     regionIndonesia: 'Indonesia',
-    headingGlobal: 'Musik Populer Dunia',
-    headingIndonesia: 'Musik Populer Indonesia',
+    markets: {
+      ID: 'Indonesia',
+      US: 'United States',
+      JP: 'Japan',
+      KR: 'South Korea',
+      GB: 'United Kingdom',
+    },
+    marketOriginLabel: (market, code) => `Tren YouTube · ${market} (${code})`,
+    headingGlobal: 'Worldwave',
+    headingIndonesia: 'Worldwave',
     categoriesHeading: 'Kategori',
     categoryAll: 'Semua',
     filterGroupLabel: 'Filter kategori musik',
-    chartHeadingGlobal: 'Tangga Lagu Dunia',
-    chartHeadingIndonesia: 'Tangga Lagu Indonesia',
+    chartHeadingGlobal: 'My Wave',
+    chartHeadingIndonesia: 'My Wave',
     loadingTracks: 'Memuat daftar lagu',
     loadErrorTitle: 'Gagal memuat musik',
     reloadButton: 'Muat Ulang',
@@ -978,7 +998,7 @@ const ID_MESSAGES: Messages = {
     lyricsWordSynced: 'Lirik sinkronisasi per kata',
     lyricsLineSynced: 'Lirik tersinkronisasi',
     lyricsPlainLabel: 'Lirik teks biasa (tanpa timestamp)',
-    lyricsSyncToCurrent: 'Kembali ke baris aktif',
+    lyricsSyncToCurrent: 'Sync',
     lyricsFullscreenAria: 'Pemutar lirik layar penuh',
     creditsTitle: 'Kredit',
     showAll: 'Lihat semua',

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bell, BellRing, Clock, Play, Sparkles, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '@/types/music';
+import { type ArtistSummary } from '@/context/CatalogContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackCard } from '@/components/music/TrackCard';
@@ -24,20 +25,12 @@ interface HomeDiscoveryProps {
   newMusicFriday: readonly Track[];
   madeForYou: readonly MadeForYouMix[];
   followingFeedTracks: readonly Track[];
+  topMarketArtists?: readonly ArtistSummary[];
   personalRecs: readonly PersonalRecommendationShelf[];
   activeTrackId?: string;
   isPlaying: boolean;
   onPlayTrack?: (track: Track, contextList?: readonly Track[]) => void;
 }
-
-const SUGGESTED_FOLLOW_ARTISTS = [
-  'The Weeknd',
-  'NoCopyrightSounds',
-  'Ed Sheeran',
-  'Coldplay',
-  'Tulus',
-  'Lofi Girl',
-];
 
 function UpcomingReleaseCard({
   release,
@@ -141,6 +134,7 @@ export function HomeDiscoverySections({
   newMusicFriday,
   madeForYou,
   followingFeedTracks,
+  topMarketArtists = [],
   personalRecs,
   activeTrackId,
   isPlaying,
@@ -169,22 +163,15 @@ export function HomeDiscoverySections({
     [mountBaseMs],
   );
 
-  const followedArtists = library?.followedArtists ?? [];
-
   return (
     <div className="space-y-9">
       {/* 2. New Music Friday */}
       {newMusicFriday.length > 0 && (
         <ScrollReveal>
           <section aria-label={t.home.newMusicFridayTitle} className="space-y-3.5">
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-                {t.home.newMusicFridayTitle}
-              </h2>
-              <p className="text-xs text-[var(--arc-text-secondary)]">
-                {t.home.newMusicFridaySubtitle}
-              </p>
-            </div>
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight">
+              {t.home.newMusicFridayTitle}
+            </h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
               {newMusicFriday.slice(0, 6).map((track) => (
                 <TrackCard
@@ -204,14 +191,9 @@ export function HomeDiscoverySections({
       {madeForYou.length > 0 && (
         <ScrollReveal>
           <section aria-label={t.home.madeForYouTitle} className="space-y-3.5">
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-                {t.home.madeForYouTitle}
-              </h2>
-              <p className="text-xs text-[var(--arc-text-secondary)]">
-                {t.home.madeForYouSubtitle}
-              </p>
-            </div>
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight">
+              {t.home.madeForYouTitle}
+            </h2>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
               {madeForYou.map((mix) => (
                 <CoverMediaCard
@@ -230,73 +212,87 @@ export function HomeDiscoverySections({
         </ScrollReveal>
       )}
 
-      {/* 4. Following Feed */}
-      <ScrollReveal>
-        <section aria-label={t.home.followingFeedTitle} className="space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 4. Following Feed — Top verified YouTube channels / artist cards */}
+      {(topMarketArtists.length > 0 || followingFeedTracks.length > 0) && (
+        <ScrollReveal>
+          <section aria-label={t.home.followingFeedTitle} className="space-y-3.5">
             <h2 className="text-lg sm:text-xl font-bold tracking-tight">
               {t.home.followingFeedTitle}
             </h2>
-            {library && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {SUGGESTED_FOLLOW_ARTISTS.map((artistName) => {
-                  const active = library.isFollowingArtist(artistName);
+
+            {topMarketArtists.length > 0 && (
+              <div
+                data-testid="following-top-artists-grid"
+                className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4"
+              >
+                {topMarketArtists.slice(0, 6).map((artist) => {
+                  const leadTrack = artist.tracks[0];
+                  const isFollowing = library?.isFollowingArtist(artist.name) ?? false;
                   return (
-                    <button
-                      key={artistName}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => library.toggleFollowArtist(artistName)}
-                      className={`m3-spring inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                        active
-                          ? 'border-[var(--arc-accent-border)] bg-[var(--md-sys-color-primary-container)] text-[var(--arc-accent-text)]'
-                          : 'border-[var(--arc-border-subtle)] bg-[var(--arc-surface-secondary)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
-                      }`}
-                    >
-                      {active ? (
-                        <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <UserPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>{artistName}</span>
-                    </button>
+                    <div key={`top-artist-${artist.key}`} className="relative">
+                      <CoverMediaCard
+                        title={artist.name}
+                        subtitle={t.artists.songCount(artist.tracks.length)}
+                        imageUrl={artist.coverUrl}
+                        imageAlt={artist.name}
+                        seedTrackId={leadTrack?.id}
+                        ariaLabel={artist.name}
+                        onClick={() => {
+                          if (onPlayTrack && leadTrack) {
+                            onPlayTrack(leadTrack, artist.tracks);
+                          }
+                        }}
+                        footer={
+                          library ? (
+                            <button
+                              type="button"
+                              aria-pressed={isFollowing}
+                              onClick={() => library.toggleFollowArtist(artist.name)}
+                              className={`m3-spring inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
+                                isFollowing
+                                  ? 'bg-white text-slate-900'
+                                  : 'bg-black/30 text-white hover:bg-black/45 border border-white/25'
+                              }`}
+                            >
+                              {isFollowing ? (
+                                <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              ) : (
+                                <UserPlus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              )}
+                              <span>{isFollowing ? t.artists.following : t.artists.follow}</span>
+                            </button>
+                          ) : undefined
+                        }
+                      />
+                    </div>
                   );
                 })}
               </div>
             )}
-          </div>
 
-          {followingFeedTracks.length > 0 ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
-              {followingFeedTracks.slice(0, 6).map((track) => (
-                <TrackCard
-                  key={`follow-${track.id}`}
-                  track={track}
-                  isActive={activeTrackId === track.id}
-                  isPlaying={Boolean(isPlaying && activeTrackId === track.id)}
-                  onPlay={onPlayTrack ? (item) => onPlayTrack(item, followingFeedTracks) : undefined}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="py-2 text-xs text-[var(--arc-text-secondary)]">
-              {followedArtists.length > 0 ? t.home.emptyCategory : t.home.followingFeedEmpty}
-            </p>
-          )}
-        </section>
-      </ScrollReveal>
+            {followingFeedTracks.length > 0 && (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
+                {followingFeedTracks.slice(0, 6).map((track) => (
+                  <TrackCard
+                    key={`follow-${track.id}`}
+                    track={track}
+                    isActive={activeTrackId === track.id}
+                    isPlaying={Boolean(isPlaying && activeTrackId === track.id)}
+                    onPlay={onPlayTrack ? (item) => onPlayTrack(item, followingFeedTracks) : undefined}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </ScrollReveal>
+      )}
 
       {/* 5. Upcoming Releases / Countdown Pages */}
       <ScrollReveal>
         <section aria-label={t.home.upcomingReleasesTitle} className="space-y-3.5">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-              {t.home.upcomingReleasesTitle}
-            </h2>
-            <p className="text-xs text-[var(--arc-text-secondary)]">
-              {t.home.upcomingReleasesSubtitle}
-            </p>
-          </div>
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight">
+            {t.home.upcomingReleasesTitle}
+          </h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,185px),1fr))] gap-3.5 sm:gap-4">
             {UPCOMING_RELEASES.map((release) => (
               <UpcomingReleaseCard

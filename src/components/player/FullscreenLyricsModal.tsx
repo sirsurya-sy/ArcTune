@@ -242,21 +242,22 @@ export function FullscreenLyricsModal({
         <div className="arc-ambient-scrim absolute inset-0" />
       </div>
 
-      {/* Main Split Stage (headerless layout with floating top-right collapse button) */}
-      <div className="relative z-10 min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-4 lg:gap-10 max-w-6xl w-full mx-auto px-4 sm:px-8 pt-7 pb-4 sm:pt-9 sm:pb-6 lg:py-8 overflow-hidden">
-        <button
-          type="button"
-          data-testid="fullscreen-lyrics-close"
-          onClick={onClose}
-          aria-label={t.queue.lyricsCollapse}
-          title={t.queue.lyricsCollapse}
-          className="m3-spring absolute top-7 right-4 sm:top-9 sm:right-8 lg:top-8 lg:right-8 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--arc-lyrics-border)]/70 bg-[var(--arc-card)]/65 backdrop-blur-md text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]/85"
-        >
-          <Minimize2 className="h-4 w-4" aria-hidden="true" />
-        </button>
+      {/* Main Split Stage (headerless layout with collapse button aligned to cover top) */}
+      <div className="relative z-10 min-h-0 flex-1 flex items-center justify-center w-full px-4 sm:px-8 py-6 sm:py-8 overflow-hidden">
+        <div className="relative w-full max-w-6xl h-full lg:h-auto max-h-full grid grid-cols-1 grid-rows-[auto_1fr] lg:grid-rows-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-4 lg:gap-10 items-start">
+          <button
+            type="button"
+            data-testid="fullscreen-lyrics-close"
+            onClick={onClose}
+            aria-label={t.queue.lyricsCollapse}
+            title={t.queue.lyricsCollapse}
+            className="m3-spring absolute top-0 right-0 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--arc-lyrics-border)]/70 bg-[var(--arc-card)]/65 backdrop-blur-md text-[var(--md-sys-color-on-surface)] hover:bg-[var(--arc-surface-secondary)]/85"
+          >
+            <Minimize2 className="h-4 w-4" aria-hidden="true" />
+          </button>
 
-        {/* Left Player Console */}
-        <section className="flex flex-col items-center lg:items-stretch justify-center gap-4 lg:gap-5 shrink-0">
+          {/* Left Player Console */}
+          <section className="flex flex-col items-center lg:items-stretch justify-start gap-4 lg:gap-5 shrink-0">
           <div className="flex flex-row lg:flex-col items-center lg:items-stretch gap-4 w-full max-w-md lg:max-w-none pr-12 lg:pr-0">
             <div className="relative h-24 w-24 sm:h-32 sm:w-32 lg:h-auto lg:w-full lg:aspect-square shrink-0 overflow-hidden rounded-[22px] lg:rounded-[26px] border border-[var(--arc-lyrics-border)]/35 shadow-none bg-[var(--arc-card)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -333,7 +334,10 @@ export function FullscreenLyricsModal({
           </div>
 
           {/* Transport Controls */}
-          <div className="flex items-center justify-center gap-3 sm:gap-4 w-full max-w-md lg:max-w-none">
+          <div
+            data-testid="fullscreen-transport-row"
+            className="mx-auto flex items-center justify-center gap-3 sm:gap-4 w-full max-w-[288px]"
+          >
             <button
               type="button"
               onClick={toggleShuffle}
@@ -404,7 +408,10 @@ export function FullscreenLyricsModal({
           </div>
 
           {/* Volume & Sleep Timer Row */}
-          <div className="flex items-center justify-center gap-3 w-full max-w-[290px] pt-1">
+          <div
+            data-testid="fullscreen-volume-timer-row"
+            className="mx-auto flex items-center justify-center gap-3 w-full max-w-[288px] pt-1"
+          >
             <div className="hidden sm:flex items-center gap-2.5 flex-1 min-w-0">
               <button
                 type="button"
@@ -445,13 +452,13 @@ export function FullscreenLyricsModal({
         </section>
 
         {/* Right Immersive Scrolling Lyrics Viewport */}
-        <section className="relative min-h-0 flex-1 flex flex-col overflow-hidden">
+        <section className="relative min-h-0 h-full lg:h-[min(calc(100dvh-4rem),660px)] flex flex-col overflow-hidden">
           <div
             ref={lyricsScrollRef}
             onWheel={markManualScroll}
             onTouchMove={markManualScroll}
             data-testid="fullscreen-lyrics-scroll"
-            className="relative min-h-0 flex-1 overflow-y-auto arc-scrollbar pl-2 pr-4 sm:pl-6 sm:pr-12 lg:pl-8 lg:pr-14 py-[22vh] space-y-4 sm:space-y-5"
+            className="relative min-h-0 flex-1 overflow-y-auto arc-scrollbar pl-2 pr-12 sm:pl-6 sm:pr-14 lg:pl-8 lg:pr-16 py-[22vh] space-y-4 sm:space-y-5"
           >
             {loading ? (
               <div className="flex h-full items-center justify-center">
@@ -578,6 +585,7 @@ export function FullscreenLyricsModal({
             </button>
           )}
         </section>
+        </div>
       </div>
     </div>
   );

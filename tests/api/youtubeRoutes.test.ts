@@ -1,11 +1,17 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getDiscover } from '@/app/api/youtube/discover/route';
+import { GET as getCronYoutubeTrends } from '@/app/api/cron/youtube-trends/route';
 import { GET as getRecommendations } from '@/app/api/youtube/recommendations/route';
 import { GET as getResolve } from '@/app/api/youtube/resolve/route';
 import { GET as getSearch } from '@/app/api/youtube/search/route';
 import { GET as getSuggest } from '@/app/api/music/suggest/route';
-import { artistCache, clearYouTubeServerCache, searchArtistTracks } from '@/lib/youtube/apiClient';
+import {
+  artistCache,
+  clearYouTubeServerCache,
+  getDiscoverTracks,
+  searchArtistTracks,
+} from '@/lib/youtube/apiClient';
 import { isOfficialMusic } from '@/lib/music/recommendations';
 import { clearItunesSuggestCache } from '@/lib/music/itunesSuggest';
 
@@ -44,10 +50,21 @@ describe('YouTube Gateway API Routes', () => {
     expect(body.data.tracks.length).toBeGreaterThan(0);
   });
 
-  it('fetches daily chart playlists + mostPopular videos and caches Global chart on /discover when key is configured', async () => {
+  it('fetches videoCategories + mostPopular videos and caches market data on /discover when key is configured', async () => {
     process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
+      if (url.includes('/videoCategories?')) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              { id: '1', snippet: { title: 'Film & Animation', assignable: true } },
+              { id: '10', snippet: { title: 'Music', assignable: true } },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
       if (url.includes('/videos?') && url.includes('chart=mostPopular')) {
         return new Response(
           JSON.stringify({
@@ -68,9 +85,6 @@ describe('YouTube Gateway API Routes', () => {
           { status: 200 },
         );
       }
-      if (url.includes('/playlistItems?')) {
-        return new Response(JSON.stringify({ items: [] }), { status: 200 });
-      }
       return new Response(JSON.stringify({ items: [] }), { status: 200 });
     });
 
@@ -80,17 +94,28 @@ describe('YouTube Gateway API Routes', () => {
       ok: boolean;
       cached: boolean;
       source: string;
-      data: { tracks: Array<{ durationSec: number; viewCount?: number }>; updatedDate?: string };
+      data: {
+        region: string;
+        marketLabel: string;
+        musicCategoryId?: string;
+        tracks: Array<{ durationSec: number; viewCount?: number }>;
+        updatedDate?: string;
+      };
     };
 
     expect(res1.status).toBe(200);
     expect(body1.ok).toBe(true);
     expect(body1.source).toBe('youtube-api');
+    expect(body1.data.region).toBe('US');
+    expect(body1.data.marketLabel).toBe('United States');
+    expect(body1.data.musicCategoryId).toBe('10');
     expect(body1.data.tracks[0].durationSec).toBe(208);
     expect(body1.data.tracks[0].viewCount).toBe(500000000);
     expect(body1.data.updatedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(fetchSpy.mock.calls.some((call) => String(call[0]).includes('/videoCategories?'))).toBe(true);
+    expect(fetchSpy.mock.calls.some((call) => String(call[0]).includes('videoCategoryId=10'))).toBe(true);
     const callsAfterColdFetch = fetchSpy.mock.calls.length;
-    expect(callsAfterColdFetch).toBeGreaterThanOrEqual(1);
+    expect(callsAfterColdFetch).toBe(2);
 
     const req2 = new NextRequest('http://localhost/api/youtube/discover?region=US');
     const res2 = await getDiscover(req2);
@@ -98,6 +123,70 @@ describe('YouTube Gateway API Routes', () => {
     expect(body2.cached).toBe(true);
     expect(body2.source).toBe('cache');
     expect(fetchSpy).toHaveBeenCalledTimes(callsAfterColdFetch);
+  });
+
+  it('requires CRON_SECRET on /api/cron/youtube-trends and syncs all 5 separate markets cleanly', async () => {
+    const prevCronSecret = process.env.CRON_SECRET;
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    process.env.CRON_SECRET = 'test-cron-secret-123456';
+
+    const unauthRes = await getCronYoutubeTrends(
+      new NextRequest('http://localhost/api/cron/youtube-trends'),
+    );
+    expect(unauthRes.status).toBe(401);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/videoCategories?')) {
+        return new Response(
+          JSON.stringify({ items: [{ id: '10', snippet: { title: 'Music', assignable: true } }] }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/videos?') && url.includes('chart=mostPopular')) {
+        const regionMatch = url.match(/regionCode=([A-Z]{2})/);
+        const rc = regionMatch?.[1] ?? 'ID';
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: `${rc}Track0001`,
+                snippet: {
+                  title: `${rc} Top Official Track`,
+                  channelTitle: `${rc} Channel`,
+                  publishedAt: '2026-12-10T00:00:00Z',
+                  thumbnails: { high: { url: `https://i.ytimg.com/vi/${rc}Track0001/hqdefault.jpg` } },
+                },
+                contentDetails: { duration: 'PT3M15S' },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    });
+
+    const authRes = await getCronYoutubeTrends(
+      new NextRequest('http://localhost/api/cron/youtube-trends', {
+        headers: { authorization: 'Bearer test-cron-secret-123456' },
+      }),
+    );
+    const cronBody = (await authRes.json()) as {
+      ok: boolean;
+      data: {
+        syncKey: string;
+        markets: Array<{ region: string; marketLabel: string; musicCategoryId: string; trackCount: number }>;
+      };
+    };
+
+    expect(authRes.status).toBe(200);
+    expect(cronBody.ok).toBe(true);
+    expect(cronBody.data.markets.map((m) => m.region)).toEqual(['ID', 'US', 'JP', 'KR', 'GB']);
+    expect(cronBody.data.markets.every((m) => m.musicCategoryId === '10' && m.trackCount === 1)).toBe(true);
+
+    if (prevCronSecret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = prevCronSecret;
   });
 
   it('resolves a pasted YouTube URL via oEmbed (0 quota units) when API key is missing', async () => {
@@ -540,5 +629,56 @@ describe('YouTube Gateway API Routes', () => {
     expect(body.data.tracks.some((t) => t.id === 'JGwWNGJdvx8')).toBe(false);
     expect(body.data.tracks.some((t) => t.id === 'bernadya001')).toBe(true);
     expect(fetchSpy).toHaveBeenCalled();
+  });
+
+  it('falls back to the last valid cached market trends when upstream YouTube quota fails', async () => {
+    process.env.YOUTUBE_API_KEY = 'fake-server-key-never-leaked';
+    let shouldFailUpstream = false;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (shouldFailUpstream) {
+        return new Response(JSON.stringify({ error: { code: 429 } }), { status: 429 });
+      }
+      if (url.includes('/videoCategories?')) {
+        return new Response(
+          JSON.stringify({
+            items: [{ id: '10', snippet: { title: 'Music' } }],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes('/videos?') && url.includes('chart=mostPopular')) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'JPTrack0001',
+                snippet: {
+                  title: 'Official JP Trend Track',
+                  channelTitle: 'Sony Music Japan',
+                  publishedAt: '2026-12-10T00:00:00Z',
+                  thumbnails: { high: { url: 'https://i.ytimg.com/vi/JPTrack0001/hqdefault.jpg' } },
+                },
+                contentDetails: { duration: 'PT3M40S' },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    });
+
+    const first = await getDiscoverTracks('JP');
+    expect(first.source).toBe('youtube-api');
+    expect(first.data.tracks[0]?.id).toBe('JPTrack0001');
+
+    shouldFailUpstream = true;
+    const staleFallback = await getDiscoverTracks('JP', { forceRefresh: true });
+    expect(staleFallback.cached).toBe(true);
+    expect(staleFallback.source).toBe('cache');
+    expect(staleFallback.data.quotaLimited).toBe(true);
+    expect(staleFallback.data.tracks[0]?.id).toBe('JPTrack0001');
   });
 });
