@@ -568,7 +568,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         role="group"
                         ariaLabel={t.header.languageLabel}
                         className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
-                        pillClassName="rounded-full bg-[var(--md-sys-color-primary)] shadow-sm"
+                        pillClassName="rounded-full bg-[var(--md-sys-color-primary)]"
                       >
                         {(['en', 'id'] as const).map((code) => {
                           const active = lang === code;

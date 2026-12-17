@@ -367,7 +367,7 @@ export function FullscreenLyricsModal({
               aria-label={isPlaying ? t.player.pause : t.player.play}
               aria-pressed={isPlaying}
               data-playing={isPlaying ? 'true' : 'false'}
-              className="m3-play-morph flex h-14 w-14 items-center justify-center shadow-md active:scale-[0.96]"
+              className="m3-play-morph flex h-14 w-14 items-center justify-center active:scale-[0.96]"
               style={{
                 backgroundColor: 'var(--md-sys-color-primary)',
                 color: 'var(--md-sys-color-on-primary)',
@@ -574,7 +574,7 @@ export function FullscreenLyricsModal({
             <button
               type="button"
               onClick={handleRecenter}
-              className="m3-spring absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold shadow-lg"
+              className="m3-spring absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold"
               style={{
                 backgroundColor: 'var(--md-sys-color-primary)',
                 color: 'var(--md-sys-color-on-primary)',

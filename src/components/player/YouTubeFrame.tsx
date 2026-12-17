@@ -139,6 +139,27 @@ export function YouTubeFrame({
         }`}
       />
 
+      {currentTrack && (
+        <div
+          data-testid="video-paused-cover-shield"
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-[15] bg-[var(--arc-media-backdrop)] ${
+            isPlaying ? 'opacity-0 transition-opacity duration-200' : 'opacity-100'
+          }`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={currentTrack.thumbnailUrl}
+            alt=""
+            width={320}
+            height={180}
+            draggable={false}
+            className="h-full w-full object-cover scale-[1.34]"
+          />
+          <div className="absolute inset-0 bg-black/35" />
+        </div>
+      )}
+
       {!currentTrack && (
         <div className="absolute inset-0 z-20 flex items-center justify-center p-4 text-center text-xs text-white/80">
           {t.player.selectTrackPrompt}
@@ -169,7 +190,7 @@ export function YouTubeFrame({
               togglePlayPause();
             }}
             aria-label={isPlaying ? t.player.videoPause : t.player.videoPlay}
-            className={`absolute inset-0 m-auto z-10 flex items-center justify-center rounded-full bg-black/55 text-white border border-white/20 backdrop-blur-sm transition-transform hover:scale-105 hover:bg-black/70 active:scale-95 ${
+            className={`absolute inset-0 m-auto z-10 flex items-center justify-center rounded-full bg-black/65 text-white border border-white/25 transition-transform hover:scale-105 hover:bg-black/80 active:scale-95 ${
               isFullscreen ? 'h-14 w-14' : 'h-11 w-11'
             }`}
           >
@@ -186,7 +207,7 @@ export function YouTubeFrame({
               isFullscreen ? 'px-5 pb-4 pt-2' : 'px-3 pb-2.5 pt-1.5'
             }`}
           >
-            <span className="shrink-0 font-mono text-[10px] sm:text-[11px] font-medium tabular-nums text-white/95 drop-shadow">
+            <span className="shrink-0 font-mono text-[10px] sm:text-[11px] font-medium tabular-nums text-white/95">
               {formatPlayerClock(clampedSeek)} / {durationSec > 0 ? formatPlayerClock(durationSec) : '--:--'}
             </span>
 
@@ -203,7 +224,7 @@ export function YouTubeFrame({
               </div>
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-3 rounded-full shadow transition-transform scale-90 group-hover/seek:scale-110"
+                className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-3 rounded-full transition-transform scale-90 group-hover/seek:scale-110"
                 style={{
                   left: `${progressPct}%`,
                   backgroundColor: 'var(--md-sys-color-primary)',

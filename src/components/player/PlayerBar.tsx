@@ -184,7 +184,7 @@ export function PlayerBar(_props: PlayerBarProps) {
                   aria-label={isPlaying ? t.player.pause : t.player.play}
                   aria-pressed={isPlaying}
                   data-playing={isPlaying ? 'true' : 'false'}
-                  className="m3-play-morph flex h-12 w-12 items-center justify-center shadow-sm active:scale-[0.97]"
+                  className="m3-play-morph flex h-12 w-12 items-center justify-center active:scale-[0.97]"
                   style={{
                     backgroundColor: 'var(--md-sys-color-primary)',
                     color: 'var(--md-sys-color-on-primary)',

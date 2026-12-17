@@ -168,10 +168,11 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     ).toBe('var(--md-sys-color-primary)');
     expect(within(ytContainer).queryByRole('button', { name: /mute|volume|share|speaker/i })).toBeNull();
 
-    // Once onReady/PLAYING fires, loading text is gone and artist channel is shown
+    // Once onReady/PLAYING fires, loading text is gone, paused cover shield hides, and artist channel is shown
     act(() => {
       capturedEvents.onStateChange?.({ data: 1, target: mockPlayerInstance });
     });
+    expect(screen.getByTestId('video-paused-cover-shield').className).toContain('opacity-0');
     expect(screen.queryByText(/Memuat stream YouTube/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
     const controlsRegion = screen.getByRole('region', { name: 'Music player controls' });
@@ -242,6 +243,7 @@ describe('PlayerBar & Dynamic Material You sync', () => {
     await waitFor(() => {
       expect(pauseVideoMock).toHaveBeenCalledTimes(1);
     });
+    expect(screen.getByTestId('video-paused-cover-shield').className).toContain('opacity-100');
     expect(screen.getByTestId('wavy-progress-slider')).toHaveAttribute('data-playing', 'false');
 
     const resumeButton = screen.getByRole('button', { name: 'Play track' });
