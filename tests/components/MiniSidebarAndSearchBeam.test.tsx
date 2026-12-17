@@ -138,4 +138,36 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
       </LanguageProvider>,
     );
   });
+
+  it('keeps active page marks for trailing-slash desktop routes (/library/ and /settings/) and keeps desktop sidebar visible', () => {
+    mockPathname = '/library/';
+    const { rerender } = render(
+      <LanguageProvider>
+        <ThemeProvider>
+          <AppShell>
+            <div>Library Content</div>
+          </AppShell>
+        </ThemeProvider>
+      </LanguageProvider>,
+    );
+
+    const aside = screen.getByTestId('left-sidebar');
+    expect(aside.className).not.toContain('hidden');
+    expect(aside.querySelector('a[href="/library"]')).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).toBeNull();
+
+    mockPathname = '/settings/';
+    rerender(
+      <LanguageProvider>
+        <ThemeProvider>
+          <AppShell>
+            <div>Settings Content</div>
+          </AppShell>
+        </ThemeProvider>
+      </LanguageProvider>,
+    );
+
+    expect(aside.querySelector('a[href="/settings"]')).toHaveAttribute('aria-current', 'page');
+    expect(aside.querySelector('a[href="/library"]')).not.toHaveAttribute('aria-current', 'page');
+  });
 });

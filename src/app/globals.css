@@ -602,6 +602,20 @@ html,
   border-radius: 9999px;
 }
 
+:root:not([data-scrollbars='visible']),
+:root:not([data-scrollbars='visible']) body,
+:root:not([data-scrollbars='visible']) .arc-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+:root:not([data-scrollbars='visible'])::-webkit-scrollbar,
+:root:not([data-scrollbars='visible']) *::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
 .arc-range {
   appearance: none;
   background: transparent;
@@ -954,7 +968,6 @@ html,
 }
 
 .arc-lyric-line {
-  will-change: transform, opacity;
   transition:
     transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -982,7 +995,6 @@ html,
   position: absolute;
   border-radius: 9999px;
   pointer-events: none;
-  will-change: transform, opacity;
   filter: blur(72px) saturate(1.75);
 }
 
@@ -1241,7 +1253,6 @@ html,
   left: 50%;
   width: max(140%, 780px);
   aspect-ratio: 1 / 1;
-  will-change: transform, opacity;
 }
 
 .arc-search-border-beam-ring::before,
@@ -1381,4 +1392,36 @@ html,
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+:root[data-performance-mode='lite'] .glisse-glass,
+:root[data-performance-mode='lite'] .glisse-glass-elevated,
+:root[data-performance-mode='lite'] [class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-performance-mode='lite'] .glisse-glass,
+:root[data-performance-mode='lite'] .glisse-glass-elevated {
+  background-color: var(--arc-card) !important;
+}
+
+:root[data-performance-mode='lite'] .glisse-sheen::before,
+:root[data-performance-mode='lite'] .arc-ambient-orb,
+:root[data-performance-mode='lite'] .arc-fullscreen-ambient-stage,
+:root[data-performance-mode='lite'] .arc-search-border-beam-ring::before,
+:root[data-performance-mode='lite'] .arc-search-border-beam-ring::after,
+:root[data-performance-mode='lite'] .arc-search-border-beam-glow::before,
+:root[data-performance-mode='lite'] .arc-search-border-beam-glow::after {
+  animation: none !important;
+  display: none !important;
+}
+
+:root[data-performance-mode='lite'] .arc-search-border-beam-ring {
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 36%, var(--arc-border-subtle));
+}
+
+:root[data-performance-mode='lite'] .arc-search-form:focus-within .arc-search-border-beam-ring,
+:root[data-performance-mode='lite'] .arc-search-form[data-focused='true'] .arc-search-border-beam-ring {
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 88%, var(--arc-accent-text));
 }

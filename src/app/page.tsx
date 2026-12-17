@@ -19,6 +19,7 @@ import {
   buildNewMusicFridayTracks,
   buildPersonalRecommendations,
   buildTopChartsList,
+  getDailyWibDateKey,
 } from '@/lib/music/homeDiscovery';
 
 /** Home discovery page featuring Global/Indonesia Top Charts, Editorial Friday releases, Made for You, Following feed, Upcoming countdowns, and personal recommendations. */
@@ -38,15 +39,17 @@ export default function HomePage() {
     }
   };
 
+  const dailyKey = updatedDate ?? getDailyWibDateKey();
+
   const topCharts = useMemo(
-    () => buildTopChartsList(tracks, allPoolTracks, region),
-    [tracks, allPoolTracks, region],
+    () => buildTopChartsList(tracks, allPoolTracks, region, dailyKey),
+    [tracks, allPoolTracks, region, dailyKey],
   );
   const visibleCharts = showAllCharts ? topCharts : topCharts.slice(0, 10);
 
   const spotlightTracks = useMemo(
-    () => buildDailySpotlightTracks(topCharts, allPoolTracks, region, updatedDate ?? undefined),
-    [topCharts, allPoolTracks, region, updatedDate],
+    () => buildDailySpotlightTracks(topCharts, allPoolTracks, region, dailyKey),
+    [topCharts, allPoolTracks, region, dailyKey],
   );
   const spotlightPlayQueue = useMemo(() => {
     const spotlightIds = new Set(spotlightTracks.map((item) => item.id));
@@ -59,8 +62,8 @@ export default function HomePage() {
   );
 
   const newMusicFriday = useMemo(
-    () => buildNewMusicFridayTracks(tracks, allPoolTracks),
-    [tracks, allPoolTracks],
+    () => buildNewMusicFridayTracks(tracks, allPoolTracks, dailyKey),
+    [tracks, allPoolTracks, dailyKey],
   );
 
   const madeForYou = useMemo(
@@ -87,8 +90,9 @@ export default function HomePage() {
         library?.likedTracks ?? [],
         library?.recentlyPlayed ?? [],
         t,
+        dailyKey,
       ),
-    [allPoolTracks, library?.likedTracks, library?.recentlyPlayed, t],
+    [allPoolTracks, library?.likedTracks, library?.recentlyPlayed, t, dailyKey],
   );
 
   const marketOptions = SELECTOR_MARKETS.map((market) => ({

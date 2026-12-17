@@ -364,6 +364,10 @@ export interface Messages {
     smoothScrollHint: string;
     wavyProgressTitle: string;
     wavyProgressHint: string;
+    lowEndModeTitle: string;
+    lowEndModeHint: string;
+    showScrollbarsTitle: string;
+    showScrollbarsHint: string;
     paletteCharacter: string;
     variants: {
       tonal: { label: string; hint: string };
@@ -756,6 +760,10 @@ const EN_MESSAGES: Messages = {
     smoothScrollHint: 'Use fluid wheel and touchpad inertia across pages',
     wavyProgressTitle: 'Wavy Progress Bar',
     wavyProgressHint: 'Animate soundwave ripples along the active playback seek bar',
+    lowEndModeTitle: 'Low-End Performance Mode',
+    lowEndModeHint: 'Disable glass blur, ambient animations, and standby deck preloading to save RAM and GPU',
+    showScrollbarsTitle: 'Show Scrollbars',
+    showScrollbarsHint: 'Display thin scrollbars along scrollable panels and pages',
     paletteCharacter: 'Palette Character',
     variants: {
       tonal: { label: 'Tonal', hint: 'Balanced & calm' },
@@ -1167,6 +1175,10 @@ const ID_MESSAGES: Messages = {
     smoothScrollHint: 'Inersia gulir halus untuk mouse wheel dan touchpad',
     wavyProgressTitle: 'Gelombang Progres Putar',
     wavyProgressHint: 'Tampilkan animasi gelombang riak pada progress bar saat lagu diputar',
+    lowEndModeTitle: 'Mode Hemat Performa (Low-End)',
+    lowEndModeHint: 'Matikan blur kaca, animasi ambien, dan preload deck ke-2 agar ringan di RAM dan GPU',
+    showScrollbarsTitle: 'Tampilkan Scrollbar',
+    showScrollbarsHint: 'Tampilkan bilah gulir tipis di sisi halaman dan panel yang dapat digulir',
     paletteCharacter: 'Karakter Palet',
     variants: {
       tonal: { label: 'Tonal', hint: 'Seimbang & natural' },

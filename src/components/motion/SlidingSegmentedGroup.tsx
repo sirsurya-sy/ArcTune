@@ -175,7 +175,8 @@ export function SlidingSegmentedGroup({
         gloss.style.opacity = lift > 0.06 ? String(Math.min(1, lift)) : '0';
       }
 
-      if (lift > 0.06) {
+      const isLiteMode = document.documentElement.dataset.performanceMode === 'lite';
+      if (lift > 0.06 && !isLiteMode) {
         container.dataset.lifted = 'true';
         const cornerRadius = variantRef.current === 'tab-bar' ? 18 : h / 2;
         if (syncLensFilter(w, h, cornerRadius)) {
@@ -243,7 +244,15 @@ export function SlidingSegmentedGroup({
       const slots = measureSlotBoxes(container);
       const target = slots.find((slot) => slot.key === activeKey);
       if (!target || target.w <= 0 || target.h <= 0) {
+        if (pulseTimerRef.current !== null) {
+          window.clearTimeout(pulseTimerRef.current);
+          pulseTimerRef.current = null;
+        }
+        container.querySelectorAll<HTMLElement>('[data-glisse-over]').forEach((node) => {
+          delete node.dataset.glisseOver;
+        });
         prevKeyRef.current = null;
+        springs.lift.set(0, true);
         setPillReady(false);
         return;
       }
@@ -271,7 +280,8 @@ export function SlidingSegmentedGroup({
       springs.w.set(target.w, alignNow);
       springs.h.set(target.h, alignNow);
 
-      if (keyChanged && !instant) {
+      const wasLifted = coordsRef.current.lift > 0.05;
+      if ((keyChanged || wasLifted) && !instant) {
         if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
         springs.lift.tune(DRAG_LIFT[0], DRAG_LIFT[1]);
         springs.lift.set(1.0, false);
@@ -560,16 +570,15 @@ export function SlidingSegmentedGroup({
         return;
       }
 
-      // Non-drag tap: let browser/Next.js click commit cleanly; if key didn't change (e.g. tapped active tab), settle lift gently.
+      // Non-drag tap: let browser/Next.js click commit cleanly and always settle lift if no new transition takes over.
       clearHoverMarks();
-      const targetKeyAtTap = current.originSlot.key;
       if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
       pulseTimerRef.current = window.setTimeout(() => {
         pulseTimerRef.current = null;
-        if (!gestureActiveRef.current && targetKeyAtTap === activeKeyRef.current) {
+        if (!gestureActiveRef.current) {
           settleToCurrentActive(false);
         }
-      }, 220);
+      }, 240);
     };
 
     const onCaptureClick = (event: MouseEvent) => {

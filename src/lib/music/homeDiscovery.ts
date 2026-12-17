@@ -105,15 +105,42 @@ function dedupePool(tracks: readonly Track[]): Track[] {
   return out;
 }
 
-/** Build trending tracks preserving YouTube Data API order (including combined Global markets US/UK/JP/KR). */
+/** Build trending tracks with daily WIB rotation and artist diversity when a full chart pool is loaded. */
 export function buildTopChartsList(
   chartTracks: readonly Track[],
   poolTracks: readonly Track[],
   region: RegionCode,
+  dateKey?: string,
 ): Track[] {
   const maxLimit = region === 'GLOBAL' ? 200 : 50;
   if (chartTracks.length > 0) {
-    return dedupePool(chartTracks).slice(0, maxLimit);
+    const deduped = dedupePool(chartTracks);
+    const cleanDay = dateKey?.trim();
+    if (!cleanDay || deduped.length <= 15) {
+      return deduped.slice(0, maxLimit);
+    }
+
+    // Rotate daily across the full market chart pool while keeping distinct artists in the top 10 My Wave cards.
+    const rotated = [...deduped].sort(
+      (a, b) =>
+        seededHash(`mywave:${cleanDay}:${region}:${a.id}`) -
+        seededHash(`mywave:${cleanDay}:${region}:${b.id}`),
+    );
+    const topDiverse: Track[] = [];
+    const seenArtists = new Set<string>();
+    const remainder: Track[] = [];
+    for (const track of rotated) {
+      const artistKey =
+        extractSongIdentity(track.title, track.channelTitle).primaryArtist ||
+        track.channelTitle.toLowerCase();
+      if (topDiverse.length < 10 && !seenArtists.has(artistKey)) {
+        seenArtists.add(artistKey);
+        topDiverse.push(track);
+      } else {
+        remainder.push(track);
+      }
+    }
+    return [...topDiverse, ...remainder].slice(0, maxLimit);
   }
 
   const regionFilteredPool = poolTracks.filter((track) => {
@@ -138,7 +165,7 @@ function isIndonesianTrack(track: Track): boolean {
   return inferTrackProfile(track).mood.startsWith('Indonesian');
 }
 
-function getDailyWibDateKey(date = new Date()): string {
+export function getDailyWibDateKey(date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Jakarta',
     year: 'numeric',
@@ -214,20 +241,21 @@ export function buildDailySpotlightTracks(
   return picked;
 }
 
-/** Select editorial Friday releases slice matching New Music Friday freshness. */
+/** Select daily-rotating fresh releases slice for New Music Friday & daily discovery. */
 export function buildNewMusicFridayTracks(
   chartTracks: readonly Track[],
   poolTracks: readonly Track[],
+  dateKey?: string,
 ): Track[] {
   const merged = dedupePool([...poolTracks, ...chartTracks]);
-  const fridaySeed = getWeekSeedKey();
+  const daySeed = dateKey?.trim() || getDailyWibDateKey();
   return [...merged]
-    .sort((a, b) => seededHash(`${fridaySeed}:${a.id}`) - seededHash(`${fridaySeed}:${b.id}`))
+    .sort((a, b) => seededHash(`nmf:${daySeed}:${a.id}`) - seededHash(`nmf:${daySeed}:${b.id}`))
     .slice(0, 8);
 }
 
 function getDaySeedKey(date = new Date()): string {
-  return date.toISOString().slice(0, 10);
+  return getDailyWibDateKey(date);
 }
 
 function getWeekSeedKey(date = new Date()): string {
@@ -363,8 +391,12 @@ export function buildPersonalRecommendations(
   likedTracks: readonly Track[],
   recentlyPlayed: readonly Track[],
   t: Messages,
+  dateKey?: string,
 ): PersonalRecommendationShelf[] {
-  const pool = dedupePool(poolTracks);
+  const daySeed = dateKey?.trim() || getDailyWibDateKey();
+  const pool = [...dedupePool(poolTracks)].sort(
+    (a, b) => seededHash(`recpool:${daySeed}:${a.id}`) - seededHash(`recpool:${daySeed}:${b.id}`),
+  );
   if (pool.length === 0) return [];
 
   const shelves: PersonalRecommendationShelf[] = [];

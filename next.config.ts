@@ -1,8 +1,11 @@
 import type { NextConfig } from 'next';
 
-const nextConfig: NextConfig = {
+const isDesktopBuild = process.env.ARCTUNE_DESKTOP_BUILD === '1';
+
+const baseConfig: NextConfig = {
   transpilePackages: ['@material/material-color-utilities'],
   images: {
+    ...(isDesktopBuild ? { unoptimized: true } : {}),
     remotePatterns: [
       {
         protocol: 'https',
@@ -21,5 +24,38 @@ const nextConfig: NextConfig = {
     ],
   },
 };
+
+const nextConfig: NextConfig = isDesktopBuild
+  ? {
+      ...baseConfig,
+      output: 'export',
+      trailingSlash: true,
+      typescript: {
+        tsconfigPath: 'tsconfig.desktop.json',
+      },
+    }
+  : {
+      ...baseConfig,
+      async redirects() {
+        return [
+          {
+            source: '/playlist/:id',
+            destination: '/playlist?id=:id',
+            permanent: false,
+          },
+        ];
+      },
+      async headers() {
+        const corsHeaders = [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' },
+          { key: 'Access-Control-Allow-Headers', value: 'Content-Type' },
+        ];
+        return [
+          { source: '/api/youtube/:path*', headers: corsHeaders },
+          { source: '/api/music/:path*', headers: corsHeaders },
+        ];
+      },
+    };
 
 export default nextConfig;

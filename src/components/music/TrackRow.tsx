@@ -52,6 +52,8 @@ export function TrackRow({
           width={160}
           height={90}
           draggable={false}
+          loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover scale-[1.34]"
         />
       </div>

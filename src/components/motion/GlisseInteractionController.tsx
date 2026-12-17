@@ -27,7 +27,8 @@ const TOUCH_PRESS: PressFeel = { grow: 6, press: [480, 27], release: [250, 15.5]
  */
 export function GlisseInteractionController() {
   const theme = useOptionalTheme();
-  const glassMotionEnabled = theme?.settings.glassMotionEnabled ?? true;
+  const glassMotionEnabled =
+    (theme?.settings.glassMotionEnabled ?? true) && !(theme?.settings.lowEndMode ?? false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !glassMotionEnabled || prefersReducedMotion()) return;

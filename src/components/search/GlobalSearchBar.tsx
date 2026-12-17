@@ -25,6 +25,7 @@ import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { useOptionalTheme } from '@/context/ThemeContext';
+import { buildApiUrl } from '@/lib/api/config';
 import { useCatalog } from '@/context/CatalogContext';
 
 interface SearchResponse {
@@ -182,7 +183,7 @@ export function GlobalSearchBar({
       setExternalQuery(null);
 
       try {
-        const response = await fetch(`/api/youtube/search?q=${encodeURIComponent(clean)}`, {
+        const response = await fetch(buildApiUrl(`/api/youtube/search?q=${encodeURIComponent(clean)}`), {
           signal: controller.signal,
         });
         const json = (await response.json()) as
@@ -259,7 +260,7 @@ export function GlobalSearchBar({
     const timer = window.setTimeout(async () => {
       setSuggestLoading(true);
       try {
-        const res = await fetch(`/api/music/suggest?q=${encodeURIComponent(trimmed)}`, {
+        const res = await fetch(buildApiUrl(`/api/music/suggest?q=${encodeURIComponent(trimmed)}`), {
           signal: controller.signal,
         });
         if (!res.ok || reqId !== suggestReqIdRef.current) return;
@@ -339,7 +340,7 @@ export function GlobalSearchBar({
       });
       if (track.category) params.set('category', track.category);
       if (recentExcludeIds.length > 0) params.set('excludeIds', recentExcludeIds.join(','));
-      const res = await fetch(`/api/youtube/recommendations?${params.toString()}`);
+      const res = await fetch(buildApiUrl(`/api/youtube/recommendations?${params.toString()}`));
       if (!res.ok) return;
       const json = (await res.json()) as { ok: boolean; data?: { tracks?: Track[] } };
       if (json.ok && json.data?.tracks && json.data.tracks.length > 0) {

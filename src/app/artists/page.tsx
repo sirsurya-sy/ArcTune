@@ -8,6 +8,7 @@ import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { TrackRow } from '@/components/music/TrackRow';
 import { CoverMediaCard } from '@/components/music/CoverMediaCard';
+import { buildApiUrl } from '@/lib/api/config';
 import type { Track } from '@/types/music';
 
 const artistFetchCache = new Map<string, Track[]>();
@@ -51,7 +52,7 @@ export default function ArtistsPage() {
       setSearchingKey(key);
       try {
         const res = await fetch(
-          `/api/youtube/search?q=${encodeURIComponent(trimmed)}&mode=artist`,
+          buildApiUrl(`/api/youtube/search?q=${encodeURIComponent(trimmed)}&mode=artist`),
           { signal: controller.signal },
         );
         if (!res.ok) return;
@@ -62,7 +63,7 @@ export default function ArtistsPage() {
         let found = json.ok && Array.isArray(json.data?.tracks) ? json.data.tracks : [];
         if (found.length === 0 && json.data?.apiKeyConfigured === false) {
           const suggestRes = await fetch(
-            `/api/music/suggest?q=${encodeURIComponent(trimmed)}`,
+            buildApiUrl(`/api/music/suggest?q=${encodeURIComponent(trimmed)}`),
             { signal: controller.signal },
           );
           if (suggestRes.ok) {
@@ -136,7 +137,7 @@ export default function ArtistsPage() {
     }
 
     try {
-      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(track.title)}`);
+      const res = await fetch(buildApiUrl(`/api/youtube/search?q=${encodeURIComponent(track.title)}`));
       if (!res.ok) return;
       const json = (await res.json()) as { ok?: boolean; data?: { tracks?: Track[] } };
       if (json.ok && json.data?.tracks && json.data.tracks.length > 0) {

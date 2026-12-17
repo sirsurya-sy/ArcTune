@@ -2,9 +2,7 @@
 
 import { useEffect, type CSSProperties } from 'react';
 import {
-  ChevronUp,
   ExternalLink,
-  ListMusic,
   Pause,
   Play,
   Repeat,
@@ -24,8 +22,8 @@ import { WavyProgressSlider } from '@/components/player/WavyProgressSlider';
 import { SleepTimerControl } from '@/components/player/SleepTimerControl';
 
 interface PlayerBarProps {
-  isSheetOpen: boolean;
-  onOpenSheet: () => void;
+  isSheetOpen?: boolean;
+  onOpenSheet?: () => void;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -40,7 +38,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 /** Docked Material You playback bar preserving Play/Pause shape-morphing, seek progress, volume, and keyboard shortcuts. */
-export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
+export function PlayerBar(_props: PlayerBarProps) {
   const { t } = useOptionalLanguage();
   const theme = useOptionalTheme();
   const wavyProgress = theme?.settings.wavyProgressEnabled ?? true;
@@ -111,7 +109,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
   return (
     <>
       {notice && (
-        <div className="pointer-events-none fixed inset-x-4 bottom-[142px] lg:bottom-24 z-50 flex justify-center">
+        <div className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex justify-center">
           <div
             role="status"
             className="pointer-events-auto arc-toast-enter glisse-glass-elevated w-full max-w-md flex items-center justify-between gap-3 rounded-2xl p-3.5 border text-[var(--md-sys-color-on-surface)] border-[var(--arc-border-strong)]"
@@ -146,10 +144,10 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
       {currentTrack && (
         <section
           aria-label={t.player.controlsRegion}
-          className="fixed inset-x-0 bottom-[62px] lg:static lg:inset-auto lg:bottom-auto lg:shrink-0 z-30 border-t border-[var(--arc-border-subtle)] glisse-glass px-3 py-2.5 sm:px-5 lg:px-6 lg:py-3 m3-surface-transition"
+          className="shrink-0 z-30 border-t border-[var(--arc-border-subtle)] glisse-glass px-4 py-2.5 lg:px-6 lg:py-3 m3-surface-transition"
         >
           <div className="mx-auto flex max-w-full items-center justify-between gap-3 lg:gap-5">
-            <div className="flex min-w-0 flex-1 lg:flex-none lg:w-64 xl:w-72 items-center gap-3">
+            <div className="flex min-w-0 w-44 sm:w-52 lg:w-64 xl:w-72 shrink-0 items-center gap-3">
               <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[var(--md-sys-color-surface-container-lowest)] border border-[var(--arc-border-subtle)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -169,8 +167,8 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 lg:flex-1 lg:gap-5 min-w-0">
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex flex-1 items-center gap-2.5 lg:gap-5 min-w-0">
+              <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={prev}
@@ -209,7 +207,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 </button>
               </div>
 
-              <div className="hidden lg:flex flex-1 items-center gap-3 min-w-0 max-w-2xl">
+              <div className="flex flex-1 items-center gap-2.5 lg:gap-3 min-w-[120px] max-w-2xl">
                 <span className="w-10 text-right font-mono text-[11px] tabular-nums text-[var(--arc-text-muted)]">
                   {formatPlayerClock(currentTimeSec)}
                 </span>
@@ -228,13 +226,13 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
+            <div className="flex items-center justify-end gap-1 lg:gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={toggleShuffle}
                 aria-label={t.player.shuffleLabel}
                 aria-pressed={shuffle}
-                className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
+                className={`flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
                   shuffle
                     ? 'bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]'
                     : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -247,7 +245,7 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 type="button"
                 onClick={cycleRepeat}
                 aria-label={t.player.repeatLabel(repeat)}
-                className={`hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
+                className={`flex h-10 w-10 items-center justify-center rounded-full m3-state-layer ${
                   repeat !== 'off'
                     ? 'bg-[var(--arc-nav-active)] text-[var(--arc-accent-text)]'
                     : 'text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]'
@@ -260,13 +258,13 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 )}
               </button>
 
-              <SleepTimerControl variant="bar" className="hidden sm:inline-flex" />
+              <SleepTimerControl variant="bar" className="inline-flex" />
 
               <button
                 type="button"
                 onClick={toggleMute}
                 aria-label={isMuted ? t.player.unmuteLabel : t.player.muteLabel}
-                className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full m3-state-layer text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
+                className="flex h-10 w-10 items-center justify-center rounded-full m3-state-layer text-[var(--arc-text-muted)] hover:text-[var(--md-sys-color-on-surface)]"
               >
                 {isMuted || volume === 0 ? (
                   <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -282,21 +280,9 @@ export function PlayerBar({ isSheetOpen, onOpenSheet }: PlayerBarProps) {
                 value={volumePercent}
                 onChange={(event) => setVolume(Number(event.target.value))}
                 aria-label={t.player.volumeLabel}
-                className="hidden md:block w-24 arc-range cursor-pointer"
+                className="block w-16 lg:w-24 arc-range cursor-pointer"
                 style={{ '--range-progress': `${volumePercent}%` } as CSSProperties}
               />
-
-              {!isSheetOpen && (
-                <button
-                  type="button"
-                  onClick={onOpenSheet}
-                  aria-label={t.player.openQueuePanel}
-                  className="xl:hidden m3-state-layer flex h-11 w-11 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]"
-                >
-                  <ListMusic className="h-4 w-4" aria-hidden="true" />
-                  <ChevronUp className="sr-only" aria-hidden="true" />
-                </button>
-              )}
             </div>
           </div>
         </section>

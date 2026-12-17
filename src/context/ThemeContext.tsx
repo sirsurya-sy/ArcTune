@@ -34,6 +34,8 @@ export interface ThemeSettings {
   glassMotionEnabled: boolean;
   smoothScrollEnabled: boolean;
   wavyProgressEnabled: boolean;
+  lowEndMode: boolean;
+  showScrollbars: boolean;
 }
 
 const THEME_STORAGE_KEY = 'arctune:v1:theme';
@@ -50,7 +52,18 @@ const DEFAULT_SETTINGS: ThemeSettings = {
   glassMotionEnabled: true,
   smoothScrollEnabled: true,
   wavyProgressEnabled: true,
+  lowEndMode: false,
+  showScrollbars: false,
 };
+
+function isLowEndHardware(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) {
+    return true;
+  }
+  return false;
+}
 
 function parseThemeSettings(raw: string | null): ThemeSettings {
   if (!raw) return DEFAULT_SETTINGS;
@@ -80,6 +93,8 @@ function parseThemeSettings(raw: string | null): ThemeSettings {
       glassMotionEnabled: parsed.glassMotionEnabled !== false,
       smoothScrollEnabled: parsed.smoothScrollEnabled !== false,
       wavyProgressEnabled: parsed.wavyProgressEnabled !== false,
+      lowEndMode: Boolean(parsed.lowEndMode),
+      showScrollbars: Boolean(parsed.showScrollbars),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -159,6 +174,8 @@ interface ThemeContextValue {
   setGlassMotionEnabled: (enabled: boolean) => void;
   setSmoothScrollEnabled: (enabled: boolean) => void;
   setWavyProgressEnabled: (enabled: boolean) => void;
+  setLowEndMode: (enabled: boolean) => void;
+  setShowScrollbars: (enabled: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -171,6 +188,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     getThemeServerSnapshot,
   );
   const [trackSeedHex, setTrackSeedHex] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(THEME_STORAGE_KEY) === null && isLowEndHardware()) {
+        updateStoredTheme((prev) => ({ ...prev, lowEndMode: true }));
+      }
+    } catch {
+      // Ignore storage access errors in restricted modes.
+    }
+  }, []);
 
   const effectiveSeedColor = useMemo(() => {
     if (settings.colorSource === 'dynamic' && trackSeedHex) {
@@ -193,7 +220,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.colorScheme = settings.mode;
     root.dataset.themeMode = settings.mode;
     root.dataset.glisseMotion = settings.glassMotionEnabled ? 'on' : 'off';
-  }, [tokens, settings.mode, settings.glassMotionEnabled]);
+    root.dataset.performanceMode = settings.lowEndMode ? 'lite' : 'full';
+    root.dataset.scrollbars = settings.showScrollbars ? 'visible' : 'hidden';
+  }, [tokens, settings.mode, settings.glassMotionEnabled, settings.lowEndMode, settings.showScrollbars]);
 
   const setMode = useCallback((mode: ThemeMode) => {
     updateStoredTheme((prev) => ({ ...prev, mode }));
@@ -259,6 +288,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     updateStoredTheme((prev) => ({ ...prev, wavyProgressEnabled }));
   }, []);
 
+  const setLowEndMode = useCallback((lowEndMode: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, lowEndMode }));
+  }, []);
+
+  const setShowScrollbars = useCallback((showScrollbars: boolean) => {
+    updateStoredTheme((prev) => ({ ...prev, showScrollbars }));
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       settings,
@@ -277,6 +314,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setGlassMotionEnabled,
       setSmoothScrollEnabled,
       setWavyProgressEnabled,
+      setLowEndMode,
+      setShowScrollbars,
     }),
     [
       settings,
@@ -295,6 +334,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setGlassMotionEnabled,
       setSmoothScrollEnabled,
       setWavyProgressEnabled,
+      setLowEndMode,
+      setShowScrollbars,
     ],
   );
 

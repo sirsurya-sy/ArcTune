@@ -12,6 +12,7 @@ import {
 import type { RegionCode, Track } from '@/types/music';
 import type { CuratedShelf } from '@/lib/youtube/seeds';
 import { CURATED_GLOBAL_TRACKS, RELATED_MOOD_POOL } from '@/lib/youtube/seeds';
+import { buildApiUrl } from '@/lib/api/config';
 import { extractSongIdentity } from '@/lib/music/recommendations';
 
 interface DiscoverResponse {
@@ -42,10 +43,16 @@ interface CatalogContextValue {
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
 
+/** Compute the active daily sync key anchored to 12:00 WIB (UTC+7 -> -05:00 UTC). */
+function getClientDailyWibSyncKey(nowMs = Date.now()): string {
+  return new Date(nowMs - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 /** Shares trending chart tracks, curated shelves, and categories across Home, Categories, Artists, and Instant Search. */
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [region, setRegion] = useState<RegionCode>('GLOBAL');
   const [loadedRegion, setLoadedRegion] = useState<RegionCode | null>(null);
+  const [syncDayKey, setSyncDayKey] = useState<string>(() => getClientDailyWibSyncKey());
   const [marketLabel, setMarketLabel] = useState<string>('Global (US, UK, JP, KR)');
   const [updatedDate, setUpdatedDate] = useState<string | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -57,14 +64,37 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const loading = !error && loadedRegion !== region;
 
   useEffect(() => {
+    const checkDayRollover = () => {
+      const nextKey = getClientDailyWibSyncKey();
+      setSyncDayKey((prev) => (prev === nextKey ? prev : nextKey));
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkDayRollover();
+      }
+    };
+    window.addEventListener('focus', checkDayRollover);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const intervalId = window.setInterval(checkDayRollover, 15 * 60 * 1000);
+    return () => {
+      window.removeEventListener('focus', checkDayRollover);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
 
     async function load() {
       try {
-        const response = await fetch(`/api/youtube/discover?region=${region}`, {
-          signal: controller.signal,
-        });
+        const response = await fetch(
+          buildApiUrl(`/api/youtube/discover?region=${region}&day=${encodeURIComponent(syncDayKey)}`),
+          {
+            signal: controller.signal,
+          },
+        );
         const json = (await response.json()) as
           | DiscoverResponse
           | { ok: false; error?: { message?: string } };
@@ -92,7 +122,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       controller.abort();
     };
-  }, [region, retryCount]);
+  }, [region, syncDayKey, retryCount]);
 
   const retry = useCallback(() => {
     setError(null);

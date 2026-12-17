@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Check, Download, ImagePlus, Pencil, Play, Share2, Trash2 } from 'lucide-react';
 import { useLibrary } from '@/context/LibraryContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
@@ -13,11 +13,11 @@ import { PlaylistCover } from '@/components/music/PlaylistCover';
 import { PlaylistCoverModal } from '@/components/music/PlaylistCoverModal';
 import { BackupModal } from '@/components/music/BackupModal';
 
-export default function PlaylistDetailPage() {
+function PlaylistDetailContent() {
   const { t } = useOptionalLanguage();
-  const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const router = useRouter();
-  const playlistId = decodeURIComponent(params.id ?? '');
+  const playlistId = searchParams.get('id') ?? '';
 
   const {
     playlists,
@@ -38,11 +38,11 @@ export default function PlaylistDetailPage() {
   const [isCoverOpen, setIsCoverOpen] = useState(false);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
 
-  if (!playlist) {
-    const iconBtnClass =
+  const iconBtnClass =
     'm3-state-layer inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] disabled:opacity-50';
 
-  return (
+  if (!playlist) {
+    return (
       <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
         <div className="max-w-sm space-y-4 px-4">
           <h1 className="text-xl font-bold">{t.playlistDetail.notFoundTitle}</h1>
@@ -71,9 +71,6 @@ export default function PlaylistDetailPage() {
     deletePlaylist(playlist.id);
     router.push('/library');
   };
-
-  const iconBtnClass =
-    'm3-state-layer inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] disabled:opacity-50';
 
   return (
     <div className="flex flex-1 flex-col space-y-6">
@@ -267,5 +264,20 @@ export default function PlaylistDetailPage() {
 
       <BackupModal isOpen={isBackupOpen} onClose={() => setIsBackupOpen(false)} />
     </div>
+  );
+}
+
+export default function PlaylistDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          className="rounded-[24px] p-8 bg-[var(--arc-card)] border border-[var(--arc-border-subtle)] animate-pulse h-48"
+        />
+      }
+    >
+      <PlaylistDetailContent />
+    </Suspense>
   );
 }

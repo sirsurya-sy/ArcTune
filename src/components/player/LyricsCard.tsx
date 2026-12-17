@@ -15,6 +15,7 @@ import {
   findActiveWordIndex,
   type LyricsPayload,
 } from '@/lib/music/lyrics';
+import { buildApiUrl } from '@/lib/api/config';
 import { prefersReducedMotion } from '@/lib/motion/glisseSpring';
 
 interface LyricsCardProps {
@@ -65,7 +66,7 @@ export function LyricsCard({ track, currentTimeSec, onSeekTo }: LyricsCardProps)
       duration: String(Math.round(track.durationSec || 0)),
     });
 
-    fetch(`/api/music/lyrics?${params.toString()}`, { signal: controller.signal })
+    fetch(buildApiUrl(`/api/music/lyrics?${params.toString()}`), { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { ok?: boolean; data?: LyricsPayload } | null) => {
         if (cancelled) return;

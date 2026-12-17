@@ -11,6 +11,7 @@
 # Next.js
 /.next/
 /out/
+/.desktop-build-tmp/
 
 # Production
 /build
@@ -32,6 +33,10 @@ yarn-error.log*
 
 # Vercel
 .vercel
+
+# Tauri
+/src-tauri/target/
+/src-tauri/gen/schemas/
 
 # TypeScript
 *.tsbuildinfo

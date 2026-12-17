@@ -82,7 +82,8 @@ export function LiquidGlassSwitch({
       thumb.style.height = `${THUMB_H}px`;
       thumb.style.transform = `translate3d(${x.toFixed(2)}px, 0px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
 
-      if (lift > 0.06) {
+      const isLiteMode = document.documentElement.dataset.performanceMode === 'lite';
+      if (lift > 0.06 && !isLiteMode) {
         btn.dataset.switchLifted = 'true';
         if (syncLensFilter(THUMB_W, THUMB_H, THUMB_H / 2)) {
           thumb.style.backdropFilter = `url(#${filterId}) blur(0.6px) saturate(1.55)`;

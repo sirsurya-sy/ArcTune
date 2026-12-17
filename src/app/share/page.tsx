@@ -85,7 +85,7 @@ function SharedPlaylistContent() {
             </button>
           ) : (
             <Link
-              href={`/playlist/${encodeURIComponent(savedPlaylistId)}`}
+              href={`/playlist?id=${encodeURIComponent(savedPlaylistId)}`}
               className="m3-spring inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-xs font-bold bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] border border-[var(--arc-accent-border)]"
             >
               <Check className="h-4 w-4" aria-hidden="true" />

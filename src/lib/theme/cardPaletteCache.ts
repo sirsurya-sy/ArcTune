@@ -1,6 +1,7 @@
 import { Hct, argbFromHex, hexFromArgb } from '@material/material-color-utilities';
 import { normalizeHexColor } from '@/lib/theme/m3Theme';
 import { deriveAmbientTriadFromSeed } from '@/lib/theme/extractImageSeed';
+import { buildApiUrl } from '@/lib/api/config';
 import { isValidYouTubeVideoId } from '@/lib/youtube/parsers';
 
 export interface CardSurfaceColors {
@@ -168,7 +169,7 @@ function fetchTrackPaletteEntry(videoId: string): Promise<CachedTrackPaletteEntr
 
   const promise = enqueuePaletteFetch(async () => {
     try {
-      const res = await fetch(`/api/youtube/palette?videoId=${encodeURIComponent(videoId)}`);
+      const res = await fetch(buildApiUrl(`/api/youtube/palette?videoId=${encodeURIComponent(videoId)}`));
       if (!res?.ok) return null;
       const json = (await res.json()) as {
         ok?: boolean;

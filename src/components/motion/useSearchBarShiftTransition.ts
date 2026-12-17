@@ -4,7 +4,6 @@ import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const RIGHT_RAIL_WIDTH_PX = 320;
 const HEADER_MAX_WIDTH_PX = 1400;
-const DESKTOP_MEDIA_QUERY = '(min-width: 1280px)';
 const SHIFT_DURATION_MS = 280;
 const DEFAULT_EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
@@ -49,11 +48,8 @@ export function useSearchBarShiftTransition({
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isDesktop =
-      typeof window.matchMedia !== 'function' ||
-      window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
 
-    if (prefersReducedMotion || !isDesktop) {
+    if (prefersReducedMotion) {
       activeAnimRef.current?.cancel();
       activeAnimRef.current = null;
       return;

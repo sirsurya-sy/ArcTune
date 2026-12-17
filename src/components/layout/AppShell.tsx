@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -26,7 +27,6 @@ import { useTheme } from '@/context/ThemeContext';
 import { useOptionalPlayer } from '@/context/PlayerContext';
 import { useOptionalLibrary } from '@/context/LibraryContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
-import { useIsDesktopViewport } from '@/lib/layout/rightPanelStorage';
 import {
   clampSidebarWidth,
   isMiniSidebarWidth,
@@ -87,7 +87,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const player = useOptionalPlayer();
   const library = useOptionalLibrary();
 
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
   const [playlistsExpanded, setPlaylistsExpanded] = useState(true);
   const persistedSidebarWidth = useLeftSidebarWidth();
@@ -195,7 +194,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const headerRowRef = useRef<HTMLDivElement>(null);
   const searchSectionRef = useRef<HTMLDivElement>(null);
   const rightControlsSpacerRef = useRef<HTMLDivElement>(null);
-  const isDesktopViewport = useIsDesktopViewport();
   const { captureBeforeToggle } = useSearchBarShiftTransition({
     headerRowRef,
     searchSectionRef,
@@ -206,14 +204,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => ({ isRightPanelOpen }),
     [isRightPanelOpen],
   );
-  const desktopToolbarPanelOpen = isDesktopViewport ? isRightPanelOpen : isSheetOpen;
   const handleDesktopToolbarPanelToggle = () => {
-    if (isDesktopViewport) {
-      captureBeforeToggle();
-      setIsRightPanelOpen((prev) => !prev);
-    } else {
-      setIsSheetOpen((prev) => !prev);
-    }
+    captureBeforeToggle();
+    setIsRightPanelOpen((prev) => !prev);
   };
 
   const primaryNav = [
@@ -223,101 +216,51 @@ export function AppShell({ children }: { children: ReactNode }) {
   ] as const;
 
   const playlists = library?.playlists ?? [];
-  const libraryActive = pathname === '/library' || pathname.startsWith('/playlist/');
-  const settingsActive = pathname === '/settings';
+  const activePlaylistId = useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === 'undefined') return () => {};
+      window.addEventListener('popstate', onStoreChange);
+      window.addEventListener('arctune:playlist-nav', onStoreChange);
+      return () => {
+        window.removeEventListener('popstate', onStoreChange);
+        window.removeEventListener('arctune:playlist-nav', onStoreChange);
+      };
+    },
+    () => {
+      if (typeof window === 'undefined') return null;
+      if (!window.location.pathname.startsWith('/playlist')) return null;
+      return new URLSearchParams(window.location.search).get('id');
+    },
+    () => null,
+  );
+  const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const libraryActive =
+    normalizedPath === '/library' ||
+    normalizedPath === '/playlist' ||
+    normalizedPath.startsWith('/playlist/');
+  const settingsActive = normalizedPath === '/settings';
+  const likedActive = normalizedPath === '/liked';
   const desktopActiveSegment =
-    pathname === '/'
+    normalizedPath === '/'
       ? '/'
-      : pathname === '/categories' || pathname.startsWith('/categories/')
+      : normalizedPath === '/categories' || normalizedPath.startsWith('/categories/')
         ? '/categories'
-        : pathname === '/artists' || pathname.startsWith('/artists/')
+        : normalizedPath === '/artists' || normalizedPath.startsWith('/artists/')
           ? '/artists'
           : libraryActive
             ? '/library'
             : '';
 
   return (
-    <div className="min-h-dvh lg:h-dvh lg:p-4 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
-      <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-[var(--arc-border-subtle)] lg:[box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--arc-border-subtle)] glisse-glass">
-          <Link href="/" className="flex items-center min-h-11 py-1 shrink-0">
-            <ArcTuneLogo mode={settings.mode} className="h-6 w-auto object-contain" />
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <SlidingSegmentedGroup
-              activeKey={lang}
-              role="group"
-              ariaLabel={t.header.languageLabel}
-              className="inline-flex rounded-full p-0.5 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
-              pillClassName="rounded-full bg-[var(--md-sys-color-primary)] shadow-sm"
-            >
-              {(['en', 'id'] as const).map((code) => {
-                const active = lang === code;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    data-segment-id={code}
-                    aria-pressed={active}
-                    onClick={() => setLang(code)}
-                    className={`relative z-10 inline-flex items-center justify-center leading-none min-h-8 rounded-full px-2.5 text-[11px] font-bold transition-colors ${
-                      active
-                        ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
-                        : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
-                    }`}
-                  >
-                    {code.toUpperCase()}
-                  </button>
-                );
-              })}
-            </SlidingSegmentedGroup>
-
-            <Link
-              href="/settings"
-              aria-label={t.header.settingsButtonLabel}
-              aria-current={settingsActive ? 'page' : undefined}
-              className={`m3-spring m3-state-layer flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold border [box-shadow:var(--arc-shadow-control)] transition-colors ${
-                settingsActive
-                  ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)]'
-                  : 'bg-[var(--arc-surface-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] border-[var(--arc-border-subtle)] text-[var(--md-sys-color-on-surface)]'
-              }`}
-            >
-              <Settings className="h-4 w-4 text-[var(--arc-accent-text)]" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">{t.header.mobileSettingsLabel}</span>
-            </Link>
-
-            {player && (
-              <button
-                type="button"
-                onClick={() => setIsSheetOpen((prev) => !prev)}
-                aria-label={isSheetOpen ? t.header.hideRightPanel : t.header.showRightPanel}
-                title={isSheetOpen ? t.header.hideRightPanel : t.header.showRightPanel}
-                aria-expanded={isSheetOpen}
-                aria-controls="arctune-right-panel"
-                className={`m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] ${
-                  isSheetOpen
-                    ? 'text-[var(--arc-accent-text)] hover:text-[var(--md-sys-color-on-surface)]'
-                    : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
-                }`}
-              >
-                {isSheetOpen ? (
-                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                ) : (
-                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-        </header>
-
+    <div className="h-dvh p-3 lg:p-4 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
+      <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] rounded-[28px] overflow-hidden border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
         <div className="flex flex-1 min-h-0 min-w-0">
           <aside
             data-testid="left-sidebar"
             data-sidebar-mode={isMiniSidebar ? 'mini' : 'expanded'}
             aria-label={t.nav.mainLabel}
             style={{ width: `${sidebarWidth}px` }}
-            className={`relative hidden lg:flex lg:shrink-0 lg:flex-col border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] lg:[box-shadow:var(--arc-shadow-rail-left)] m3-surface-transition select-none ${
+            className={`relative flex shrink-0 flex-col border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] [box-shadow:var(--arc-shadow-rail-left)] m3-surface-transition select-none ${
               isDraggingSidebar
                 ? ''
                 : 'transition-[width,background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
@@ -366,8 +309,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                         const Icon = item.icon;
                         const active =
                           item.href === '/'
-                            ? pathname === '/'
-                            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                            ? normalizedPath === '/'
+                            : normalizedPath === item.href || normalizedPath.startsWith(`${item.href}/`);
                         return (
                           <li key={item.href}>
                             <Link
@@ -461,12 +404,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <div className={playlistsExpanded ? 'overflow-visible' : 'overflow-hidden'}>
                         <div className={`pl-3 space-y-1 ${playlistsExpanded ? '' : 'invisible'}`}>
                           {playlists.map((pl, idx) => {
-                            const plPath = `/playlist/${encodeURIComponent(pl.id)}`;
-                            const plActive = pathname === plPath;
+                            const plPath = `/playlist?id=${encodeURIComponent(pl.id)}`;
+                            const plActive = normalizedPath === '/playlist' && activePlaylistId === pl.id;
                             return (
                               <Link
                                 key={pl.id}
                                 href={plPath}
+                                onClick={() => {
+                                  window.setTimeout(() => {
+                                    window.dispatchEvent(new Event('arctune:playlist-nav'));
+                                  }, 0);
+                                }}
                                 tabIndex={playlistsExpanded ? undefined : -1}
                                 aria-current={plActive ? 'page' : undefined}
                                 style={
@@ -558,24 +506,22 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div
             ref={wrapperScrollRef}
-            className={`flex flex-1 min-h-0 min-w-0 flex-col xl:flex-row overflow-y-auto xl:overflow-hidden arc-scrollbar lg:pb-0 ${
-              player?.currentTrack ? 'pb-44' : 'pb-24'
-            }`}
+            className="flex flex-1 min-h-0 min-w-0 flex-row overflow-hidden"
           >
             <main
               ref={mainScrollRef}
-              className="flex flex-1 flex-col min-w-0 xl:overflow-y-auto arc-scrollbar lg:pb-8"
+              className="flex flex-1 flex-col min-w-0 overflow-y-auto arc-scrollbar pb-8"
             >
-              <div className="mx-auto flex w-full max-w-[1400px] grow shrink-0 flex-col gap-6 px-4 py-5 sm:px-6 lg:px-7 lg:py-6">
+              <div className="mx-auto flex w-full max-w-[1400px] grow shrink-0 flex-col gap-6 px-5 py-5 lg:px-7 lg:py-6">
                 <div
                   ref={headerRowRef}
                   data-testid="header-search-row"
-                  className="relative z-30 flex items-center justify-between gap-2.5 max-w-xl mx-auto w-full lg:max-w-none lg:gap-0"
+                  className="relative z-30 flex items-center justify-between gap-2 w-full"
                 >
                   <div
                     aria-hidden="true"
-                    className={`hidden lg:block lg:grow lg:shrink lg:basis-0 lg:min-w-[6rem] xl:min-w-0 ${
-                      isRightPanelOpen ? 'xl:hidden' : ''
+                    className={`hidden lg:block lg:grow lg:shrink lg:basis-0 lg:min-w-[2rem] xl:min-w-0 ${
+                      isRightPanelOpen ? 'lg:hidden' : ''
                     }`}
                   />
 
@@ -583,34 +529,34 @@ export function AppShell({ children }: { children: ReactNode }) {
                     ref={searchSectionRef}
                     data-testid="header-search-section"
                     data-search-align={isRightPanelOpen ? 'start' : 'center'}
-                    className={`flex flex-1 min-w-0 items-center gap-2.5 lg:gap-3 lg:grow-0 lg:shrink lg:basis-[39.5rem] lg:max-w-[39.5rem] ${
-                      isRightPanelOpen ? 'xl:basis-[35.5rem] xl:max-w-[35.5rem]' : ''
+                    className={`flex flex-1 min-w-0 items-center gap-3 lg:grow-0 lg:shrink lg:basis-[39.5rem] max-w-[39.5rem] ${
+                      isRightPanelOpen ? 'lg:basis-[35.5rem] max-w-[35.5rem]' : ''
                     }`}
                   >
                     <Link
                       href="/liked"
                       aria-label={t.header.likedSongsAria}
                       title={t.header.likedSongsAria}
-                      aria-current={pathname === '/liked' ? 'page' : undefined}
+                      aria-current={likedActive ? 'page' : undefined}
                       className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border [box-shadow:var(--arc-shadow-control)] transition-colors ${
-                        pathname === '/liked'
+                        likedActive
                           ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
                           : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
                       }`}
                     >
                       <Heart
-                        className={`h-4 w-4 ${pathname === '/liked' ? 'fill-current' : ''}`}
+                        className={`h-4 w-4 ${likedActive ? 'fill-current' : ''}`}
                         aria-hidden="true"
                       />
                     </Link>
 
-                    <GlobalSearchBar className="relative flex-1 min-w-0" routeKey={pathname} />
+                    <GlobalSearchBar className="relative flex-1 min-w-0" routeKey={normalizedPath} />
                   </div>
 
                   <div
                     ref={rightControlsSpacerRef}
-                    className={`hidden lg:flex lg:grow lg:shrink lg:min-w-fit lg:items-center lg:justify-end ${
-                      isRightPanelOpen ? 'lg:basis-[3.5rem] xl:basis-0' : 'lg:basis-[3.5rem]'
+                    className={`flex shrink-0 items-center justify-end lg:grow lg:min-w-fit ${
+                      isRightPanelOpen ? 'lg:basis-0' : 'lg:basis-[3.5rem]'
                     }`}
                   >
                     <div
@@ -651,24 +597,24 @@ export function AppShell({ children }: { children: ReactNode }) {
                           data-testid="desktop-right-panel-toggle"
                           onClick={handleDesktopToolbarPanelToggle}
                           aria-label={
-                            desktopToolbarPanelOpen
+                            isRightPanelOpen
                               ? t.header.hideRightPanel
                               : t.header.showRightPanel
                           }
                           title={
-                            desktopToolbarPanelOpen
+                            isRightPanelOpen
                               ? t.header.hideRightPanel
                               : t.header.showRightPanel
                           }
-                          aria-expanded={desktopToolbarPanelOpen}
+                          aria-expanded={isRightPanelOpen}
                           aria-controls="arctune-right-panel"
                           className={`m3-spring inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] ${
-                            desktopToolbarPanelOpen
+                            isRightPanelOpen
                               ? 'text-[var(--arc-accent-text)] hover:text-[var(--md-sys-color-on-surface)]'
                               : 'text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)]'
                           }`}
                         >
-                          {desktopToolbarPanelOpen ? (
+                          {isRightPanelOpen ? (
                             <ChevronRight className="h-5 w-5" aria-hidden="true" />
                           ) : (
                             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -685,69 +631,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </main>
 
-            {player && (
-              <NowPlayingWorkspace
-                isDesktopOpen={isRightPanelOpen}
-                isSheetOpen={isSheetOpen}
-                onOpenSheet={() => setIsSheetOpen(true)}
-                onCloseSheet={() => setIsSheetOpen(false)}
-              />
-            )}
+            {player && <NowPlayingWorkspace isDesktopOpen={isRightPanelOpen} />}
           </div>
         </div>
 
-        {player && (
-          <PlayerBar isSheetOpen={isSheetOpen} onOpenSheet={() => setIsSheetOpen(true)} />
-        )}
+        {player && <PlayerBar isSheetOpen={false} onOpenSheet={handleDesktopToolbarPanelToggle} />}
       </div>
-
-      <nav
-        aria-label={t.nav.mobileNav}
-        className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[var(--arc-border-subtle)] glisse-glass px-1.5 py-1.5"
-      >
-        <SlidingSegmentedGroup
-          activeKey={desktopActiveSegment}
-          variant="tab-bar"
-          role="none"
-          className="grid grid-cols-4 gap-1"
-          pillClassName="rounded-2xl border border-[var(--arc-accent-border)] bg-[var(--arc-nav-active)] [box-shadow:var(--arc-shadow-control)]"
-        >
-          {[
-            { href: '/', label: t.nav.home, icon: Home },
-            { href: '/categories', label: t.nav.categories, icon: LayoutGrid },
-            { href: '/artists', label: t.nav.artists, icon: Users },
-            { href: '/library', label: t.nav.library, icon: ListMusic },
-          ].map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === '/'
-                ? pathname === '/'
-                : pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`) ||
-                  (item.href === '/library' && pathname.startsWith('/playlist/'));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                data-segment-id={item.href}
-                draggable={false}
-                aria-current={active ? 'page' : undefined}
-                className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-2xl border min-h-12 py-1 text-[11px] font-semibold transition-colors ${
-                  active
-                    ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--md-sys-color-on-surface)]'
-                    : 'border-transparent text-[var(--arc-text-secondary)]'
-                }`}
-              >
-                <Icon
-                  className={`h-5 w-5 ${active ? 'text-[var(--arc-accent-text)]' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="truncate max-w-full px-1">{item.label}</span>
-              </Link>
-            );
-          })}
-        </SlidingSegmentedGroup>
-      </nav>
 
       <GlisseInteractionController />
       <SmoothScrollController mainScrollRef={mainScrollRef} wrapperScrollRef={wrapperScrollRef} />

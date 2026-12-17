@@ -49,7 +49,7 @@ export default function LibraryPage() {
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4">
             {playlists.map((pl) => {
-              const playlistHref = `/playlist/${encodeURIComponent(pl.id)}`;
+              const playlistHref = `/playlist?id=${encodeURIComponent(pl.id)}`;
               return (
                 <article
                   key={pl.id}

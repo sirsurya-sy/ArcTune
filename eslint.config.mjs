@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     'coverage/**',
     'playwright-report/**',
     'test-results/**',
+    'src-tauri/**',
+    '.desktop-build-tmp/**',
     'next-env.d.ts',
   ]),
 ]);

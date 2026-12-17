@@ -74,6 +74,8 @@ export function SettingsView() {
     setGlassMotionEnabled,
     setSmoothScrollEnabled,
     setWavyProgressEnabled,
+    setLowEndMode,
+    setShowScrollbars,
   } = useTheme();
 
   const followCoverArt = settings.colorSource === 'dynamic';
@@ -151,6 +153,22 @@ export function SettingsView() {
           description={t.settingsModal.wavyProgressHint}
           checked={settings.wavyProgressEnabled}
           onCheckedChange={setWavyProgressEnabled}
+        />
+
+        <SettingsSwitchRow
+          id="setting-low-end-mode"
+          title={t.settingsModal.lowEndModeTitle}
+          description={t.settingsModal.lowEndModeHint}
+          checked={settings.lowEndMode}
+          onCheckedChange={setLowEndMode}
+        />
+
+        <SettingsSwitchRow
+          id="setting-show-scrollbars"
+          title={t.settingsModal.showScrollbarsTitle}
+          description={t.settingsModal.showScrollbarsHint}
+          checked={settings.showScrollbars}
+          onCheckedChange={setShowScrollbars}
         />
       </SettingsGroup>
     </div>

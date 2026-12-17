@@ -52,10 +52,12 @@ import {
 import { getAllCachedSearchTracks } from '@/lib/search/searchCache';
 import {
   buildRecommendedQueueTracks,
+  extractSongIdentity,
   inferTrackProfile,
   isSameUnderlyingSong,
 } from '@/lib/music/recommendations';
 import { RELATED_MOOD_POOL } from '@/lib/youtube/seeds';
+import { buildApiUrl, getYouTubePlayerOrigin } from '@/lib/api/config';
 import { loadYouTubeIframeApi, type YTPlayer } from '@/lib/player/youtubeIframeLoader';
 import { fetchTrackSeed, getCachedTrackSeed } from '@/lib/theme/cardPaletteCache';
 import { useTheme } from '@/context/ThemeContext';
@@ -173,12 +175,12 @@ export function PlayerProvider({
   onTrackStarted?: (track: Track) => void;
 }) {
   const { settings: themeSettings, applyTrackSeed } = useTheme();
-  const crossfadeEnabledRef = useRef(themeSettings.crossfadeEnabled);
+  const crossfadeEnabledRef = useRef(themeSettings.crossfadeEnabled && !themeSettings.lowEndMode);
   const audioFadeEnabledRef = useRef(themeSettings.audioFadeEnabled);
   const autoRecommendEnabledRef = useRef(themeSettings.autoRecommendEnabled);
   useEffect(() => {
-    crossfadeEnabledRef.current = themeSettings.crossfadeEnabled;
-  }, [themeSettings.crossfadeEnabled]);
+    crossfadeEnabledRef.current = themeSettings.crossfadeEnabled && !themeSettings.lowEndMode;
+  }, [themeSettings.crossfadeEnabled, themeSettings.lowEndMode]);
   useEffect(() => {
     audioFadeEnabledRef.current = themeSettings.audioFadeEnabled;
   }, [themeSettings.audioFadeEnabled]);
@@ -205,6 +207,7 @@ export function PlayerProvider({
   const [sleepTimerEndAt, setSleepTimerEndAt] = useState<number | null>(null);
   const [sleepTimerRemainingSec, setSleepTimerRemainingSec] = useState(0);
   const sleepTimerModeRef = useRef<'off' | 'duration' | 'end-of-track'>('off');
+  const remoteFallbackAttemptedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     sleepTimerModeRef.current = sleepTimerMode;
   }, [sleepTimerMode]);
@@ -736,8 +739,9 @@ export function PlayerProvider({
           modestbranding: 1,
           enablejsapi: 1,
         };
-        if (typeof window !== 'undefined' && window.location.origin) {
-          playerVars.origin = window.location.origin;
+        const safeOrigin = getYouTubePlayerOrigin();
+        if (safeOrigin) {
+          playerVars.origin = safeOrigin;
         }
 
         ytPlayersRef.current[deckIdx] = new YT.Player(mountNode, {
@@ -967,43 +971,111 @@ export function PlayerProvider({
                 return;
               }
 
-              syncIsPlaying(false);
-              setIsBuffering(false);
-              const isEmbedBlocked = errorCode === 101 || errorCode === 150 || errorCode === 100;
-              const result = markTrackFailedAndAdvance(queueStateRef.current, failedTrack.id);
-              const watchUrl = `https://www.youtube.com/watch?v=${failedTrack.id}`;
+              const finalizePlaybackFailure = (targetTrack: Track, code: number) => {
+                syncIsPlaying(false);
+                setIsBuffering(false);
+                const isEmbedBlocked = code === 101 || code === 150 || code === 100;
+                const result = markTrackFailedAndAdvance(queueStateRef.current, targetTrack.id);
+                const watchUrl = `https://www.youtube.com/watch?v=${targetTrack.id}`;
 
-              if (isEmbedBlocked) {
-                pushNotice(
-                  'warning',
-                  result.exhausted
-                    ? playerText.embedBlockedOnly(failedTrack.title)
-                    : playerText.embedBlockedNext(failedTrack.title),
-                  watchUrl,
-                );
-              } else if (errorCode === 5) {
-                pushNotice(
-                  'warning',
-                  result.exhausted
-                    ? playerText.html5ErrorOnly(failedTrack.title)
-                    : playerText.html5ErrorNext(failedTrack.title),
-                  watchUrl,
-                );
-              } else {
-                pushNotice(
-                  'warning',
-                  playerText.playFailedCode(failedTrack.title, errorCode),
-                  watchUrl,
-                );
+                if (isEmbedBlocked) {
+                  pushNotice(
+                    'warning',
+                    result.exhausted
+                      ? playerText.embedBlockedOnly(targetTrack.title)
+                      : playerText.embedBlockedNext(targetTrack.title),
+                    watchUrl,
+                  );
+                } else if (code === 5) {
+                  pushNotice(
+                    'warning',
+                    result.exhausted
+                      ? playerText.html5ErrorOnly(targetTrack.title)
+                      : playerText.html5ErrorNext(targetTrack.title),
+                    watchUrl,
+                  );
+                } else {
+                  pushNotice(
+                    'warning',
+                    playerText.playFailedCode(targetTrack.title, code),
+                    watchUrl,
+                  );
+                }
+
+                if (!result.exhausted) {
+                  resumeSeekRef.current = 0;
+                  pendingSeekSecRef.current = 0;
+                  desiredPlayingRef.current = true;
+                  targetVideoIdsRef.current[deckIdx] = getCurrentTrack(result.state)?.id ?? null;
+                  setQueueState(result.state);
+                }
+              };
+
+              const shouldTryRemoteFallback =
+                (errorCode === 101 || errorCode === 150 || errorCode === 100 || errorCode === 5) &&
+                typeof fetch === 'function' &&
+                !remoteFallbackAttemptedRef.current.has(failedTrack.id);
+
+              if (shouldTryRemoteFallback) {
+                remoteFallbackAttemptedRef.current.add(failedTrack.id);
+                setIsBuffering(true);
+                const identity = extractSongIdentity(failedTrack.title, failedTrack.channelTitle);
+                const searchQuery = [identity.primaryArtist, identity.coreTitle, 'official audio']
+                  .filter(Boolean)
+                  .join(' ')
+                  .trim() || `${failedTrack.title} audio`;
+
+                void fetch(buildApiUrl(`/api/youtube/search?q=${encodeURIComponent(searchQuery)}`))
+                  .then((res) => (res.ok ? res.json() : null))
+                  .then((json: { ok?: boolean; data?: { tracks?: Track[] } } | null) => {
+                    if (
+                      unmountedRef.current ||
+                      playerTokensRef.current[deckIdx] !== instanceToken ||
+                      getCurrentTrack(queueStateRef.current)?.id !== failedTrack.id
+                    ) {
+                      return;
+                    }
+                    const failedSet = new Set([
+                      ...queueStateRef.current.failedIds,
+                      failedTrack.id,
+                    ]);
+                    const candidates = json?.ok && Array.isArray(json.data?.tracks) ? json.data.tracks : [];
+                    const alternate =
+                      candidates.find(
+                        (item) =>
+                          !failedSet.has(item.id) &&
+                          isSameUnderlyingSong(item, failedTrack),
+                      ) ?? null;
+
+                    if (alternate) {
+                      resumeSeekRef.current = resumeAt > 1 ? resumeAt : 0;
+                      pendingSeekSecRef.current = 0;
+                      desiredPlayingRef.current = true;
+                      syncIsPlaying(true);
+                      setIsBuffering(true);
+                      pushNotice('info', playerText.switchedFallback(failedTrack.title));
+                      setQueueState((prev) =>
+                        replaceTrackVideoWithFallback(prev, failedTrack.id, alternate.id),
+                      );
+                      return;
+                    }
+
+                    finalizePlaybackFailure(failedTrack, errorCode);
+                  })
+                  .catch(() => {
+                    if (
+                      unmountedRef.current ||
+                      playerTokensRef.current[deckIdx] !== instanceToken ||
+                      getCurrentTrack(queueStateRef.current)?.id !== failedTrack.id
+                    ) {
+                      return;
+                    }
+                    finalizePlaybackFailure(failedTrack, errorCode);
+                  });
+                return;
               }
 
-              if (!result.exhausted) {
-                resumeSeekRef.current = 0;
-                pendingSeekSecRef.current = 0;
-                desiredPlayingRef.current = true;
-                targetVideoIdsRef.current[deckIdx] = getCurrentTrack(result.state)?.id ?? null;
-                setQueueState(result.state);
-              }
+              finalizePlaybackFailure(failedTrack, errorCode);
             },
           },
         });
@@ -1323,7 +1395,7 @@ export function PlayerProvider({
       });
       if (anchorTrack.category) params.set('category', anchorTrack.category);
       if (excludeIds.length > 0) params.set('excludeIds', excludeIds.join(','));
-      void fetch(`/api/youtube/recommendations?${params.toString()}`)
+      void fetch(buildApiUrl(`/api/youtube/recommendations?${params.toString()}`))
         .then((res) => (res.ok ? res.json() : null))
         .then((json: { ok?: boolean; data?: { tracks?: Track[] } } | null) => {
           if (json?.ok && Array.isArray(json.data?.tracks) && json.data.tracks.length > 0) {

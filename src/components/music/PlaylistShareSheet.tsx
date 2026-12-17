@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Share2, X } from 'lucide-react';
 import type { Playlist } from '@/types/music';
+import { getShareBaseUrl } from '@/lib/api/config';
 import { encodeSharedPlaylist } from '@/lib/share/playlistCodec';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 
@@ -30,7 +31,7 @@ export function PlaylistShareSheet({ playlist, onClose }: PlaylistShareSheetProp
 
   const encoded = useMemo(() => {
     if (!playlist) return null;
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = getShareBaseUrl();
     return encodeSharedPlaylist(playlist, origin);
   }, [playlist]);
 

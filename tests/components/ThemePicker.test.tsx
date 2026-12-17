@@ -14,6 +14,8 @@ function ThemeTestHarness() {
       <span data-testid="crossfade">{String(settings.crossfadeEnabled)}</span>
       <span data-testid="smooth-scroll">{String(settings.smoothScrollEnabled)}</span>
       <span data-testid="wavy-progress">{String(settings.wavyProgressEnabled)}</span>
+      <span data-testid="low-end-mode">{String(settings.lowEndMode)}</span>
+      <span data-testid="show-scrollbars">{String(settings.showScrollbars)}</span>
       <SettingsPage />
     </div>
   );
@@ -59,8 +61,16 @@ describe('SettingsPage & ThemeContext', () => {
     fireEvent.click(screen.getByRole('switch', { name: /Crossfade Tracks/i }));
     fireEvent.click(screen.getByRole('switch', { name: /Smooth Scrolling/i }));
     fireEvent.click(screen.getByRole('switch', { name: /Wavy Progress Bar/i }));
+    expect(screen.getByTestId('show-scrollbars')).toHaveTextContent('false');
+    expect(document.documentElement.dataset.scrollbars).toBe('hidden');
+    fireEvent.click(screen.getByRole('switch', { name: /Low-End Performance Mode/i }));
+    fireEvent.click(screen.getByRole('switch', { name: /Show Scrollbars/i }));
     expect(screen.getByTestId('crossfade')).toHaveTextContent('false');
     expect(screen.getByTestId('smooth-scroll')).toHaveTextContent('false');
     expect(screen.getByTestId('wavy-progress')).toHaveTextContent('false');
+    expect(screen.getByTestId('low-end-mode')).toHaveTextContent('true');
+    expect(screen.getByTestId('show-scrollbars')).toHaveTextContent('true');
+    expect(document.documentElement.dataset.performanceMode).toBe('lite');
+    expect(document.documentElement.dataset.scrollbars).toBe('visible');
   });
 });

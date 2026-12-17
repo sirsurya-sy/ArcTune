@@ -1,4 +1,4 @@
-const MAX_MAP_CACHE_ENTRIES = 32;
+const MAX_MAP_CACHE_ENTRIES = 12;
 const displacementMapCache = new Map<string, string>();
 
 export interface CapsuleLensMap {

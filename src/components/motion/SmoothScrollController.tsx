@@ -129,7 +129,8 @@ export function SmoothScrollController({
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
   const theme = useOptionalTheme();
-  const smoothScrollEnabled = theme?.settings.smoothScrollEnabled ?? true;
+  const smoothScrollEnabled =
+    (theme?.settings.smoothScrollEnabled ?? true) && !(theme?.settings.lowEndMode ?? false);
 
   const statesRef = useRef<WeakMap<HTMLElement, ContainerScrollState>>(new WeakMap());
   const activeContainersRef = useRef<Set<HTMLElement>>(new Set());

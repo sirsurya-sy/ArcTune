@@ -10,6 +10,9 @@ import {
   buildDailySpotlightTracks,
   buildFollowingFeedTracks,
   buildMadeForYouMixes,
+  buildNewMusicFridayTracks,
+  buildPersonalRecommendations,
+  buildTopChartsList,
   formatCountdownParts,
   UPCOMING_RELEASES,
 } from '@/lib/music/homeDiscovery';
@@ -133,5 +136,34 @@ describe('Lyrics parser, library social toggles & Home discovery engine', () => 
     expect(idDay1.every((t) => t.id !== 'globalNoiseInIdChart')).toBe(true);
     expect(idDay1.every((t) => t.category?.startsWith('Indonesian') || t.language === 'id')).toBe(true);
     expect(idDay1.map((t) => t.id)).not.toEqual(idDay2.map((t) => t.id));
+  });
+
+  it('rotates My Wave charts, New Music Friday, and personal recommendations daily across different dateKeys', () => {
+    const largeChartPool = Array.from({ length: 40 }, (_, idx) => ({
+      id: `chartTrack${String(idx).padStart(2, '0')}`,
+      title: `Artist ${idx} - Track ${idx}`,
+      channelTitle: `Artist ${idx}`,
+      thumbnailUrl: `https://i.ytimg.com/vi/chartTrack${String(idx).padStart(2, '0')}/hqdefault.jpg`,
+      durationSec: 200,
+      category: idx % 2 === 0 ? 'Global Pop' : 'Electronic',
+      language: 'en' as const,
+    }));
+
+    const waveDay1 = buildTopChartsList(largeChartPool, largeChartPool, 'GLOBAL', '2026-12-16');
+    const waveDay2 = buildTopChartsList(largeChartPool, largeChartPool, 'GLOBAL', '2026-12-17');
+    expect(waveDay1.slice(0, 10).map((t) => t.id)).not.toEqual(
+      waveDay2.slice(0, 10).map((t) => t.id),
+    );
+
+    const nmfDay1 = buildNewMusicFridayTracks(largeChartPool, largeChartPool, '2026-12-16');
+    const nmfDay2 = buildNewMusicFridayTracks(largeChartPool, largeChartPool, '2026-12-17');
+    expect(nmfDay1.map((t) => t.id)).not.toEqual(nmfDay2.map((t) => t.id));
+
+    const t = getMessages('en');
+    const recDay1 = buildPersonalRecommendations(largeChartPool, [], [], t, '2026-12-16');
+    const recDay2 = buildPersonalRecommendations(largeChartPool, [], [], t, '2026-12-17');
+    expect(recDay1[0]?.tracks.map((item) => item.id)).not.toEqual(
+      recDay2[0]?.tracks.map((item) => item.id),
+    );
   });
 });
