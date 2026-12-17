@@ -235,19 +235,17 @@ export function FullscreenLyricsModal({
         } as CSSProperties
       }
     >
-      {/* Dynamic soft blurred organic color diffusion from active album artwork */}
+      {/* Dynamic multi-layer artwork ambient glow background */}
       <div
         aria-hidden="true"
         data-testid="fullscreen-ambient-backdrop"
         data-ambient-palette={ambientColors.join(',')}
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="arc-ambient-diffusion-canvas">
-          <div className="arc-ambient-orb arc-ambient-orb-1" />
-          <div className="arc-ambient-orb arc-ambient-orb-2" />
-          <div className="arc-ambient-orb arc-ambient-orb-3" />
-          <div className="arc-ambient-orb arc-ambient-orb-4" />
-        </div>
+        <div className="arc-ambient-orb arc-ambient-orb-1" />
+        <div className="arc-ambient-orb arc-ambient-orb-2" />
+        <div className="arc-ambient-orb arc-ambient-orb-3" />
+        <div className="arc-ambient-orb arc-ambient-orb-4" />
         <div className="arc-ambient-scrim absolute inset-0" />
       </div>
 

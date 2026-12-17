@@ -82,7 +82,7 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             {
                 window_builder = window_builder.additional_browser_args(
-                    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache,Translate,OptimizationHints,MediaRouter,DialMediaRouteProvider --enable-low-end-device-mode --renderer-process-limit=2 --num-raster-threads=1 --disable-gpu-shader-disk-cache --disk-cache-size=20971520 --media-cache-size=20971520 --js-flags=--optimize-for-size",
+                    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache,Translate,OptimizationHints,MediaRouter,DialMediaRouteProvider --renderer-process-limit=2 --disable-gpu-shader-disk-cache --disk-cache-size=20971520 --media-cache-size=20971520 --js-flags=--optimize-for-size",
                 );
             }
 

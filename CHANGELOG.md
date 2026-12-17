@@ -4,6 +4,18 @@ All notable changes to ArcTune are documented in this file.
 
 The format follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-17
+
+### Category
+PATCH — Restore True 32-bit Desktop Color Rendering & Website Fullscreen Lyrics Ambient
+
+### Summary
+Removed the WebView2 flag that degraded images and gradients to 16-bit color depth and restored the original website Fullscreen Lyrics blurred multi-orb ambient glow.
+
+### Bug Fixes
+- Removed `--enable-low-end-device-mode` and `--num-raster-threads=1` from WebView2 launch args in `src-tauri/src/lib.rs` to eliminate 16-bit color posterization and grid dithering artifacts on cover artwork and gradients.
+- Restored the original website Fullscreen Lyrics blurred multi-orb ambient background (`.arc-ambient-orb-*` with per-layer blur + saturation and original `extractImageSeed.ts` chromatic vibrancy) so desktop visual tones and accents match the web version identically.
+
 ## [0.2.1] - 2026-12-17
 
 ### Category

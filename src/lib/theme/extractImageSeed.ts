@@ -29,8 +29,8 @@ function hueDistance(hueA: number, hueB: number): number {
 }
 
 function tuneAmbientHctHex(hue: number, chroma: number, tone: number): string {
-  const safeChroma = chroma < 10 ? 16 : clampNum(chroma * 0.84, 24, 62);
-  const safeTone = clampNum(tone, 28, 56);
+  const safeChroma = chroma < 10 ? 18 : clampNum(chroma * 0.92, 34, 78);
+  const safeTone = clampNum(tone, 34, 64);
   return hexFromArgb(Hct.from(wrapHue(hue), safeChroma, safeTone).toInt()).toUpperCase();
 }
 
@@ -39,12 +39,12 @@ export function deriveAmbientTriadFromSeed(seedHex: string): [string, string, st
   const safe = normalizeHexColor(seedHex, DEFAULT_SEED_COLOR);
   const hct = Hct.fromInt(argbFromHex(safe));
   const baseHue = hct.chroma < 10 ? 205 : hct.hue;
-  const baseChroma = hct.chroma < 10 ? 20 : clampNum(hct.chroma * 0.88, 26, 62);
-  const baseTone = clampNum(hct.tone, 30, 54);
+  const baseChroma = hct.chroma < 10 ? 24 : clampNum(hct.chroma, 36, 78);
+  const baseTone = clampNum(hct.tone, 38, 60);
 
   const primary = tuneAmbientHctHex(baseHue, baseChroma, baseTone);
-  const secondary = tuneAmbientHctHex(baseHue - 24, baseChroma * 0.92, baseTone + 6);
-  const tertiary = tuneAmbientHctHex(baseHue + 26, baseChroma * 0.88, baseTone - 5);
+  const secondary = tuneAmbientHctHex(baseHue - 26, baseChroma * 0.94, baseTone + 6);
+  const tertiary = tuneAmbientHctHex(baseHue + 28, baseChroma * 0.9, baseTone - 5);
   return [primary, secondary, tertiary];
 }
 
@@ -144,14 +144,14 @@ export function extractAmbientPaletteFromRgba(
   );
   if (tunedColors.length === 1) {
     tunedColors.push(
-      tuneAmbientHctHex(base.hue - 24, base.chroma * 0.92, base.tone + 6),
-      tuneAmbientHctHex(base.hue + 26, base.chroma * 0.88, base.tone - 5),
+      tuneAmbientHctHex(base.hue - 26, base.chroma * 0.94, base.tone + 6),
+      tuneAmbientHctHex(base.hue + 28, base.chroma * 0.9, base.tone - 5),
     );
   } else if (tunedColors.length === 2) {
     const second = chosenHcts[1];
     const thirdHue =
-      hueDistance(base.hue + 26, second.hue) >= 18 ? base.hue + 26 : base.hue - 28;
-    tunedColors.push(tuneAmbientHctHex(thirdHue, base.chroma * 0.88, base.tone - 3));
+      hueDistance(base.hue + 28, second.hue) >= 18 ? base.hue + 28 : base.hue - 30;
+    tunedColors.push(tuneAmbientHctHex(thirdHue, base.chroma * 0.9, base.tone - 3));
   }
 
   return {
