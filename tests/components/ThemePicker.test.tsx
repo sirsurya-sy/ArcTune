@@ -26,7 +26,7 @@ describe('SettingsPage & ThemeContext', () => {
     localStorage.clear();
   });
 
-  it('defaults to light mode with right-aligned switches, removes presets, and updates custom accent & playback configs interactively', () => {
+  it('defaults to dark mode with right-aligned switches, removes presets, and updates custom accent & playback configs interactively', () => {
     render(
       <LanguageProvider>
         <ThemeProvider>
@@ -35,7 +35,7 @@ describe('SettingsPage & ThemeContext', () => {
       </LanguageProvider>,
     );
 
-    expect(screen.getByTestId('mode')).toHaveTextContent('light');
+    expect(screen.getByTestId('mode')).toHaveTextContent('dark');
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Coral Pulse/i })).toBeNull();
     expect(screen.queryByLabelText(/Pick custom color/i)).toBeNull();
@@ -44,16 +44,20 @@ describe('SettingsPage & ThemeContext', () => {
     const followCoverSwitch = screen.getByRole('switch', { name: /Follow Cover Art/i });
     expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByTestId('seed')).toHaveTextContent('#FA243C');
-    expect(screen.getByTestId('primary')).toHaveTextContent('#FA243C');
+    expect(screen.getByTestId('primary')).toHaveTextContent('#FF475C');
     expect(followCoverSwitch.parentElement?.querySelector('label svg')).toBeNull();
     fireEvent.click(followCoverSwitch);
     expect(followCoverSwitch).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(followCoverSwitch);
     expect(followCoverSwitch).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByTestId('seed')).toHaveTextContent('#FA243C');
-    expect(screen.getByTestId('primary')).toHaveTextContent('#FA243C');
+    expect(screen.getByTestId('primary')).toHaveTextContent('#FF475C');
 
     const darkSwitch = screen.getByRole('switch', { name: /Dark Mode/i });
+    expect(darkSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(darkSwitch);
+    expect(screen.getByTestId('mode')).toHaveTextContent('light');
+    expect(darkSwitch).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(darkSwitch);
     expect(screen.getByTestId('mode')).toHaveTextContent('dark');
     expect(darkSwitch).toHaveAttribute('aria-checked', 'true');

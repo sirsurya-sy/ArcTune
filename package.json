@@ -1,14 +1,17 @@
 {
   "name": "arctune",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "sync:version": "node scripts/sync-version-manifest.mjs",
+    "prebuild": "node scripts/sync-version-manifest.mjs",
     "build": "next build",
     "build:desktop": "node scripts/build-desktop.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
+    "tauri:build:win": "tauri build --bundles nsis,msi",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

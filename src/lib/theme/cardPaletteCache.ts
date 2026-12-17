@@ -1,6 +1,9 @@
 import { Hct, argbFromHex, hexFromArgb } from '@material/material-color-utilities';
-import { normalizeHexColor } from '@/lib/theme/m3Theme';
-import { deriveAmbientTriadFromSeed } from '@/lib/theme/extractImageSeed';
+import { DEFAULT_SEED_COLOR, normalizeHexColor } from '@/lib/theme/m3Theme';
+import {
+  deriveAmbientTriadFromSeed,
+  extractAmbientPaletteFromRgba,
+} from '@/lib/theme/extractImageSeed';
 import { buildApiUrl } from '@/lib/api/config';
 import { isValidYouTubeVideoId } from '@/lib/youtube/parsers';
 
@@ -203,4 +206,61 @@ export async function fetchTrackSeed(videoId: string): Promise<string | null> {
 export async function fetchTrackAmbient(videoId: string): Promise<AmbientTriad | null> {
   const entry = await fetchTrackPaletteEntry(videoId);
   return entry?.ambientColors ?? null;
+}
+
+/**
+ * Fallback client-side dominant + supporting artwork color extraction via a tiny 24x24 canvas.
+ * Handles custom/non-YouTube artwork URLs or offline thumbnails without introducing static colors.
+ */
+export function extractClientArtworkAmbient(
+  trackId: string,
+  imageUrl: string,
+): Promise<AmbientTriad | null> {
+  hydrateFromStorage();
+  const cachedAmbient = ambientMemoryCache.get(trackId);
+  if (cachedAmbient) return Promise.resolve(cachedAmbient);
+  if (typeof window === 'undefined' || typeof Image === 'undefined' || !imageUrl) {
+    return Promise.resolve(null);
+  }
+
+  return new Promise<AmbientTriad | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    let settled = false;
+    const finish = (result: AmbientTriad | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    const timer = window.setTimeout(() => finish(null), 3500);
+
+    img.onload = () => {
+      window.clearTimeout(timer);
+      try {
+        const size = 24;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+          finish(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, size, size);
+        const pixelData = ctx.getImageData(0, 0, size, size).data;
+        const extracted = extractAmbientPaletteFromRgba(pixelData, size, size, DEFAULT_SEED_COLOR);
+        seedMemoryCache.set(trackId, extracted.seedHex);
+        ambientMemoryCache.set(trackId, extracted.ambientColors);
+        finish(extracted.ambientColors);
+      } catch {
+        // Cross-origin image without CORS headers cannot be read via canvas cleanly.
+        finish(null);
+      }
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      finish(null);
+    };
+    img.src = imageUrl;
+  });
 }

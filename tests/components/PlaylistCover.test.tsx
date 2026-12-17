@@ -82,12 +82,6 @@ describe('PlaylistCover and updated page headers', () => {
     expect(placeholderBox).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Night Mix' })).toHaveAttribute(
       'src',
-      '/brand/arctune-mark-light.svg',
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Switch Dark' }));
-    expect(screen.getByRole('img', { name: 'Night Mix' })).toHaveAttribute(
-      'src',
       '/brand/arctune-mark-dark.svg',
     );
 
@@ -95,6 +89,12 @@ describe('PlaylistCover and updated page headers', () => {
     expect(screen.getByRole('img', { name: 'Night Mix' })).toHaveAttribute(
       'src',
       '/brand/arctune-mark-light.svg',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch Dark' }));
+    expect(screen.getByRole('img', { name: 'Night Mix' })).toHaveAttribute(
+      'src',
+      '/brand/arctune-mark-dark.svg',
     );
 
     const { container: customContainer } = render(

@@ -36,8 +36,8 @@ function FullscreenLyricsHarness() {
       <button type="button" onClick={() => seekTo(14)}>
         Seek 14s
       </button>
-      <button type="button" onClick={() => setMode('dark')}>
-        Enable Dark
+      <button type="button" onClick={() => setMode('light')}>
+        Enable Light
       </button>
       <button type="button" onClick={() => setColorSource('dynamic')}>
         Enable Follow Cover
@@ -227,12 +227,12 @@ describe('FullscreenLyricsModal, vocal timestamp sync, and unified dynamic palet
       expect(activeLine?.style.backgroundColor).toBe('transparent');
     });
 
-    // Switching to dark mode updates theme tokens immediately without unmounting fullscreen view
-    const lightBg = screen.getByTestId('theme-lyrics-bg').textContent;
-    fireEvent.click(screen.getByRole('button', { name: 'Enable Dark' }));
+    // Switching to light mode updates theme tokens immediately without unmounting fullscreen view
+    const darkBg = screen.getByTestId('theme-lyrics-bg').textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Enable Light' }));
     await waitFor(() => {
-      expect(document.documentElement.dataset.themeMode).toBe('dark');
-      expect(screen.getByTestId('theme-lyrics-bg').textContent).not.toBe(lightBg);
+      expect(document.documentElement.dataset.themeMode).toBe('light');
+      expect(screen.getByTestId('theme-lyrics-bg').textContent).not.toBe(darkBg);
     });
 
     // Switching tracks updates dynamic accent seed & smoothly updates ambient triad colors on the background layer

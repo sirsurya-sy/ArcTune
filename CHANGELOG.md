@@ -4,6 +4,33 @@ All notable changes to ArcTune are documented in this file.
 
 The format follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-17
+
+### Category
+PATCH — Soft Blurred Fullscreen Ambient Diffusion & Dark Mode Default
+
+### Summary
+Replaced concentric radial ambient rings on the Fullscreen Lyrics stage with organic blurred cover-color diffusion and set Dark Mode as the default theme.
+
+### Improvements
+- Rebuilt `.arc-ambient-diffusion-canvas` and `.arc-ambient-orb-*` in `globals.css` with single-pass GPU blur diffusion, wide organic mist gradients, and soft contrast scrims to eliminate banding, radial rings, radar silhouettes, and sharp gradient edges.
+- Added client-side canvas artwork color extraction fallback (`extractClientArtworkAmbient`) and tuned `extractImageSeed.ts` chroma/tone ranges for natural cover-matched transitions across tracks while preserving layout, artwork, controls, and lyric sync.
+- Set Dark Mode (`dark`) as the default application theme in `ThemeContext.tsx`, `globals.css`, and the pre-paint bootstrap script in `layout.tsx`.
+
+## [0.2.0] - 2026-12-17
+
+### Category
+MINOR — Automatic Update Detection, Optional Update System, and Multi-Platform Packaging
+
+### Summary
+Added background version checking with non-intrusive update notifications, optional Update Now / Later controls, Settings version diagnostics, and cross-platform installer workflows with Code Signing support.
+
+### Features
+- Added centralized SemVer comparison, `CHANGELOG.md` parser, `public/version.json` manifest generator, and uncached `/api/version` endpoint (`Cache-Control: no-store`).
+- Implemented `UpdateProvider` and floating `UpdateNotificationBanner` with startup, periodic (7-minute), and tab-focus detection plus optional `Update Now` and `Later` actions without interrupting playback or forcing reloads.
+- Extended Settings `Application Info` with Current Version, Latest Version, Last Checked timestamp, live Update Status, and manual `Check for Updates` trigger.
+- Configured Windows MSI + NSIS bundling in Tauri and added `.github/workflows/release.yml` + `docs/RELEASE_AND_SIGNING.md` for Windows (MSI/NSIS/MSIX + Authenticode/Azure Trusted Signing), macOS (DMG + Notarization), and Linux (DEB/RPM) releases.
+
 ## [0.1.1] - 2026-12-17
 
 ### Category

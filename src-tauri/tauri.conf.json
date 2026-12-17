@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ArcTune",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "identifier": "app.arctune.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -18,7 +18,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": "all",
+    "publisher": "ArcTune",
+    "category": "Music",
+    "shortDescription": "ArcTune - Ad-Free Music Streaming",
+    "longDescription": "Lightweight desktop music player with adaptive themes, playlists, and synchronized lyrics.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -27,12 +31,28 @@
       "icons/icon.ico"
     ],
     "windows": {
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
       "webviewInstallMode": {
         "type": "embedBootstrapper"
       },
       "nsis": {
         "installMode": "currentUser",
         "languages": ["English", "Indonesian"]
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "linux": {
+      "deb": {
+        "section": "sound"
+      },
+      "rpm": {
+        "release": "1"
       }
     }
   }

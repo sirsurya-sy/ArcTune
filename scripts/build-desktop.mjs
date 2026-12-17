@@ -71,6 +71,11 @@ try {
   // Clear stale .next cache so generated route types match the desktop export tree.
   removeIfExists(nextTypesDir);
 
+  execSync('node scripts/sync-version-manifest.mjs', {
+    cwd: rootDir,
+    stdio: 'inherit',
+  });
+
   execSync('npx next build', {
     cwd: rootDir,
     stdio: 'inherit',

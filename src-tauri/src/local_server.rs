@@ -68,6 +68,17 @@ fn handle_connection(mut stream: TcpStream, app: &AppHandle) {
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("GET");
     let raw_target = parts.next().unwrap_or("/");
+    let path_without_query = raw_target.split(['?', '#']).next().unwrap_or("/");
+
+    if method == "POST" && path_without_query == "/_desktop/open-release" {
+        let mut body_buf = [0u8; 1024];
+        let mut body_len = 0usize;
+        if let Ok(read_n) = reader.read(&mut body_buf) {
+            body_len = read_n;
+        }
+        handle_open_release_post(&mut stream, &body_buf[..body_len]);
+        return;
+    }
 
     if method != "GET" && method != "HEAD" {
         let _ = write_response(
@@ -80,7 +91,23 @@ fn handle_connection(mut stream: TcpStream, app: &AppHandle) {
         return;
     }
 
-    let path_without_query = raw_target.split(['?', '#']).next().unwrap_or("/");
+    if path_without_query == "/_desktop/info" {
+        let payload = format!(
+            r#"{{"isDesktop":true,"version":"{}","platform":"{}","arch":"{}","nativeUpdaterEnabled":false}}"#,
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        );
+        let _ = write_response(
+            &mut stream,
+            200,
+            "application/json; charset=utf-8",
+            payload.as_bytes(),
+            method == "HEAD",
+        );
+        return;
+    }
+
     if path_without_query.starts_with("/api/") {
         proxy_api_request(&mut stream, raw_target, method == "HEAD");
         return;
@@ -214,6 +241,59 @@ fn write_response(
         stream.write_all(body)?;
     }
     stream.flush()
+}
+
+fn is_trusted_release_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    if trimmed.len() > 260 || !trimmed.starts_with("https://github.com/sirsurya-sy/ArcTune/releases") {
+        return false;
+    }
+    trimmed.chars().all(|ch| ch.is_ascii_alphanumeric() || "-._~:/?#[]@!$&'()*+,;=%".contains(ch))
+}
+
+fn open_external_url(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
+            .spawn()?;
+        return Ok(());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open").arg(url).spawn()?;
+        return Ok(());
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open").arg(url).spawn()?;
+        return Ok(());
+    }
+}
+
+fn handle_open_release_post(stream: &mut TcpStream, body: &[u8]) {
+    let fallback_url = "https://github.com/sirsurya-sy/ArcTune/releases/latest";
+    let parsed_url = serde_json::from_slice::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v.get("url").and_then(|u| u.as_str()).map(|s| s.to_string()))
+        .unwrap_or_else(|| fallback_url.to_string());
+
+    if !is_trusted_release_url(&parsed_url) {
+        let err_body = br#"{"ok":false,"error":"Untrusted release URL"}"#;
+        let _ = write_response(stream, 400, "application/json; charset=utf-8", err_body, false);
+        return;
+    }
+
+    match open_external_url(&parsed_url) {
+        Ok(()) => {
+            let ok_body = br#"{"ok":true}"#;
+            let _ = write_response(stream, 200, "application/json; charset=utf-8", ok_body, false);
+        }
+        Err(_) => {
+            let err_body = br#"{"ok":false,"error":"Failed to open browser"}"#;
+            let _ = write_response(stream, 500, "application/json; charset=utf-8", err_body, false);
+        }
+    }
 }
 
 fn sanitize_path(raw_path: &str) -> String {

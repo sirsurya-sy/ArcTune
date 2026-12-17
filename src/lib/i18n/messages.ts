@@ -384,6 +384,27 @@ export interface Messages {
     previewHighlight: string;
     presetTaglines: Record<string, string>;
   };
+  updates: {
+    bannerTitle: string;
+    whatsNew: string;
+    updateNow: string;
+    updatingNow: string;
+    later: string;
+    closeAria: string;
+    currentVersionLabel: string;
+    latestVersionLabel: string;
+    lastCheckedLabel: string;
+    updateStatusLabel: string;
+    checkForUpdatesButton: string;
+    checkingStatus: string;
+    latestStatus: string;
+    availableStatus: string;
+    errorStatus: string;
+    neverChecked: string;
+    applyFailed: string;
+    readyWaiting: string;
+    desktopDownloadHint: string;
+  };
   shelves: Record<string, { title: string }>;
 }
 
@@ -791,6 +812,27 @@ const EN_MESSAGES: Messages = {
       'amber-vinyl': 'Warm analog glow',
       'rose-echo': 'Expressive pop',
     },
+  },
+  updates: {
+    bannerTitle: 'New Update Available',
+    whatsNew: "What's New",
+    updateNow: 'Update Now',
+    updatingNow: 'Updating...',
+    later: 'Later',
+    closeAria: 'Dismiss update notification',
+    currentVersionLabel: 'Current Version',
+    latestVersionLabel: 'Latest Version',
+    lastCheckedLabel: 'Last Checked',
+    updateStatusLabel: 'Update Status',
+    checkForUpdatesButton: 'Check for Updates',
+    checkingStatus: 'Checking for updates...',
+    latestStatus: "You're using the latest version.",
+    availableStatus: 'New update available.',
+    errorStatus: 'Unable to check for updates.',
+    neverChecked: 'Not checked yet',
+    applyFailed: 'Unable to load the update cleanly. Staying on your current version.',
+    readyWaiting: 'A newer version is ready to load.',
+    desktopDownloadHint: 'Opens official installer release without interrupting music.',
   },
   shelves: {
     'electronic-ncs': {
@@ -1209,6 +1251,27 @@ const ID_MESSAGES: Messages = {
       'amber-vinyl': 'Analog & akustik',
       'rose-echo': 'Ekspresif & pop',
     },
+  },
+  updates: {
+    bannerTitle: 'Pembaruan Baru Tersedia',
+    whatsNew: 'Yang Baru',
+    updateNow: 'Perbarui Sekarang',
+    updatingNow: 'Memperbarui...',
+    later: 'Nanti',
+    closeAria: 'Tutup notifikasi pembaruan',
+    currentVersionLabel: 'Versi Saat Ini',
+    latestVersionLabel: 'Versi Terbaru',
+    lastCheckedLabel: 'Terakhir Diperiksa',
+    updateStatusLabel: 'Status Pembaruan',
+    checkForUpdatesButton: 'Periksa Pembaruan',
+    checkingStatus: 'Memeriksa pembaruan...',
+    latestStatus: 'Anda menggunakan versi terbaru.',
+    availableStatus: 'Pembaruan baru tersedia.',
+    errorStatus: 'Tidak dapat memeriksa pembaruan.',
+    neverChecked: 'Belum diperiksa',
+    applyFailed: 'Pembaruan gagal dimuat. Versi yang berjalan saat ini tetap dipertahankan.',
+    readyWaiting: 'Versi terbaru siap dimuat.',
+    desktopDownloadHint: 'Membuka halaman rilis installer resmi tanpa menghentikan pemutaran.',
   },
   shelves: {
     'electronic-ncs': {

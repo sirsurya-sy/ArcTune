@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import { LibraryProvider, useLibrary } from '@/context/LibraryContext';
 import { CatalogProvider } from '@/context/CatalogContext';
 import { PlayerProvider } from '@/context/PlayerContext';
+import { UpdateProvider } from '@/context/UpdateContext';
 import { AppShell } from '@/components/layout/AppShell';
 import { ContentProtectionController } from '@/components/security/ContentProtectionController';
 
@@ -25,8 +26,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <ThemeProvider>
         <LibraryProvider>
           <CatalogProvider>
-            <ContentProtectionController />
-            <PlayerWithLibraryAndShell>{children}</PlayerWithLibraryAndShell>
+            <UpdateProvider>
+              <ContentProtectionController />
+              <PlayerWithLibraryAndShell>{children}</PlayerWithLibraryAndShell>
+            </UpdateProvider>
           </CatalogProvider>
         </LibraryProvider>
       </ThemeProvider>

@@ -47,6 +47,7 @@ import { GlisseInteractionController } from '@/components/motion/GlisseInteracti
 import { SlidingSegmentedGroup } from '@/components/motion/SlidingSegmentedGroup';
 import { useSearchBarShiftTransition } from '@/components/motion/useSearchBarShiftTransition';
 import { PlaylistCover } from '@/components/music/PlaylistCover';
+import { UpdateNotificationBanner } from '@/components/update/UpdateNotificationBanner';
 
 function ArcTuneLogo({
   mode,
@@ -638,6 +639,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {player && <PlayerBar isSheetOpen={false} onOpenSheet={handleDesktopToolbarPanelToggle} />}
       </div>
 
+      <UpdateNotificationBanner hasPlayerBar={Boolean(player?.currentTrack)} />
       <GlisseInteractionController />
       <SmoothScrollController mainScrollRef={mainScrollRef} wrapperScrollRef={wrapperScrollRef} />
     </div>

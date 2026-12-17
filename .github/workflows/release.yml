@@ -1,0 +1,184 @@
+name: Release Cross-Platform Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  build-installers:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            bundles: msi,nsis
+            target: x86_64-pc-windows-msvc
+          - platform: macos-latest
+            bundles: dmg
+            target: universal-apple-darwin
+          - platform: ubuntu-latest
+            bundles: deb,rpm
+            target: x86_64-unknown-linux-gnu
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Linux packaging dependencies
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf rpm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Sync version manifest
+        run: npm run sync:version
+
+      - name: Configure Windows Authenticode PFX signing
+        if: matrix.platform == 'windows-latest' && env.WINDOWS_CERTIFICATE != ''
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $certPath = Join-Path $env:RUNNER_TEMP "arctune-codesign.pfx"
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $imported = Import-PfxCertificate -FilePath $certPath -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force)
+          "TAURI_WINDOWS_SIGNING_THUMBPRINT=$($imported.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build Tauri installers
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL || 'https://arctune-music.vercel.app' }}
+          NEXT_PUBLIC_SHARE_BASE_URL: ${{ vars.NEXT_PUBLIC_SHARE_BASE_URL || 'https://arctune-music.vercel.app' }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Sign Windows EXE/MSI with PFX when present
+        if: matrix.platform == 'windows-latest' && env.TAURI_WINDOWS_SIGNING_THUMBPRINT != ''
+        shell: pwsh
+        env:
+          THUMBPRINT: ${{ env.TAURI_WINDOWS_SIGNING_THUMBPRINT }}
+        run: |
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw "signtool.exe not found" }
+          $targets = @(
+            "src-tauri/target/${{ matrix.target }}/release/arctune.exe",
+            (Get-ChildItem "src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi" | Select-Object -ExpandProperty FullName),
+            (Get-ChildItem "src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe" | Select-Object -ExpandProperty FullName)
+          ) | Where-Object { $_ -and (Test-Path $_) }
+          foreach ($item in $targets) {
+            & $signtool sign /sha1 $THUMBPRINT /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $item
+          }
+
+      - name: Sign Windows EXE/MSI with Azure Trusted Signing when configured
+        if: matrix.platform == 'windows-latest' && env.AZURE_SIGNING_ENDPOINT != '' && env.TAURI_WINDOWS_SIGNING_THUMBPRINT == ''
+        uses: azure/trusted-signing-action@v0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_SIGNING_PROFILE }}
+          files-folder: src-tauri/target/${{ matrix.target }}/release/bundle
+          files-folder-filter: exe,msi
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Build optional signed Windows MSIX package when publisher is set
+        if: matrix.platform == 'windows-latest' && env.WINDOWS_MSIX_PUBLISHER != ''
+        shell: pwsh
+        env:
+          MSIX_PUBLISHER: ${{ secrets.WINDOWS_MSIX_PUBLISHER }}
+          THUMBPRINT: ${{ env.TAURI_WINDOWS_SIGNING_THUMBPRINT }}
+        run: |
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          $msixVer = "$ver.0"
+          $stage = Join-Path $env:RUNNER_TEMP "msix-stage"
+          New-Item -ItemType Directory -Path "$stage\Assets" -Force | Out-Null
+          Copy-Item "src-tauri/target/${{ matrix.target }}/release/arctune.exe" "$stage\arctune.exe"
+          Copy-Item "src-tauri/icons/128x128.png" "$stage\Assets\Logo.png"
+          @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+                   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+                   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
+            <Identity Name="app.arctune.desktop" Publisher="$MSIX_PUBLISHER" Version="$msixVer" ProcessorArchitecture="x64" />
+            <Properties>
+              <DisplayName>ArcTune</DisplayName>
+              <PublisherDisplayName>ArcTune</PublisherDisplayName>
+              <Logo>Assets\Logo.png</Logo>
+            </Properties>
+            <Dependencies>
+              <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22621.0" />
+            </Dependencies>
+            <Resources><Resource Language="en-US" /></Resources>
+            <Applications>
+              <Application Id="ArcTune" Executable="arctune.exe" EntryPoint="Windows.FullTrustApplication">
+                <uap:VisualElements DisplayName="ArcTune" Description="ArcTune Desktop Music Player" BackgroundColor="transparent" Square150x150Logo="Assets\Logo.png" Square44x44Logo="Assets\Logo.png" />
+              </Application>
+            </Applications>
+            <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+          </Package>
+          "@ | Set-Content "$stage\AppxManifest.xml" -Encoding UTF8
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          $outMsix = "src-tauri/target/${{ matrix.target }}/release/bundle/ArcTune_${ver}_x64.msix"
+          & $makeappx pack /d $stage /p $outMsix /o
+          if ($THUMBPRINT) {
+            & $signtool sign /sha1 $THUMBPRINT /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $outMsix
+          }
+
+      - name: Upload release installers
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/*.msix
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
+            src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm
+            public/version.json

@@ -34,6 +34,7 @@ import {
   type LyricsPayload,
 } from '@/lib/music/lyrics';
 import {
+  extractClientArtworkAmbient,
   fetchTrackAmbient,
   getCachedTrackAmbient,
   type AmbientTriad,
@@ -160,19 +161,25 @@ export function FullscreenLyricsModal({
     return animateScrollLyricToCenter(container, activeEl, prefersReducedMotion(), 580);
   }, [open, activeLineIdx, syncMode, track.id]);
 
-  // Resolve 3-color dynamic ambient palette for this track without triggering synchronous state cascades.
+  // Resolve 3-color dynamic ambient palette from the playing cover artwork cleanly without static fallback flicker.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void fetchTrackAmbient(track.id).then((colors) => {
-      if (!cancelled && colors) {
+    void fetchTrackAmbient(track.id).then(async (colors) => {
+      if (cancelled) return;
+      if (colors) {
         setFetchedAmbient({ trackId: track.id, colors });
+        return;
+      }
+      const clientColors = await extractClientArtworkAmbient(track.id, track.thumbnailUrl);
+      if (!cancelled && clientColors) {
+        setFetchedAmbient({ trackId: track.id, colors: clientColors });
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [open, track.id]);
+  }, [open, track.id, track.thumbnailUrl]);
 
   // Reset manual scroll lock timer on track change without triggering synchronous state cascades.
   useEffect(() => {
@@ -228,17 +235,19 @@ export function FullscreenLyricsModal({
         } as CSSProperties
       }
     >
-      {/* Dynamic multi-layer artwork ambient glow background */}
+      {/* Dynamic soft blurred organic color diffusion from active album artwork */}
       <div
         aria-hidden="true"
         data-testid="fullscreen-ambient-backdrop"
         data-ambient-palette={ambientColors.join(',')}
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <div className="arc-ambient-orb arc-ambient-orb-1" />
-        <div className="arc-ambient-orb arc-ambient-orb-2" />
-        <div className="arc-ambient-orb arc-ambient-orb-3" />
-        <div className="arc-ambient-orb arc-ambient-orb-4" />
+        <div className="arc-ambient-diffusion-canvas">
+          <div className="arc-ambient-orb arc-ambient-orb-1" />
+          <div className="arc-ambient-orb arc-ambient-orb-2" />
+          <div className="arc-ambient-orb arc-ambient-orb-3" />
+          <div className="arc-ambient-orb arc-ambient-orb-4" />
+        </div>
         <div className="arc-ambient-scrim absolute inset-0" />
       </div>
 

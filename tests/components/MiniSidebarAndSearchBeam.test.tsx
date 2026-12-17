@@ -57,8 +57,8 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
     const nav = aside.querySelector('nav');
     expect(nav?.className).toContain('my-auto');
     expect(aside.querySelector('.space-y-22')).toBeNull();
-    const lightMark = aside.querySelector('img[data-logo-variant="mark"]');
-    expect(lightMark).toHaveAttribute('src', '/brand/arctune-mark-light.svg');
+    const defaultMark = aside.querySelector('img[data-logo-variant="mark"]');
+    expect(defaultMark).toHaveAttribute('src', '/brand/arctune-mark-dark.svg');
 
     for (const label of ['Home', 'Categories', 'Artists', 'Playlists', 'Settings']) {
       expect(aside.querySelector(`a[aria-label="${label}"]`)).not.toBeNull();
@@ -72,7 +72,7 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
     expect(logoToggle).toHaveAttribute('aria-expanded', 'true');
     expect(aside.querySelector('img[data-logo-variant="full"]')).toHaveAttribute(
       'src',
-      '/brand/arctune-logo-light.svg',
+      '/brand/arctune-logo-dark.svg',
     );
     fireEvent.click(logoToggle);
     expect(aside).toHaveAttribute('data-sidebar-mode', 'mini');
@@ -83,22 +83,22 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
     expect(aside).toHaveAttribute('data-sidebar-mode', 'expanded');
     expect(aside.querySelector('img[data-logo-variant="full"]')).toHaveAttribute(
       'src',
-      '/brand/arctune-logo-light.svg',
+      '/brand/arctune-logo-dark.svg',
     );
   });
 
-  it('renders dark mini mark when theme mode is dark and toggles border beam focus cleanly without extra input border', () => {
+  it('renders light mini mark when theme mode is light and toggles border beam focus cleanly without extra input border', () => {
     localStorage.setItem('arctune:left-sidebar-width:v1', String(LEFT_SIDEBAR_MINI_WIDTH));
     localStorage.setItem(
       'arctune:v1:theme',
-      JSON.stringify({ mode: 'dark', colorSource: 'manual', variant: 'tonalSpot' }),
+      JSON.stringify({ mode: 'light', colorSource: 'manual', variant: 'tonalSpot' }),
     );
 
     const { rerender } = render(
       <LanguageProvider>
         <ThemeProvider>
           <AppShell>
-            <div>Dark Content</div>
+            <div>Light Content</div>
           </AppShell>
         </ThemeProvider>
       </LanguageProvider>,
@@ -107,7 +107,7 @@ describe('Mini Sidebar storage, AppShell resizing, and GlobalSearchBar single-bo
     const aside = screen.getByTestId('left-sidebar');
     expect(aside.querySelector('img[data-logo-variant="mark"]')).toHaveAttribute(
       'src',
-      '/brand/arctune-mark-dark.svg',
+      '/brand/arctune-mark-light.svg',
     );
 
     const form = screen.getByRole('search');

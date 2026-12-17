@@ -1,0 +1,16 @@
+{
+  "latestVersion": "0.2.1",
+  "currentVersion": "0.2.1",
+  "releaseDate": "2026-12-17",
+  "category": "PATCH — Soft Blurred Fullscreen Ambient Diffusion & Dark Mode Default",
+  "summary": "Replaced concentric radial ambient rings on the Fullscreen Lyrics stage with organic blurred cover-color diffusion and set Dark Mode as the default theme.",
+  "releaseNotes": [
+    "Rebuilt .arc-ambient-diffusion-canvas and .arc-ambient-orb-* in globals.css with single-pass GPU blur diffusion, wide organic mist gradients, and soft contrast scrims to eliminate banding, radial rings, radar silhouettes, and sharp gradient edges.",
+    "Added client-side canvas artwork color extraction fallback (extractClientArtworkAmbient) and tuned extractImageSeed.ts chroma/tone ranges for natural cover-matched transitions across tracks while preserving layout, artwork, controls, and lyric sync.",
+    "Set Dark Mode (dark) as the default application theme in ThemeContext.tsx, globals.css, and the pre-paint bootstrap script in layout.tsx."
+  ],
+  "updateAvailable": false,
+  "downloadUrl": "https://github.com/sirsurya-sy/ArcTune/releases/latest",
+  "changelogUrl": "https://github.com/sirsurya-sy/ArcTune/blob/main/CHANGELOG.md",
+  "publishedAt": "2026-12-17T08:34:33.410Z"
+}

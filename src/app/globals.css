@@ -1,71 +1,71 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --md-sys-color-primary: #fa243c;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #ffe2e6;
-  --md-sys-color-on-primary-container: #4e000d;
-  --md-sys-color-secondary: #b8283b;
-  --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #ffe6e9;
-  --md-sys-color-on-secondary-container: #41000b;
-  --md-sys-color-tertiary: #8e3b46;
-  --md-sys-color-on-tertiary: #ffffff;
-  --md-sys-color-tertiary-container: #ffdce0;
-  --md-sys-color-on-tertiary-container: #3b0710;
-  --md-sys-color-error: #ba1a1a;
-  --md-sys-color-on-error: #ffffff;
-  --md-sys-color-error-container: #ffdad6;
-  --md-sys-color-on-error-container: #410002;
-  --md-sys-color-background: #f5f6fa;
-  --md-sys-color-on-background: #171923;
-  --md-sys-color-surface: #f5f6fa;
-  --md-sys-color-surface-dim: #e2e6ef;
-  --md-sys-color-surface-bright: #ffffff;
-  --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #eceef4;
-  --md-sys-color-surface-container: #ffffff;
-  --md-sys-color-surface-container-high: #ffffff;
-  --md-sys-color-surface-container-highest: #e5e9f1;
-  --md-sys-color-on-surface: #171923;
-  --md-sys-color-on-surface-variant: #596273;
-  --md-sys-color-outline: #596273;
-  --md-sys-color-outline-variant: #dde2eb;
-  --md-sys-color-inverse-surface: #151b21;
-  --md-sys-color-inverse-on-surface: #f5f6fa;
-  --md-sys-color-inverse-primary: #ff475c;
+  --md-sys-color-primary-container: #4a1822;
+  --md-sys-color-on-primary-container: #ffd9df;
+  --md-sys-color-secondary: #f26b79;
+  --md-sys-color-on-secondary: #2c070e;
+  --md-sys-color-secondary-container: #3e1a22;
+  --md-sys-color-on-secondary-container: #ffd9df;
+  --md-sys-color-tertiary: #e57a87;
+  --md-sys-color-on-tertiary: #2a080f;
+  --md-sys-color-tertiary-container: #421f27;
+  --md-sys-color-on-tertiary-container: #ffe2e6;
+  --md-sys-color-error: #f28b82;
+  --md-sys-color-on-error: #2a0908;
+  --md-sys-color-error-container: #5c1b1a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-background: #0c1013;
+  --md-sys-color-on-background: #f5f6f7;
+  --md-sys-color-surface: #0c1013;
+  --md-sys-color-surface-dim: #080b0e;
+  --md-sys-color-surface-bright: #252e37;
+  --md-sys-color-surface-container-lowest: #0c1013;
+  --md-sys-color-surface-container-low: #151b21;
+  --md-sys-color-surface-container: #1b222a;
+  --md-sys-color-surface-container-high: #252e37;
+  --md-sys-color-surface-container-highest: #2d3843;
+  --md-sys-color-on-surface: #f5f6f7;
+  --md-sys-color-on-surface-variant: #b5bec8;
+  --md-sys-color-outline: #8d98a3;
+  --md-sys-color-outline-variant: #2b353f;
+  --md-sys-color-inverse-surface: #f5f6f7;
+  --md-sys-color-inverse-on-surface: #171923;
+  --md-sys-color-inverse-primary: #fa243c;
 
-  --arc-canvas: #e2e6ef;
-  --arc-shell: #f5f6fa;
-  --arc-sidebar: #eceef4;
-  --arc-card: #ffffff;
-  --arc-card-hover: #f1f4f9;
-  --arc-card-elevated: #ffffff;
-  --arc-surface-elevated: #ffffff;
-  --arc-surface-secondary: #e5e9f1;
-  --arc-surface-secondary-hover: #d8dfec;
-  --arc-surface-inset: #edf0f7;
-  --arc-player-dock: #ffffff;
+  --arc-canvas: #080b0e;
+  --arc-shell: #0c1013;
+  --arc-sidebar: #151b21;
+  --arc-card: #1b222a;
+  --arc-card-hover: #252e37;
+  --arc-card-elevated: #252e37;
+  --arc-surface-elevated: #252e37;
+  --arc-surface-secondary: #252e37;
+  --arc-surface-secondary-hover: #2d3843;
+  --arc-surface-inset: #1b222a;
+  --arc-player-dock: #151b21;
   --arc-media-backdrop: #0c1013;
 
-  --arc-text-primary: #171923;
-  --arc-text-secondary: #596273;
-  --arc-text-muted: #596273;
+  --arc-text-primary: #f5f6f7;
+  --arc-text-secondary: #b5bec8;
+  --arc-text-muted: #8d98a3;
 
   --arc-accent: var(--md-sys-color-primary);
   --arc-on-accent: var(--md-sys-color-on-primary);
-  --arc-accent-text: #c90925;
-  --arc-accent-border: color-mix(in srgb, var(--md-sys-color-primary) 62%, var(--arc-border-strong));
-  --arc-nav-active: color-mix(in srgb, var(--md-sys-color-primary) 14%, #ffffff);
-  --arc-nav-active-hover: color-mix(in srgb, var(--md-sys-color-primary) 20%, #ffffff);
-  --arc-hover-surface: rgba(23, 25, 35, 0.06);
+  --arc-accent-text: #ff6b7c;
+  --arc-accent-border: color-mix(in srgb, var(--md-sys-color-primary) 54%, var(--arc-border-strong));
+  --arc-nav-active: color-mix(in srgb, var(--md-sys-color-primary) 16%, rgba(255, 255, 255, 0.06));
+  --arc-nav-active-hover: color-mix(in srgb, var(--md-sys-color-primary) 22%, rgba(255, 255, 255, 0.08));
+  --arc-hover-surface: rgba(255, 255, 255, 0.06);
   --arc-focus-ring: var(--arc-accent-text);
 
-  --arc-border-subtle: #dde2eb;
-  --arc-border-panel: #cfd7e5;
-  --arc-border-strong: #7a8599;
-  --arc-input-bg: #e9edf3;
+  --arc-border-subtle: rgba(226, 234, 242, 0.18);
+  --arc-border-panel: rgba(226, 234, 242, 0.22);
+  --arc-border-strong: #6b7887;
+  --arc-input-bg: #1b222a;
   --arc-shadow-shell: none;
   --arc-shadow-rail-left: none;
   --arc-shadow-rail-right: none;
@@ -83,10 +83,10 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --glisse-glass-bg: rgba(255, 255, 255, 0.86);
-  --glisse-glass-elevated: rgba(255, 255, 255, 0.94);
-  --glisse-rim-top: rgba(255, 255, 255, 0.88);
-  --glisse-rim-inner: rgba(255, 255, 255, 0.5);
+  --glisse-glass-bg: rgba(21, 27, 33, 0.8);
+  --glisse-glass-elevated: rgba(37, 46, 55, 0.88);
+  --glisse-rim-top: rgba(255, 255, 255, 0.24);
+  --glisse-rim-inner: rgba(255, 255, 255, 0.1);
   --glisse-blur: 16px;
   --glisse-saturate: 1.75;
 }
@@ -928,9 +928,9 @@ html,
 
 .arc-fullscreen-ambient-stage {
   transition:
-    --arc-ambient-c1 950ms cubic-bezier(0.22, 1, 0.36, 1),
-    --arc-ambient-c2 1050ms cubic-bezier(0.22, 1, 0.36, 1),
-    --arc-ambient-c3 1150ms cubic-bezier(0.22, 1, 0.36, 1),
+    --arc-ambient-c1 1100ms cubic-bezier(0.22, 1, 0.36, 1),
+    --arc-ambient-c2 1250ms cubic-bezier(0.22, 1, 0.36, 1),
+    --arc-ambient-c3 1400ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 420ms var(--md-sys-motion-emphasized),
     color 260ms var(--md-sys-motion-emphasized);
 }
@@ -959,91 +959,132 @@ html,
   animation: arc-note-pulse 1.5s ease-in-out infinite;
 }
 
+.arc-ambient-diffusion-canvas {
+  position: absolute;
+  inset: -16%;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  filter: blur(76px) saturate(1.06);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--arc-ambient-c1) 24%, transparent) 0%,
+    color-mix(in srgb, var(--arc-ambient-c2) 20%, transparent) 52%,
+    color-mix(in srgb, var(--arc-ambient-c3) 22%, transparent) 100%
+  );
+  transition: opacity 420ms ease;
+}
+
+:root[data-theme-mode='dark'] .arc-ambient-diffusion-canvas {
+  filter: blur(72px) saturate(1.14);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--arc-ambient-c1) 34%, transparent) 0%,
+    color-mix(in srgb, var(--arc-ambient-c2) 28%, transparent) 52%,
+    color-mix(in srgb, var(--arc-ambient-c3) 30%, transparent) 100%
+  );
+}
+
 .arc-ambient-orb {
   position: absolute;
-  border-radius: 9999px;
+  border-radius: 44% 56% 62% 38% / 48% 44% 56% 52%;
   pointer-events: none;
+  will-change: transform;
 }
 
 .arc-ambient-orb-1 {
-  top: -18%;
-  left: -14%;
-  width: 76vmax;
-  height: 62vmax;
-  opacity: 0.78;
-  background: radial-gradient(ellipse 68% 56% at 44% 44%, var(--arc-ambient-c1) 0%, transparent 72%);
-  animation: arc-ambient-float-1 8.5s ease-in-out infinite alternate;
+  top: -12%;
+  left: -10%;
+  width: 82%;
+  height: 76%;
+  opacity: 0.28;
+  background: radial-gradient(
+    ellipse 85% 75% at 40% 42%,
+    var(--arc-ambient-c1) 0%,
+    color-mix(in srgb, var(--arc-ambient-c1) 52%, transparent) 38%,
+    color-mix(in srgb, var(--arc-ambient-c1) 18%, transparent) 68%,
+    transparent 100%
+  );
+  animation: arc-ambient-float-1 26s ease-in-out infinite alternate;
 }
 
 .arc-ambient-orb-2 {
-  top: 4%;
-  right: -18%;
-  width: 72vmax;
-  height: 60vmax;
-  opacity: 0.72;
-  background: radial-gradient(ellipse 64% 58% at 54% 46%, var(--arc-ambient-c2) 0%, transparent 72%);
-  animation: arc-ambient-float-2 10.5s ease-in-out infinite alternate;
+  top: 6%;
+  right: -12%;
+  width: 78%;
+  height: 74%;
+  opacity: 0.25;
+  background: radial-gradient(
+    ellipse 82% 76% at 56% 44%,
+    var(--arc-ambient-c2) 0%,
+    color-mix(in srgb, var(--arc-ambient-c2) 50%, transparent) 40%,
+    color-mix(in srgb, var(--arc-ambient-c2) 16%, transparent) 70%,
+    transparent 100%
+  );
+  animation: arc-ambient-float-2 31s ease-in-out infinite alternate;
 }
 
 .arc-ambient-orb-3 {
-  bottom: -22%;
-  left: 6%;
-  width: 76vmax;
-  height: 58vmax;
-  opacity: 0.68;
-  background: radial-gradient(ellipse 66% 58% at 50% 56%, var(--arc-ambient-c3) 0%, transparent 72%);
-  animation: arc-ambient-float-3 12.5s ease-in-out infinite alternate;
+  bottom: -16%;
+  left: 8%;
+  width: 80%;
+  height: 70%;
+  opacity: 0.24;
+  background: radial-gradient(
+    ellipse 84% 72% at 48% 58%,
+    var(--arc-ambient-c3) 0%,
+    color-mix(in srgb, var(--arc-ambient-c3) 48%, transparent) 40%,
+    color-mix(in srgb, var(--arc-ambient-c3) 14%, transparent) 72%,
+    transparent 100%
+  );
+  animation: arc-ambient-float-3 34s ease-in-out infinite alternate;
 }
 
 .arc-ambient-orb-4 {
-  bottom: -12%;
-  right: -4%;
-  width: 60vmax;
-  height: 50vmax;
-  opacity: 0.58;
+  bottom: 4%;
+  right: 8%;
+  width: 68%;
+  height: 64%;
+  opacity: 0.22;
   background: radial-gradient(
-    ellipse 64% 58% at 52% 52%,
-    color-mix(in srgb, var(--arc-ambient-c1) 52%, var(--arc-ambient-c2)) 0%,
-    transparent 70%
+    ellipse 80% 74% at 52% 52%,
+    color-mix(in srgb, var(--arc-ambient-c1) 50%, var(--arc-ambient-c2)) 0%,
+    color-mix(in srgb, var(--arc-ambient-c2) 28%, transparent) 46%,
+    transparent 100%
   );
-  animation: arc-ambient-float-4 9.5s ease-in-out infinite alternate;
+  animation: arc-ambient-float-4 28s ease-in-out infinite alternate;
 }
 
 .arc-ambient-scrim {
   background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.04) 0%,
-    rgba(255, 255, 255, 0.14) 50%,
-    rgba(255, 255, 255, 0.28) 100%
+    110deg,
+    rgba(248, 250, 254, 0.36) 0%,
+    rgba(248, 250, 254, 0.48) 52%,
+    rgba(248, 250, 254, 0.62) 100%
   );
 }
 
-:root[data-theme-mode='dark'] .arc-ambient-orb {
-  filter: saturate(1.4);
-}
-
 :root[data-theme-mode='dark'] .arc-ambient-orb-1 {
-  opacity: 0.88;
+  opacity: 0.44;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb-2 {
-  opacity: 0.82;
+  opacity: 0.4;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb-3 {
-  opacity: 0.78;
+  opacity: 0.38;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-orb-4 {
-  opacity: 0.68;
+  opacity: 0.34;
 }
 
 :root[data-theme-mode='dark'] .arc-ambient-scrim {
   background: linear-gradient(
-    90deg,
-    rgba(4, 6, 10, 0.06) 0%,
-    rgba(4, 6, 10, 0.14) 44%,
-    rgba(4, 6, 10, 0.34) 100%
+    110deg,
+    rgba(8, 10, 14, 0.34) 0%,
+    rgba(8, 10, 14, 0.46) 46%,
+    rgba(8, 10, 14, 0.64) 100%
   );
 }
 
@@ -1053,49 +1094,37 @@ html,
 
 @keyframes arc-ambient-float-1 {
   0% {
-    transform: translate3d(-12%, -8%, 0) scale(0.92) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(16%, 12%, 0) scale(1.14) rotate(14deg);
+    transform: translate3d(-4%, -3%, 0) scale(0.98);
   }
   100% {
-    transform: translate3d(4%, 20%, 0) scale(1.04) rotate(-10deg);
+    transform: translate3d(6%, 5%, 0) scale(1.04);
   }
 }
 
 @keyframes arc-ambient-float-2 {
   0% {
-    transform: translate3d(10%, -10%, 0) scale(1.06) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(-18%, 14%, 0) scale(0.92) rotate(-16deg);
+    transform: translate3d(4%, -4%, 0) scale(1.03);
   }
   100% {
-    transform: translate3d(-6%, 22%, 0) scale(1.12) rotate(12deg);
+    transform: translate3d(-6%, 5%, 0) scale(0.97);
   }
 }
 
 @keyframes arc-ambient-float-3 {
   0% {
-    transform: translate3d(-14%, 12%, 0) scale(0.94) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(18%, -14%, 0) scale(1.16) rotate(12deg);
+    transform: translate3d(-5%, 4%, 0) scale(0.97);
   }
   100% {
-    transform: translate3d(4%, -4%, 0) scale(0.98) rotate(-14deg);
+    transform: translate3d(5%, -4%, 0) scale(1.04);
   }
 }
 
 @keyframes arc-ambient-float-4 {
   0% {
-    transform: translate3d(12%, 12%, 0) scale(1.08);
-  }
-  50% {
-    transform: translate3d(-14%, -12%, 0) scale(0.9);
+    transform: translate3d(3%, 3%, 0) scale(1.02);
   }
   100% {
-    transform: translate3d(6%, -18%, 0) scale(1.14);
+    transform: translate3d(-4%, -5%, 0) scale(0.98);
   }
 }
 
@@ -1263,9 +1292,10 @@ html,
   }
 
   .arc-ambient-orb,
-  .arc-fullscreen-ambient-stage,
-  .arc-lyric-line,
-  .arc-instrumental-note-active,
+  .arc-instrumental-note-active {
+    animation: none !important;
+  }
+
   .arc-search-border-beam-ring::before,
   .arc-search-border-beam-ring::after,
   .arc-search-border-beam-glow::before,
@@ -1355,8 +1385,14 @@ html,
   background-color: var(--arc-card) !important;
 }
 
-:root[data-performance-mode='lite'] .arc-ambient-orb,
-:root[data-performance-mode='lite'] .arc-fullscreen-ambient-stage,
+:root[data-performance-mode='lite'] .arc-ambient-diffusion-canvas {
+  filter: none !important;
+}
+
+:root[data-performance-mode='lite'] .arc-ambient-orb {
+  animation: none !important;
+}
+
 :root[data-performance-mode='lite'] .arc-search-border-beam-ring::before,
 :root[data-performance-mode='lite'] .arc-search-border-beam-ring::after,
 :root[data-performance-mode='lite'] .arc-search-border-beam-glow::before,

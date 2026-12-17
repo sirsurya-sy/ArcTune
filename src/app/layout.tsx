@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem('arctune:v1:theme-settings');var parsed=raw?JSON.parse(raw):null;var mode=parsed&&parsed.mode==='dark'?'dark':'light';var root=document.documentElement;root.dataset.themeMode=mode;root.style.colorScheme=mode;root.dataset.scrollbars=parsed&&parsed.showScrollbars===true?'visible':'hidden';if(parsed&&parsed.lowEndMode===true){root.dataset.performanceMode='lite';}}catch(e){}})();`;
+const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem('arctune:v1:theme');var parsed=raw?JSON.parse(raw):null;var mode=parsed&&parsed.mode==='light'?'light':'dark';var root=document.documentElement;root.dataset.themeMode=mode;root.style.colorScheme=mode;root.dataset.scrollbars=parsed&&parsed.showScrollbars===true?'visible':'hidden';if(parsed&&parsed.lowEndMode===true){root.dataset.performanceMode='lite';}}catch(e){document.documentElement.dataset.themeMode='dark';document.documentElement.style.colorScheme='dark';}})();`;
 
 export default function RootLayout({
   children,
