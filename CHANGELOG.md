@@ -4,6 +4,20 @@ All notable changes to ArcTune are documented in this file.
 
 The format follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-12-17
+
+### Category
+PATCH — Hide Embedded YouTube Title/Logo Overlays & Switch Typography to Poppins
+
+### Summary
+Eliminated visible YouTube title, channel avatar, pause flash, and YouTube watermark overlays inside the embedded video player and unified all UI typography on the Poppins font family.
+
+### Improvements
+- Switched all sans and numeric/mono typography tokens (`--font-sans`, `--font-mono`) across Web and Desktop to Google Fonts `Poppins` (`400`, `500`, `600`, `700`) via `next/font/google` in `layout.tsx` and `globals.css`.
+
+### Bug Fixes
+- Added vertical iframe overscan clipping (`.arc-yt-deck iframe` inside `overflow-hidden`) plus immediate buffering/paused cover-shield activation (`hideVideoFrame = !isPlaying || isBuffering`) in `YouTubeFrame.tsx` and `globals.css` so native YouTube top titles and bottom-right logos remain completely invisible.
+
 ## [0.2.2] - 2026-12-17
 
 ### Category

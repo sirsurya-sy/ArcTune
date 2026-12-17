@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-poppins), 'Poppins', system-ui, sans-serif;
+  --font-mono: var(--font-poppins), 'Poppins', system-ui, sans-serif;
+}
+
 :root {
   color-scheme: dark;
   --md-sys-color-primary: #fa243c;
@@ -83,6 +88,9 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
+  --font-sans: var(--font-poppins), 'Poppins', system-ui, sans-serif;
+  --font-mono: var(--font-poppins), 'Poppins', system-ui, sans-serif;
+
   --glisse-glass-bg: rgba(21, 27, 33, 0.8);
   --glisse-glass-elevated: rgba(37, 46, 55, 0.88);
   --glisse-rim-top: rgba(255, 255, 255, 0.24);
@@ -133,6 +141,9 @@
   --arc-shadow-spotlight: none;
   --arc-shadow-spotlight-side: none;
   --arc-shadow-elevated: none;
+
+  --font-sans: var(--font-poppins), 'Poppins', system-ui, sans-serif;
+  --font-mono: var(--font-poppins), 'Poppins', system-ui, sans-serif;
 
   --glisse-glass-bg: rgba(21, 27, 33, 0.8);
   --glisse-glass-elevated: rgba(37, 46, 55, 0.88);
@@ -202,11 +213,21 @@
   body {
     background-color: var(--arc-canvas);
     color: var(--md-sys-color-on-surface);
-    font-family: var(--font-sans), system-ui, sans-serif;
+    font-family: var(--font-poppins), 'Poppins', system-ui, sans-serif;
     transition:
       background-color 180ms var(--md-sys-motion-emphasized),
       color 180ms var(--md-sys-motion-emphasized);
     overflow-x: clip;
+  }
+
+  /* Overscan YouTube iframe vertically inside overflow-hidden deck so native top title/avatar & bottom watermark sit outside the visible frame. */
+  .arc-yt-deck iframe {
+    position: absolute !important;
+    left: 0 !important;
+    top: -64px !important;
+    width: 100% !important;
+    height: calc(100% + 128px) !important;
+    pointer-events: none !important;
   }
 
   input:not([type='range']):not([type='button']):not([type='submit']):not([type='reset']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='image']):not([type='color']):not([type='hidden']),

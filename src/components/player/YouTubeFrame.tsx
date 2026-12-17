@@ -21,6 +21,7 @@ export function YouTubeFrame({
     activeDeck,
     currentTrack,
     isPlaying,
+    isBuffering,
     currentTimeSec,
     durationSec,
     togglePlayPause,
@@ -90,6 +91,7 @@ export function YouTubeFrame({
   const maxSeek = durationSec > 0 ? durationSec : Math.max(100, Math.ceil(currentTimeSec));
   const clampedSeek = Math.min(currentTimeSec, maxSeek);
   const progressPct = maxSeek > 0 ? Math.min(100, Math.max(0, (clampedSeek / maxSeek) * 100)) : 0;
+  const hideVideoFrame = !isPlaying || isBuffering;
   const overlayVisible = Boolean(currentTrack && (!isPlaying || isHovered || controlsAwake));
 
   return (
@@ -126,7 +128,7 @@ export function YouTubeFrame({
         ref={attachDeck0}
         data-testid="youtube-deck-0"
         aria-hidden={activeDeck !== 0 ? true : undefined}
-        className={`pointer-events-none absolute inset-0 h-full w-full min-w-[200px] min-h-[200px] transition-opacity duration-700 ${
+        className={`arc-yt-deck pointer-events-none absolute inset-0 overflow-hidden h-full w-full min-w-[200px] min-h-[200px] transition-opacity duration-700 ${
           activeDeck === 0 ? 'z-10 opacity-100' : 'z-[5] opacity-0'
         }`}
       />
@@ -134,7 +136,7 @@ export function YouTubeFrame({
         ref={attachDeck1}
         data-testid="youtube-deck-1"
         aria-hidden={activeDeck !== 1 ? true : undefined}
-        className={`pointer-events-none absolute inset-0 h-full w-full min-w-[200px] min-h-[200px] transition-opacity duration-700 ${
+        className={`arc-yt-deck pointer-events-none absolute inset-0 overflow-hidden h-full w-full min-w-[200px] min-h-[200px] transition-opacity duration-700 ${
           activeDeck === 1 ? 'z-10 opacity-100' : 'z-[5] opacity-0'
         }`}
       />
@@ -144,7 +146,7 @@ export function YouTubeFrame({
           data-testid="video-paused-cover-shield"
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 z-[15] bg-[var(--arc-media-backdrop)] ${
-            isPlaying ? 'opacity-0 transition-opacity duration-200' : 'opacity-100'
+            hideVideoFrame ? 'opacity-100 transition-none' : 'opacity-0 transition-opacity duration-300'
           }`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

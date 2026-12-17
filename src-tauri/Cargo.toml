@@ -1,6 +1,6 @@
 [package]
 name = "arctune"
-version = "0.2.2"
+version = "0.2.3"
 description = "ArcTune - Ad-Free Music Streaming for Windows"
 authors = ["ArcTune"]
 edition = "2021"
