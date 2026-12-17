@@ -253,14 +253,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="h-dvh p-3 lg:p-4 flex flex-col bg-[var(--arc-canvas)] text-[var(--md-sys-color-on-surface)] m3-surface-transition">
-      <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] rounded-[28px] overflow-hidden border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
+      <div className="flex flex-1 min-h-0 flex-col bg-[var(--arc-shell)] rounded-[28px] overflow-hidden border border-[var(--arc-border-panel)] [box-shadow:var(--arc-shadow-shell)] m3-surface-transition">
         <div className="flex flex-1 min-h-0 min-w-0">
           <aside
             data-testid="left-sidebar"
             data-sidebar-mode={isMiniSidebar ? 'mini' : 'expanded'}
             aria-label={t.nav.mainLabel}
             style={{ width: `${sidebarWidth}px` }}
-            className={`relative flex shrink-0 flex-col border-r border-[var(--arc-border-subtle)] bg-[var(--arc-sidebar)] [box-shadow:var(--arc-shadow-rail-left)] m3-surface-transition select-none ${
+            className={`relative flex shrink-0 flex-col border-r border-[var(--arc-border-panel)] bg-[var(--arc-sidebar)] [box-shadow:var(--arc-shadow-rail-left)] m3-surface-transition select-none ${
               isDraggingSidebar
                 ? ''
                 : 'transition-[width,background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
@@ -449,7 +449,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   )}
                 </nav>
 
-              <div className="shrink-0 pt-4 border-t border-[var(--arc-border-subtle)]">
+              <div className="shrink-0 pt-4 border-t border-[var(--arc-border-panel)]">
                 <Link
                   href="/settings"
                   aria-label={t.nav.settings}
@@ -541,7 +541,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       className={`m3-spring m3-state-layer flex h-11 w-11 shrink-0 items-center justify-center rounded-full border [box-shadow:var(--arc-shadow-control)] transition-colors ${
                         likedActive
                           ? 'bg-[var(--arc-nav-active)] border-[var(--arc-accent-border)] text-[var(--arc-accent-text)]'
-                          : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-subtle)] text-[var(--arc-text-secondary)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                          : 'bg-[var(--arc-input-bg)] border-[var(--arc-border-strong)] text-[var(--arc-text-secondary)] hover:bg-[var(--arc-surface-secondary-hover)] hover:text-[var(--md-sys-color-on-surface)]'
                       }`}
                     >
                       <Heart
@@ -567,7 +567,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         activeKey={lang}
                         role="group"
                         ariaLabel={t.header.languageLabel}
-                        className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
+                        className="inline-flex items-center rounded-full p-1 bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)]"
                         pillClassName="rounded-full bg-[var(--md-sys-color-primary)]"
                       >
                         {(['en', 'id'] as const).map((code) => {

@@ -80,16 +80,16 @@ describe('m3Theme engine', () => {
 
     expect(light.primary).toBe('#FA243C');
     expect(light.onPrimary).toBe('#FFFFFF');
-    expect(light.background).toBe('#F5F6F7');
-    expect(light.surfaceContainerLow).toBe('#EBEEF0');
+    expect(light.background).toBe('#F5F6FA');
+    expect(light.surfaceContainerLow).toBe('#ECEEF4');
     expect(light.surfaceContainer).toBe('#FFFFFF');
-    expect(light.surfaceContainerHighest).toBe('#E5E9EC');
-    expect(light.outlineVariant).toBe('#D9E0E5');
-    expect(light.onSurface).toBe('#17212A');
-    expect(light.onSurfaceVariant).toBe('#52606D');
+    expect(light.surfaceContainerHighest).toBe('#E5E9F1');
+    expect(light.outlineVariant).toBe('#DDE2EB');
+    expect(light.onSurface).toBe('#171923');
+    expect(light.onSurfaceVariant).toBe('#596273');
     expect(computeContrastRatio(light.accentText, light.surfaceContainerLow)).toBeGreaterThanOrEqual(4.5);
 
-    expect(computeContrastRatio('#5B6975', light.surfaceContainerHighest)).toBeGreaterThanOrEqual(4.5);
+    expect(computeContrastRatio('#596273', light.surfaceContainerHighest)).toBeGreaterThanOrEqual(4.5);
     expect(computeContrastRatio('#8D98A3', dark.surfaceContainerHigh)).toBeGreaterThanOrEqual(4.5);
   });
 

@@ -83,7 +83,7 @@ export function NowPlayingWorkspace({
 
   const isDesktopCollapsed = !isDesktopOpen;
   const desktopRailClasses = isDesktopOpen
-    ? 'w-72 lg:w-80 px-4 py-4 border-l border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-rail-right)] opacity-100 translate-x-0'
+    ? 'w-72 lg:w-80 px-4 py-4 border-l border-[var(--arc-border-panel)] [box-shadow:var(--arc-shadow-rail-right)] opacity-100 translate-x-0'
     : 'w-0 px-0 py-4 border-l-0 [box-shadow:none] opacity-0 translate-x-6 pointer-events-none';
 
   const hasPlayerStage = Boolean(currentTrack);

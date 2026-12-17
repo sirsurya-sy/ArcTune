@@ -259,7 +259,7 @@ export default function ArtistsPage() {
             onChange={(event) => setArtistFilter(event.target.value)}
             placeholder={t.artists.searchArtistPlaceholder}
             aria-label={t.artists.searchArtistPlaceholder}
-            className="min-h-11 w-full rounded-full pl-11 pr-10 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-subtle)] hover:border-[var(--arc-border-strong)] focus:border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
+            className="min-h-11 w-full rounded-full pl-11 pr-10 text-sm bg-[var(--arc-input-bg)] border border-[var(--arc-border-strong)] hover:border-[var(--arc-text-secondary)] focus:border-[var(--md-sys-color-primary)] focus:outline-none [box-shadow:var(--arc-shadow-control)] text-[var(--md-sys-color-on-surface)] placeholder:text-[var(--arc-text-muted)]"
           />
           {searchingArtists && (
             <Loader2

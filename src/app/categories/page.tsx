@@ -76,7 +76,7 @@ export default function CategoriesPage() {
                 className={`relative z-10 m3-state-layer min-h-10 rounded-full px-4 py-1.5 text-xs font-semibold border [box-shadow:var(--arc-shadow-control)] transition-colors ${
                   active
                     ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] border-transparent'
-                    : 'bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border-[var(--arc-border-subtle)] hover:bg-[var(--arc-card-hover)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-border-strong)]'
+                    : 'bg-[var(--arc-card)] text-[var(--arc-text-secondary)] border-[var(--arc-border-strong)] hover:bg-[var(--arc-card-hover)] hover:text-[var(--md-sys-color-on-surface)] hover:border-[var(--arc-text-secondary)]'
                 }`}
               >
                 {tab.label}

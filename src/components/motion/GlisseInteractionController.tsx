@@ -22,7 +22,7 @@ const MOUSE_PRESS: PressFeel = { grow: 3.5, press: [420, 29], release: [240, 19.
 const TOUCH_PRESS: PressFeel = { grow: 6, press: [480, 27], release: [250, 15.5] };
 
 /**
- * Global Glisse-inspired tactile spring press & pointer-tracked rim sheen controller.
+ * Global Glisse-inspired tactile spring press controller.
  * Delegates efficiently via document listeners so controls feel fluid without per-button React hooks.
  */
 export function GlisseInteractionController() {
@@ -32,10 +32,6 @@ export function GlisseInteractionController() {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !glassMotionEnabled || prefersReducedMotion()) return;
-
-    const supportsFineHover =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     let activePress: {
       el: HTMLElement;
@@ -49,11 +45,6 @@ export function GlisseInteractionController() {
       values: [number, number, number, number];
       settled: boolean;
     } | null = null;
-
-    let activeSheenEl: HTMLElement | null = null;
-    let activeSheenRect: DOMRect | null = null;
-    let sheenRaf = 0;
-    let pendingSheenCoords: { x: number; y: number } | null = null;
 
     const cleanupPressElement = (el: HTMLElement, allowPull: boolean) => {
       delete el.dataset.glissePressed;
@@ -110,11 +101,7 @@ export function GlisseInteractionController() {
 
     const onPressMove = (event: PointerEvent) => {
       if (!activePress || event.pointerId !== activePress.pointerId) return;
-      const { box, feel, el } = activePress;
-      if (supportsFineHover && el.classList.contains('glisse-sheen')) {
-        el.style.setProperty('--glisse-x', `${((event.clientX - box.left) / Math.max(1, box.width)) * 100}%`);
-        el.style.setProperty('--glisse-y', `${((event.clientY - box.top) / Math.max(1, box.height)) * 100}%`);
-      }
+      const { box, feel } = activePress;
 
       const stretch = computePressStretch(
         event.clientX - activePress.startX,
@@ -186,78 +173,23 @@ export function GlisseInteractionController() {
       window.addEventListener('pointercancel', releasePress);
     };
 
-    const clearActiveSheen = () => {
-      if (activeSheenEl) {
-        delete activeSheenEl.dataset.glisseHovered;
-      }
-      activeSheenEl = null;
-      activeSheenRect = null;
-      pendingSheenCoords = null;
-    };
-
-    const flushSheen = () => {
-      sheenRaf = 0;
-      if (!activeSheenEl || !pendingSheenCoords) return;
-      if (!activeSheenRect) {
-        activeSheenRect = activeSheenEl.getBoundingClientRect();
-      }
-      const pctX = ((pendingSheenCoords.x - activeSheenRect.left) / Math.max(1, activeSheenRect.width)) * 100;
-      const pctY = ((pendingSheenCoords.y - activeSheenRect.top) / Math.max(1, activeSheenRect.height)) * 100;
-      activeSheenEl.style.setProperty('--glisse-x', `${Math.max(0, Math.min(100, pctX)).toFixed(1)}%`);
-      activeSheenEl.style.setProperty('--glisse-y', `${Math.max(0, Math.min(100, pctY)).toFixed(1)}%`);
-    };
-
-    const invalidateSheenRect = () => {
-      activeSheenRect = null;
-    };
-
-    const onDocumentPointerMove = (event: PointerEvent) => {
-      if (!supportsFineHover || event.pointerType !== 'mouse') return;
-      const target = (event.target as Element | null)?.closest<HTMLElement>('.glisse-sheen');
-      if (!target) {
-        if (activeSheenEl) clearActiveSheen();
-        return;
-      }
-      if (target !== activeSheenEl) {
-        if (activeSheenEl) delete activeSheenEl.dataset.glisseHovered;
-        activeSheenEl = target;
-        activeSheenRect = target.getBoundingClientRect();
-        target.dataset.glisseHovered = 'true';
-      }
-      pendingSheenCoords = { x: event.clientX, y: event.clientY };
-      if (!sheenRaf) {
-        sheenRaf = window.requestAnimationFrame(flushSheen);
-      }
-    };
-
     const onWindowBlur = () => {
       releasePress();
-      clearActiveSheen();
     };
 
     document.addEventListener('pointerdown', onPointerDown);
-    if (supportsFineHover) {
-      document.addEventListener('pointermove', onDocumentPointerMove, { passive: true });
-      document.addEventListener('pointerleave', clearActiveSheen);
-      window.addEventListener('scroll', invalidateSheenRect, { passive: true, capture: true });
-    }
     window.addEventListener('blur', onWindowBlur);
 
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('pointermove', onDocumentPointerMove);
-      document.removeEventListener('pointerleave', clearActiveSheen);
-      window.removeEventListener('scroll', invalidateSheenRect, true);
       window.removeEventListener('pointermove', onPressMove);
       window.removeEventListener('pointerup', releasePress);
       window.removeEventListener('pointercancel', releasePress);
       window.removeEventListener('blur', onWindowBlur);
-      if (sheenRaf) window.cancelAnimationFrame(sheenRaf);
       if (activePress) {
         activePress.springs.forEach((s) => s.stop());
         cleanupPressElement(activePress.el, activePress.allowPull);
       }
-      clearActiveSheen();
     };
   }, [glassMotionEnabled]);
 

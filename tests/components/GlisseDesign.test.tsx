@@ -43,7 +43,7 @@ describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController'
     expect(screen.getByRole('button', { name: 'ID' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('applies tactile press attribute on pointerdown and updates hover sheen coordinates', () => {
+  it('applies tactile press attribute on pointerdown and releases cleanly on pointerup', () => {
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: vi.fn().mockImplementation((query: string) => ({
@@ -61,7 +61,7 @@ describe('Glisse-inspired SlidingSegmentedGroup and GlisseInteractionController'
     const { unmount } = render(
       <div>
         <GlisseInteractionController />
-        <button type="button" className="glisse-press glisse-sheen">
+        <button type="button" className="glisse-press">
           Play Mix
         </button>
       </div>,

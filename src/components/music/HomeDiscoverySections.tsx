@@ -66,7 +66,7 @@ function UpcomingReleaseCard({
 
   return (
     <article
-      className="arc-card-hover glisse-sheen flex flex-col justify-between rounded-[20px] border p-3 text-white transition-[transform,border-color,box-shadow]"
+      className="arc-card-hover flex flex-col justify-between rounded-[20px] border p-3 text-white transition-[transform,border-color,box-shadow]"
       style={{
         backgroundColor: colors.bg,
         borderColor: colors.border,
@@ -90,11 +90,11 @@ function UpcomingReleaseCard({
           />
         </div>
         <div className="mt-2.5 space-y-0.5 min-w-0">
-          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-white/70">
+          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-white/80">
             {release.releaseType}
           </span>
           <h3 className="truncate text-[13px] font-bold text-white leading-snug">{release.title}</h3>
-          <p className="truncate text-[11px] font-medium text-white/75">{release.artist}</p>
+          <p className="truncate text-[11px] font-medium text-white/85">{release.artist}</p>
         </div>
       </button>
 
@@ -114,7 +114,7 @@ function UpcomingReleaseCard({
           className={`m3-spring flex w-full shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
             presaved
               ? 'bg-white text-slate-900'
-              : 'bg-black/30 text-white hover:bg-black/45 border border-white/25'
+              : 'bg-black/30 text-white hover:bg-black/45 border border-white/35'
           }`}
         >
           {presaved ? (
@@ -251,7 +251,7 @@ export function HomeDiscoverySections({
                               className={`m3-spring inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ${
                                 isFollowing
                                   ? 'bg-white text-slate-900'
-                                  : 'bg-black/30 text-white hover:bg-black/45 border border-white/25'
+                                  : 'bg-black/30 text-white hover:bg-black/45 border border-white/35'
                               }`}
                             >
                               {isFollowing ? (

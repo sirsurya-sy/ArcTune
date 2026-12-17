@@ -368,6 +368,9 @@ export interface Messages {
     lowEndModeHint: string;
     showScrollbarsTitle: string;
     showScrollbarsHint: string;
+    aboutSection: string;
+    appVersionTitle: string;
+    appVersionHint: string;
     paletteCharacter: string;
     variants: {
       tonal: { label: string; hint: string };
@@ -764,6 +767,9 @@ const EN_MESSAGES: Messages = {
     lowEndModeHint: 'Disable glass blur, ambient animations, and standby deck preloading to save RAM and GPU',
     showScrollbarsTitle: 'Show Scrollbars',
     showScrollbarsHint: 'Display thin scrollbars along scrollable panels and pages',
+    aboutSection: 'Application Info',
+    appVersionTitle: 'ArcTune Version',
+    appVersionHint: 'Current desktop and web build version',
     paletteCharacter: 'Palette Character',
     variants: {
       tonal: { label: 'Tonal', hint: 'Balanced & calm' },
@@ -1179,6 +1185,9 @@ const ID_MESSAGES: Messages = {
     lowEndModeHint: 'Matikan blur kaca, animasi ambien, dan preload deck ke-2 agar ringan di RAM dan GPU',
     showScrollbarsTitle: 'Tampilkan Scrollbar',
     showScrollbarsHint: 'Tampilkan bilah gulir tipis di sisi halaman dan panel yang dapat digulir',
+    aboutSection: 'Informasi Aplikasi',
+    appVersionTitle: 'Versi ArcTune',
+    appVersionHint: 'Versi rilis aplikasi desktop dan web saat ini',
     paletteCharacter: 'Karakter Palet',
     variants: {
       tonal: { label: 'Tonal', hint: 'Seimbang & natural' },

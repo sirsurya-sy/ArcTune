@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { useOptionalLanguage } from '@/context/LanguageContext';
 import { LiquidGlassSwitch } from '@/components/motion/LiquidGlassSwitch';
+import packageMeta from '../../../package.json';
 
 interface SettingsSwitchRowProps {
   id: string;
@@ -170,6 +171,23 @@ export function SettingsView() {
           checked={settings.showScrollbars}
           onCheckedChange={setShowScrollbars}
         />
+      </SettingsGroup>
+
+      <SettingsGroup heading={t.settingsModal.aboutSection}>
+        <div className="flex items-center justify-between gap-4 sm:gap-6 py-4">
+          <div className="flex-1 min-w-0 space-y-0.5">
+            <p className="text-sm font-semibold text-[var(--md-sys-color-on-surface)]">
+              {t.settingsModal.appVersionTitle}
+            </p>
+            <p className="text-xs text-[var(--arc-text-secondary)]">{t.settingsModal.appVersionHint}</p>
+          </div>
+          <span
+            data-testid="app-version-badge"
+            className="inline-flex shrink-0 items-center rounded-full border border-[var(--arc-border-strong)] bg-[var(--arc-surface-secondary)] px-3 py-1 font-mono text-xs font-semibold text-[var(--md-sys-color-on-surface)]"
+          >
+            v{packageMeta.version}
+          </span>
+        </div>
       </SettingsGroup>
     </div>
   );

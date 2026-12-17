@@ -113,7 +113,7 @@ export default function HomePage() {
             orientation="horizontal"
             role="group"
             ariaLabel={t.home.regionGroupLabel}
-            className="inline-flex flex-wrap items-center rounded-full p-1 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)] [box-shadow:var(--arc-shadow-control)]"
+            className="inline-flex flex-wrap items-center rounded-full p-1 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-strong)] [box-shadow:var(--arc-shadow-control)]"
             pillClassName="rounded-full bg-[var(--md-sys-color-primary)] [box-shadow:var(--arc-shadow-control)]"
           >
             {marketOptions.map((item) => {

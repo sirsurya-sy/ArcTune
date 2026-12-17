@@ -86,22 +86,22 @@ export function normalizeHexColor(input: string, fallback = DEFAULT_SEED_COLOR):
 }
 
 const LIGHT_NEUTRAL_SURFACES = {
-  background: '#F5F6F7',
-  onBackground: '#17212A',
-  surface: '#F5F6F7',
-  surfaceDim: '#E5E9EC',
+  background: '#F5F6FA',
+  onBackground: '#171923',
+  surface: '#F5F6FA',
+  surfaceDim: '#E2E6EF',
   surfaceBright: '#FFFFFF',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerLow: '#EBEEF0',
+  surfaceContainerLow: '#ECEEF4',
   surfaceContainer: '#FFFFFF',
   surfaceContainerHigh: '#FFFFFF',
-  surfaceContainerHighest: '#E5E9EC',
-  onSurface: '#17212A',
-  onSurfaceVariant: '#52606D',
-  outline: '#5B6975',
-  outlineVariant: '#D9E0E5',
+  surfaceContainerHighest: '#E5E9F1',
+  onSurface: '#171923',
+  onSurfaceVariant: '#596273',
+  outline: '#596273',
+  outlineVariant: '#DDE2EB',
   inverseSurface: '#151B21',
-  inverseOnSurface: '#F5F6F7',
+  inverseOnSurface: '#F5F6FA',
 } as const;
 
 const DARK_NEUTRAL_SURFACES = {
@@ -217,8 +217,8 @@ export function generateM3Tokens(
       lyricsBg: '#FFF0F2',
       lyricsFullscreenBg: '#FFF6F7',
       lyricsBorder: '#F2CDD2',
-      lyricsInk: '#17212A',
-      lyricsInkMuted: '#52606D',
+      lyricsInk: '#171923',
+      lyricsInkMuted: '#596273',
     };
   }
 

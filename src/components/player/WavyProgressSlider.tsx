@@ -151,7 +151,7 @@ export function WavyProgressSlider({
             y1={CENTER_Y}
             x2={width - padX}
             y2={CENTER_Y}
-            stroke="color-mix(in srgb, var(--md-sys-color-on-surface) 22%, transparent)"
+            stroke="var(--arc-border-strong)"
             strokeWidth={STROKE_WIDTH}
             strokeLinecap="round"
           />

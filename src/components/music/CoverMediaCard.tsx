@@ -61,7 +61,7 @@ export function CoverMediaCard({
 
   return (
     <article
-      className={`arc-card-hover glisse-sheen group flex flex-col justify-between rounded-[20px] p-2.5 border transition-[background-color,border-color,box-shadow,transform] duration-300 ${
+      className={`arc-card-hover group flex flex-col justify-between rounded-[20px] p-2.5 border transition-[background-color,border-color,box-shadow,transform] duration-300 ${
         isActive
           ? 'ring-2 ring-[var(--md-sys-color-primary)] ring-offset-2 ring-offset-[var(--arc-shell)]'
           : ''
@@ -95,7 +95,7 @@ export function CoverMediaCard({
 
         <div className="mt-2.5 w-full min-w-0 px-1 pb-0.5">
           <h3 className="truncate text-[13px] font-bold leading-snug text-white">{title}</h3>
-          <p className="mt-0.5 truncate text-[11px] font-medium text-white/75">{subtitle}</p>
+          <p className="mt-0.5 truncate text-[11px] font-medium text-white/85">{subtitle}</p>
         </div>
       </button>
       {footer ? <div className="mt-2 pt-2 border-t border-white/15">{footer}</div> : null}

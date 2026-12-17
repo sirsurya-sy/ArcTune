@@ -23,13 +23,22 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_BOOT_SCRIPT = `(function(){try{var raw=localStorage.getItem('arctune:v1:theme-settings');var parsed=raw?JSON.parse(raw):null;var mode=parsed&&parsed.mode==='dark'?'dark':'light';var root=document.documentElement;root.dataset.themeMode=mode;root.style.colorScheme=mode;root.dataset.scrollbars=parsed&&parsed.showScrollbars===true?'visible':'hidden';if(parsed&&parsed.lowEndMode===true){root.dataset.performanceMode='lite';}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="antialiased min-h-dvh">
         <AppProviders>{children}</AppProviders>
       </body>

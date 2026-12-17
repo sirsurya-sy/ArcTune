@@ -72,5 +72,6 @@ describe('SettingsPage & ThemeContext', () => {
     expect(screen.getByTestId('show-scrollbars')).toHaveTextContent('true');
     expect(document.documentElement.dataset.performanceMode).toBe('lite');
     expect(document.documentElement.dataset.scrollbars).toBe('visible');
+    expect(screen.getByTestId('app-version-badge')).toHaveTextContent(/^v\d+\.\d+\.\d+/);
   });
 });

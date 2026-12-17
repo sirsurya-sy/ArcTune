@@ -144,7 +144,7 @@ export function PlayerBar(_props: PlayerBarProps) {
       {currentTrack && (
         <section
           aria-label={t.player.controlsRegion}
-          className="shrink-0 z-30 border-t border-[var(--arc-border-subtle)] glisse-glass px-4 py-2.5 lg:px-6 lg:py-3 m3-surface-transition"
+          className="shrink-0 z-30 border-t border-[var(--arc-border-panel)] glisse-glass px-4 py-2.5 lg:px-6 lg:py-3 m3-surface-transition"
         >
           <div className="mx-auto flex max-w-full items-center justify-between gap-3 lg:gap-5">
             <div className="flex min-w-0 w-44 sm:w-52 lg:w-64 xl:w-72 shrink-0 items-center gap-3">

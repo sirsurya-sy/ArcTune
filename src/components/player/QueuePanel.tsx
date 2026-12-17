@@ -114,7 +114,7 @@ export function QueuePanel({ onClose }: QueuePanelProps = {}) {
           activeKey={activeTab}
           role="tablist"
           ariaLabel={t.queue.openQueue}
-          className="inline-flex min-w-0 items-center rounded-full p-0.5 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-subtle)]"
+          className="inline-flex min-w-0 items-center rounded-full p-0.5 bg-[var(--arc-surface-secondary)] border border-[var(--arc-border-strong)]"
           pillClassName="rounded-full bg-[var(--md-sys-color-primary)] [box-shadow:var(--arc-shadow-control)]"
         >
           <button
